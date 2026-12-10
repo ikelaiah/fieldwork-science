@@ -1,0 +1,81 @@
+const syllabus = 'https://curriculum.nsw.edu.au/learning-areas/science/science-7-10-2023/content/';
+const teacherResources = 'https://education.nsw.gov.au/teaching-and-learning/curriculum/science/planning-programming-and-assessing-science-7-10';
+const seniorTeacherResources = 'https://education.nsw.gov.au/teaching-and-learning/curriculum/science/planning-programming-and-assessing-science-11-12';
+
+function externalLink(label, url) {
+  return `<a href="${url}" target="_blank" rel="noopener noreferrer">${label}<span class="external-icon" aria-hidden="true"></span></a>`;
+}
+
+function simulationTopic(experiment) {
+  if (experiment.stem) return `${experiment.subject} · ${experiment.topic}`;
+
+  const parts = [`Year ${experiment.year}`];
+  if (experiment.stage) parts.push(`Stage ${experiment.stage}`);
+  if (experiment.course) parts.push(`${experiment.course} (${experiment.edition})`);
+  parts.push(experiment.topic, experiment.code);
+  return parts.join(' · ');
+}
+
+function simulationResources(experiment) {
+  const links = [externalLink(...experiment.resource)];
+  for (const [label, url] of experiment.imageSources || []) {
+    links.push(url === '#image-credits'
+      ? `<button type="button" class="link-button resource-button" data-image-credits>${label}</button>`
+      : externalLink(label, url));
+  }
+
+  if (!experiment.stem) {
+    const {year, code, alternate, stage} = experiment;
+    const syllabusLabel = year === 12 ? 'NESA · HSC 2027 syllabus' : 'NESA syllabus';
+    const syllabusUrl = experiment.syllabusUrl || `${syllabus}stage-${year >= 9 ? 5 : 4}/${experiment.syllabus}`;
+    links.push(externalLink(`${syllabusLabel} · ${code}`, syllabusUrl));
+
+    if (alternate) {
+      links.push(externalLink(`NESA · Term 4, 2027 Year 12 start · ${alternate.code}`, alternate.url));
+      links.push('<p class="cohort-note">The second link is for students starting the 2025 Year 12 syllabus in Term 4, 2027, for the 2028 HSC.</p>');
+    }
+
+    const teachingUrl = stage ? primaryBase + 'teaching-and-learning' : year >= 11 ? seniorTeacherResources : teacherResources;
+    links.push(externalLink('NSW teaching resources', teachingUrl));
+  }
+
+  return links.join('\n');
+}
+
+function renderSimulation(experiment) {
+  const stageNote = experiment.stage
+    ? `<p>Suggested for Year ${experiment.year}. The NSW Science and Technology K–6 syllabus sets this outcome for Stage ${experiment.stage} (Years ${experiment.stage === 2 ? '3–4' : '5–6'}).</p>`
+    : '';
+  const investigation = experiment.investigation
+    ? `<details class="investigation-steps" open>
+        <summary>Investigation steps</summary>
+        <ol>${experiment.investigation.map(step => `<li>${step}</li>`).join('')}</ol>
+      </details>`
+    : '';
+
+  return `
+    <div class="sim-heading"><div><span class="topic">${simulationTopic(experiment)}</span>
+    <h1 tabindex="-1" id="sim-title">${experiment.name}</h1><p>${experiment.summary}</p></div></div>
+    <div class="sim-grid">
+      <div class="scene">
+        <div class="stage"><canvas id="scene" width="1440" height="840" aria-hidden="true"></canvas></div>
+        <div class="readouts" id="readouts" aria-label="Simulation readings"></div>
+      </div>
+      <div class="instrument-panel"><section class="controls" id="controls" aria-labelledby="controls-title"></section></div>
+    </div>
+    <section class="comparison" aria-labelledby="compare-title">
+      <div class="compare-head">
+        <div><h2 id="compare-title">Compare observations</h2><p>${experiment.question}</p></div>
+        <div class="compare-actions">
+          <button class="button primary" type="button" id="capture">Capture A</button>
+          <button class="button" type="button" id="clear-captures" hidden>Clear pair</button>
+        </div>
+      </div>
+      ${investigation}
+      <div id="comparison-result"></div><p role="status" id="capture-status" class="sr-only"></p>
+    </section>
+    <div class="sim-more">
+      <section class="info-box"><h2>How it works</h2><p>${experiment.description}</p><p>${experiment.model}</p>${stageNote}</section>
+      <section class="info-box"><h2>Useful links</h2><div class="resources">${simulationResources(experiment)}</div></section>
+    </div>`;
+}

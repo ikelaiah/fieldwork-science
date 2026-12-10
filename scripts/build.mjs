@@ -1,0 +1,131 @@
+import {readFile, readdir, writeFile} from 'node:fs/promises';
+import {join, relative, sep} from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {Script} from 'node:vm';
+
+const source = new URL('../src/', import.meta.url);
+const output = new URL('../index.html', import.meta.url);
+const scripts = [
+  'shared/dom.js',
+  'shared/images.js',
+  'shared/canvas.js',
+  'shared/simulation.js',
+  'spatial/renderer.js',
+  'nsw/catalogue.js',
+  'nsw/moon-phases.js',
+  'nsw/forces-and-motion.js',
+  'nsw/microscope.js',
+  'nsw/separating-mixtures.js',
+  'nsw/pendulum.js',
+  'nsw/breathing.js',
+  'nsw/atoms.js',
+  'nsw/rock-cycle.js',
+  'nsw/circuits.js',
+  'nsw/circuit-builder.js',
+  'nsw/immunity.js',
+  'nsw/materials.js',
+  'nsw/greenhouse-effect.js',
+  'nsw/rainfall.js',
+  'nsw/reaction-rates.js',
+  'nsw/ripple-tank.js',
+  'nsw/natural-selection.js',
+  'nsw/osmosis.js',
+  'nsw/collisions.js',
+  'nsw/limiting-reagent.js',
+  'nsw/seismic-waves.js',
+  'nsw/cooling.js',
+  'nsw/inheritance.js',
+  'nsw/generator.js',
+  'nsw/titration.js',
+  'nsw/shoaling.js',
+  'nsw/study-design.js',
+  'labs/runtime.js',
+  'labs/drawing.js',
+  'labs/playback.js',
+  'labs/investigations/motion.js',
+  'labs/investigations/buoyancy.js',
+  'labs/investigations/solar.js',
+  'labs/investigations/regression.js',
+  'labs/investigations/dilution.js',
+  'labs/mathematics.js',
+  'labs/field-science.js',
+  'labs/physical-science.js',
+  'labs/primary-runtime.js',
+  'labs/primary.js',
+  'spatial/gallery.js',
+  'spatial/optics.js',
+  'spatial/electricity.js',
+  'spatial/field-instruments.js',
+  'spatial/earth-and-motion.js',
+  'spatial/airway-and-burette.js',
+  'spatial/primary.js',
+  'app/nsw-library.js',
+  'app/stem-library.js',
+  'app/previews.js',
+  'app/observations.js',
+  'app/simulation-view.js',
+  'app/router.js',
+  'app.js'
+];
+
+async function readText(file) {
+  return (await readFile(file, 'utf8')).replace(/\r\n/g, '\n');
+}
+
+async function embedImages() {
+  const directory = fileURLToPath(new URL('images/', source));
+  const entries = await readdir(directory, {recursive: true, withFileTypes: true});
+  const paths = entries
+    .filter(entry => entry.isFile() && entry.name.endsWith('.webp'))
+    .map(entry => relative(directory, join(entry.parentPath, entry.name)).split(sep).join('/'))
+    .sort();
+  const images = await Promise.all(paths.map(async path => {
+    const bytes = await readFile(join(directory, path));
+    return [path, `data:image/webp;base64,${bytes.toString('base64')}`];
+  }));
+  return `const embeddedImages = ${JSON.stringify(Object.fromEntries(images), null, 2)};\n`;
+}
+
+async function build() {
+  const [template, styles, vendor, images, ...sources] = await Promise.all([
+    readText(new URL('index.template.html', source)),
+    readText(new URL('styles.css', source)),
+    readText(new URL('vendor/three-r160.min.js', source)),
+    embedImages(),
+    ...scripts.map(file => readText(new URL(`js/${file}`, source)))
+  ]);
+  const sections = sources.map((code, index) => `// ${scripts[index]}\n${code}`);
+  const app = ["(() => {\n'use strict';\n", images, ...sections, '})();\n'].join('\n');
+  new Script(app, {filename: 'generated fieldwork script'});
+  if (/<\/script[\s/>]/i.test(app) || /<\/script[\s/>]/i.test(vendor)) {
+    throw new Error('Embedded JavaScript contains a closing script tag. Escape it before building.');
+  }
+
+  let html = template;
+  for (const [name, content] of Object.entries({styles, vendor, app})) {
+    const marker = `<!-- ${name} -->\n`;
+    if (html.split(marker).length !== 2) throw new Error(`Expected one ${name} marker in the HTML template.`);
+    html = html.replace(marker, () => content);
+  }
+  return html;
+}
+
+const check = process.argv.includes('--check');
+const html = await build();
+if (check) {
+  let current;
+  try {
+    current = await readText(output);
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+  if (current !== html) {
+    console.error('index.html is out of date. Run node scripts/build.mjs.');
+    process.exitCode = 1;
+  } else {
+    console.log('index.html matches the source.');
+  }
+} else {
+  await writeFile(output, html);
+  console.log(`Built ${fileURLToPath(output)}`);
+}

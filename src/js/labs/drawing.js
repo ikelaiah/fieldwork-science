@@ -1,0 +1,40 @@
+const teal='#79e4cc',gold='#ffd18a',coral='#ff9b8e',pale='#e4f2f6',blue='#99c5ff';
+const fmt=(n,d=2)=>Number(n.toFixed(d)).toLocaleString('en-AU',{maximumFractionDigits:d});
+function labText(ctx,str,x,y,size=17,colour=pale,align='left') {
+  textAt(ctx,String(str),x,y,colour,size,align,550);
+}
+function plate(ctx,title,sub='') {
+  const g=ctx.createLinearGradient(0,0,720,420);
+  g.addColorStop(0,'#162c38');g.addColorStop(1,'#233c45');
+  ctx.fillStyle=g;ctx.fillRect(0,0,720,420);
+  labText(ctx,title,24,32,23);
+  if(sub)labText(ctx,sub,24,62,15,'#bfd5d8');
+}
+function poly(ctx,points,fill,stroke,width=2) {
+  ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
+  if(fill){ctx.fillStyle=fill;ctx.fill();}
+  if(stroke){ctx.lineWidth=width;ctx.strokeStyle=stroke;ctx.stroke();}
+}
+function axes(ctx,xmin,xmax,ymin,ymax,xLabel='x',yLabel='y') {
+  const x=v=>72+(v-xmin)/(xmax-xmin)*605, y=v=>346-(v-ymin)/(ymax-ymin)*251;
+  for(let i=0;i<=4;i++){
+    const xv=xmin+(xmax-xmin)*i/4,yv=ymin+(ymax-ymin)*i/4;
+    line(ctx,x(xv),95,x(xv),346,'#bed6dd30');line(ctx,72,y(yv),677,y(yv),'#bed6dd30');
+    labText(ctx,fmt(xv,1),x(xv),366,13,pale,'center');labText(ctx,fmt(yv,1),62,y(yv),13,pale,'right');
+  }
+  if(xmin<=0&&xmax>=0)line(ctx,x(0),95,x(0),346,'#d5ece7a6');
+  if(ymin<=0&&ymax>=0)line(ctx,72,y(0),677,y(0),'#d5ece7a6');
+  labText(ctx,xLabel,675,394,14,pale,'right');labText(ctx,yLabel,72,79,13,pale);
+  return {x,y,xmin,xmax,ymin,ymax};
+}
+function graphCurve(ctx,g,fn,colour) {
+  ctx.save();ctx.beginPath();ctx.rect(72,94,605,253);ctx.clip();ctx.beginPath();
+  for(let i=0;i<=220;i++){const v=g.xmin+(g.xmax-g.xmin)*i/220;
+    if(i)ctx.lineTo(g.x(v),g.y(fn(v)));else ctx.moveTo(g.x(v),g.y(fn(v)));}
+  ctx.strokeStyle=colour;ctx.lineWidth=3;ctx.stroke();ctx.restore();
+}
+function stemBar(ctx,x,y,w,h,frac,c,label) {
+  roundBox(ctx,x,y,w,h,5,'#384d58');
+  if(frac>0)roundBox(ctx,x,y,w*Math.min(1,frac),h,Math.min(5,w*frac/2),c);
+  if(label)labText(ctx,label,x,y-15,16);
+}
