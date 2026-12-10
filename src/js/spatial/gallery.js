@@ -1,6 +1,12 @@
 // The original measurement view remains available for every spatial instrument.
 let galleryView=null;
 const galleryScenes={
+  'unknown-density':[335,420,unknownBalanceRig,'Density bench','Inspect the tray and cylinder, or select the eye-level meniscus view.'],
+  'where-did-mass-go':[335,420,conservationBalance,'Reaction balance','Follow the tube to the gas collector. The brass outline marks the weighing boundary.'],
+  'sydney-seasons':[335,420,seasonsGlobe,'Sun and Earth','Compare the fixed spin axis with incoming sunlight. Choose a globe close-up to inspect the sites.'],
+  'plate-boundary-evidence':[335,420,seismicTransectRig,'Earthquake cutaway','Orbit the event cloud. The translucent plane marks the section shown alongside.'],
+  'lens-image-bench':[335,420,focusRailRig,'Optical rail','Move the screen and compare the projected arrow with the side-on ray diagram.'],
+  'trapped-air':[335,420,airSyringeRig,'Pressure bench','Inspect the gas-facing piston edge and compare the absolute pressure with the graph.'],
   'paper-chromatography':[335,420,inkChamber,'Developing chamber','Orbit the glass chamber and measure the three ink lanes on the scale.'],
   'balance-a-lever':[335,420,leverStand,'Lever stand','Inspect the pivot and hanging loads. Compare their turning moments.'],
   'springs-and-elastic-limits':[335,420,springStand,'Spring stand','Inspect the suspended spring while loading and unloading it.'],

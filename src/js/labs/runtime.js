@@ -28,8 +28,23 @@ function openStemExperiment(lab) {
     '<div class="control"><label for="stem-'+c.key+'">'+c.label+' <output id="out-'+c.key+'"></output></label><input type="range" id="stem-'+c.key+'" min="'+c.min+'" max="'+c.max+'" step="'+c.step+'"></div>').join('')
     +'<div class="control-rows">'+(lab.actions||[]).map((a,i)=>'<button type="button" class="button primary" data-action="'+i+'">'+a[0]+'</button>').join('')
     +'<button id="stem-reset" class="button" type="button">Reset</button></div><p class="feedback" id="stem-note" role="status"></p>');
+  let dataRows;
+  if(lab.dataTable){
+    const details=document.createElement('details'),summary=document.createElement('summary'),table=document.createElement('table');
+    details.className='investigation-steps';summary.textContent=lab.dataTable.title;
+    table.className='capture-table';table.setAttribute('aria-label',lab.dataTable.title);
+    const header=table.createTHead().insertRow();
+    for(const title of lab.dataTable.columns){const th=document.createElement('th');th.scope='col';th.textContent=title;header.append(th);}
+    dataRows=table.createTBody();details.append(summary,table);$('#readouts').after(details);
+  }
   function render() {
     writeMeasures(lab.paint(ctx,state));
+    if(dataRows){
+      dataRows.replaceChildren();
+      for(const values of lab.dataTable.rows(state)){
+        const row=dataRows.insertRow();for(const value of values)row.insertCell().textContent=value;
+      }
+    }
     galleryView?.paint(ctx,state);
     for(const c of lab.controls){
       const input=$('#stem-'+c.key);input.value=state[c.key];

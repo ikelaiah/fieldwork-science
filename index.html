@@ -6078,8 +6078,23 @@ function openStemExperiment(lab) {
     '<div class="control"><label for="stem-'+c.key+'">'+c.label+' <output id="out-'+c.key+'"></output></label><input type="range" id="stem-'+c.key+'" min="'+c.min+'" max="'+c.max+'" step="'+c.step+'"></div>').join('')
     +'<div class="control-rows">'+(lab.actions||[]).map((a,i)=>'<button type="button" class="button primary" data-action="'+i+'">'+a[0]+'</button>').join('')
     +'<button id="stem-reset" class="button" type="button">Reset</button></div><p class="feedback" id="stem-note" role="status"></p>');
+  let dataRows;
+  if(lab.dataTable){
+    const details=document.createElement('details'),summary=document.createElement('summary'),table=document.createElement('table');
+    details.className='investigation-steps';summary.textContent=lab.dataTable.title;
+    table.className='capture-table';table.setAttribute('aria-label',lab.dataTable.title);
+    const header=table.createTHead().insertRow();
+    for(const title of lab.dataTable.columns){const th=document.createElement('th');th.scope='col';th.textContent=title;header.append(th);}
+    dataRows=table.createTBody();details.append(summary,table);$('#readouts').after(details);
+  }
   function render() {
     writeMeasures(lab.paint(ctx,state));
+    if(dataRows){
+      dataRows.replaceChildren();
+      for(const values of lab.dataTable.rows(state)){
+        const row=dataRows.insertRow();for(const value of values)row.insertCell().textContent=value;
+      }
+    }
     galleryView?.paint(ctx,state);
     for(const c of lab.controls){
       const input=$('#stem-'+c.key);input.value=state[c.key];
@@ -6951,6 +6966,464 @@ registerStemLab({
     points.forEach((v,t)=>{if(t)line(ctx,g.x(t-1),g.y(points[t-1]),g.x(t),g.y(v),teal,2);circle(ctx,g.x(t),g.y(v),3,teal);});
     circle(ctx,g.x(s.time),g.y(raw),7,null,coral,3);
     return [['Time',s.time+' min'],['Total count',fmt(raw,1)],['Background subtracted',fmt(raw-s.background,1)],['Series',String(s.trial+1)]];
+  }
+});
+
+// labs/investigations/measurement.js
+const densitySamples=[['Aluminium',2.70],['Iron',7.87],['Copper',8.96]];
+function densityReading(s){
+  const volume=[20,10,15][s.size],mass=densitySamples[s.sample][1]*volume;
+  return {volume,mass,balance:12+(s.place===1?mass:0)-s.tare,level:40+(s.place===2?volume:0)};
+}
+registerStemLab({
+  id:'unknown-density',name:'Identify an unknown by density',subject:SCIENCE,topic:'Measurement and materials',book:'physics',
+  summary:'Weigh an irregular solid, measure displaced water and identify the material from your readings.',
+  description:'A fully submerged solid displaces its own volume of water. Divide its mass by that volume, using 1 mL = 1 cm³.',
+  model:'Each unknown is a pure sinking solid. The dry weighing tray is 12.0 g. The balance resolves 0.1 g and the cylinder has 1 mL divisions. Density alone cannot uniquely identify every real material.',
+  question:'Does a different-sized piece of the same unknown give the same density?',
+  investigation:['Leave the specimen beside the instruments. Tare the tray and record the initial cylinder level at the bottom of the meniscus.',
+    'Move the specimen to the tray and record its mass. Submerge it, record the final cylinder level, then divide mass by displaced volume. Capture A.',
+    'Compare with the reference densities. Change the piece size, repeat and capture B. Which material fits both trials? For which piece does a one-division reading error matter more?'],
+  controls:[choiceControl('sample','Unknown specimen',['A','B','C']),choiceControl('size','Piece size',['Large','Small','Medium']),choiceControl('place','Specimen position',['Beside instruments','On weighing tray','Submerged in cylinder'])],
+  initial:()=>({tare:0,record:{}}),
+  changed(s,key){if(key!=='place'){s.record={};s.place=0;}},
+  actions:[['Tare empty tray',s=>{if(s.place===1){s.message='Move the specimen off the tray before taring.';return;}s.tare=12;delete s.record.mass;}],
+    ['Record reading',s=>{const r=densityReading(s);
+      if(s.place===1 && !s.tare){s.message='Tare the empty tray first.';return;}
+      if(s.place===0)s.record.start=r.level;
+      if(s.place===1)s.record.mass=Number(r.balance.toFixed(1));
+      if(s.place===2)s.record.end=r.level;
+    }]],
+  paint(ctx,s){
+    const r=densityReading(s),v=s.record;
+    apparatusPlate(ctx,'Displacement bench','Read the cylinder square to the water surface.');
+    roundBox(ctx,42,278,226,65,9,'#647b7b');roundBox(ctx,61,269,187,13,4,'#c6d1cd');
+    const specimen=(x,bottom)=>{
+      const scale=Math.cbrt(r.volume/20);
+      ctx.save();ctx.translate(x,bottom);ctx.scale(scale,scale);
+      poly(ctx,[[-18,0],[-30,-21],[0,-42],[29,-27],[23,-2]],'#a7957f','#d6b999');ctx.restore();
+    };
+    if(s.place!==2)specimen(130,s.place===1?269:388);
+    labText(ctx,r.balance.toFixed(1)+' g',154,316,23,pale,'center');
+    labText(ctx,'Eye-level cylinder  ·  mL',359,38,19);
+    const y=n=>337-n*3.45;
+    roundBox(ctx,372,81,102,259,8,null,blue,3);roundBox(ctx,376,y(r.level),94,337-y(r.level),3,'#4e96ab');
+    ctx.beginPath();ctx.moveTo(376,y(r.level)-4);ctx.quadraticCurveTo(423,y(r.level)+4,470,y(r.level)-4);ctx.strokeStyle=pale;ctx.lineWidth=2;ctx.stroke();
+    if(s.place===2)specimen(423,336);
+    for(let n=0;n<=70;n++){const major=n%10===0;line(ctx,450+(major?0:11),y(n),471,y(n),pale);if(major)labText(ctx,n,483,y(n),13);}
+    labText(ctx,'Reference solids',530,107,16,gold);
+    densitySamples.forEach(([name,rho],i)=>{labText(ctx,name,530,148+i*54,15);labText(ctx,rho.toFixed(2)+' g/cm³',530,169+i*54,14,teal);});
+    const delta=v.end-v.start;
+    return [['Balance',r.balance.toFixed(1)+' g'],['Recorded levels',(v.start??'—')+' → '+(v.end??'—')+' mL'],['Recorded mass',v.mass==null?'—':v.mass.toFixed(1)+' g'],['Measured density',delta>0 && v.mass!=null?(v.mass/delta).toFixed(2)+' g/cm³':'Collect three readings']];
+  }
+});
+
+function massBudget(closed,progress){
+  const produced=.8*progress/100,escaped=closed?0:produced;
+  return {produced,escaped,retained:produced-escaped,balance:150-escaped};
+}
+function carbonMolecule(ctx,kind,x,y){
+  const atom=(dx,dy,symbol,colour)=>{circle(ctx,x+dx,y+dy,symbol==='H'?8:12,colour);labText(ctx,symbol,x+dx,y+dy,12,'#162c38','center');};
+  if(kind==='water'){atom(0,0,'O',coral);atom(-12,10,'H',pale);atom(12,10,'H',pale);}
+  else if(kind==='gas'){atom(-20,0,'O',coral);atom(0,0,'C',gold);atom(20,0,'O',coral);}
+  else {atom(0,0,'C',gold);atom(0,-18,'O',coral);atom(-19,8,'O',coral);atom(19,8,'O',coral);atom(-29,19,'H',pale);atom(29,19,'H',pale);}
+}
+registerStemLab({
+  id:'where-did-mass-go',name:'Where did the mass go?',subject:SCIENCE,topic:'Conservation of mass',book:'chemistry',
+  summary:'Follow gas released by a fizzy solution and decide which atoms are still on the balance.',
+  description:'The model follows carbonic acid converting to water and carbon dioxide. The collector is part of the weighed apparatus in both trials. A valve controls whether the product gas stays inside.',
+  model:'The complete apparatus and solution start at 150.0 g. The reaction produces 0.8 g of CO₂ at completion. Molecular symbols represent one reaction event. Evaporation and air buoyancy are omitted.',
+  question:'How can a balance reading fall while every atom is accounted for?',
+  investigation:['Choose Closed, predict the final reading and move reaction progress to 100%. Count C, H and O in the particle view. Capture A.',
+    'Select Open and repeat to 100%. Capture B. Subtract the final reading from 150.0 g and compare with escaped gas.',
+    'Draw the weighing boundary around vessel and collector. Which product crosses it, and how many atoms of each element does it carry per molecule?'],
+  controls:[choiceControl('closed','Collector valve',['Open','Closed'],1),rangeControl('progress','Reaction progress',0,100,0,1,'%')],
+  changed(s,key){if(key==='closed')s.progress=0;},
+  paint(ctx,s){
+    const b=massBudget(s.closed,s.progress);
+    apparatusPlate(ctx,'Reaction balance','The outlined system includes the vessel and gas collector.');
+    roundBox(ctx,38,140,246,145,12,null,teal,3);roundBox(ctx,69,195,78,78,8,'#5294a3',pale,2);
+    roundBox(ctx,185,195,68,78,9,null,pale,2);line(ctx,109,196,220,196,pale,4);
+    roundBox(ctx,48,287,225,48,7,'#5f757c');labText(ctx,b.balance.toFixed(1)+' g',160,310,22,pale,'center');
+    labText(ctx,s.closed?'Valve closed':'Valve open',220,176,13,gold,'center');
+    if(b.produced>0){
+      if(!s.closed)arrow(ctx,246,213,293,192,coral,2);
+      carbonMolecule(ctx,'gas',s.closed?219:296,s.closed?234:177);
+    }
+    labText(ctx,'Representative reaction event',356,45,20);labText(ctx,'H₂CO₃   →   H₂O + CO₂',356,79,19,gold);
+    carbonMolecule(ctx,'acid',405,145);arrow(ctx,447,146,480,146,pale);carbonMolecule(ctx,'water',517,145);carbonMolecule(ctx,'gas',612,145);
+    labText(ctx,'Before',403,201,14,pale,'center');labText(ctx,'Products',564,201,14,pale,'center');
+    stemBar(ctx,360,274,305,15,b.retained/.8,teal,'Gas retained   '+b.retained.toFixed(2)+' g');
+    stemBar(ctx,360,345,305,15,b.escaped/.8,coral,'Gas escaped   '+b.escaped.toFixed(2)+' g');
+    return [['Balance',b.balance.toFixed(1)+' g'],['Gas formed',b.produced.toFixed(2)+' g'],['Gas outside',b.escaped.toFixed(2)+' g'],['Balance + escaped gas',(b.balance+b.escaped).toFixed(1)+' g']];
+  }
+});
+
+// labs/investigations/energy-and-earth.js
+function leafRate(light){
+  // Fixed shoot, temperature and chamber volume. Light response saturates.
+  return .12*light/(50+light)-.02;
+}
+registerStemLab({
+  id:'leaf-oxygen',name:'When does a leaf produce net oxygen?',subject:SCIENCE,topic:'Photosynthesis and respiration',book:'biology',
+  summary:'Use an oxygen probe to compare an aquatic shoot in light and darkness. Find a light level where the trace is flat.',
+  description:'Net oxygen change combines oxygen production in photosynthesis with consumption during respiration. Fit a line through probe readings over ten minutes.',
+  model:'The sealed chamber starts at 6.00 mg/L and stays at 20 °C. Shoot size, water volume and respiration are fixed. Short traces are idealised straight lines.',
+  question:'Can the shoot still respire while the oxygen reading is steady?',
+  investigation:['Set light to zero and record the readings at 0 and 10 min. Fit a slope by moving the dashed line through the probe points. Capture A.',
+    'Repeat at 100% lamp output. Calculate the change per minute and capture B. Which process dominates in each trial?',
+    'Lower the light until the probe slope is zero. Inspect the separate production and respiration rates and explain how they can cancel.'],
+  controls:[rangeControl('light','Lamp output',0,100,100,2.5,'%'),rangeControl('slope','Fitted oxygen slope',-.03,.08,.02,.002,'mg/L/min')],
+  dataTable:{title:'Oxygen probe readings',columns:['Time (min)','Dissolved oxygen (mg/L)'],
+    rows:s=>[0,2,4,6,8,10].map(t=>[t,(6+leafRate(s.light)*t).toFixed(2)])},
+  paint(ctx,s){
+    const rate=leafRate(s.light),read=t=>6+rate*t,x=t=>314+34*t,y=c=>295-(c-5.7)*153;
+    plate(ctx,'Oxygen in a sealed chamber','Aquatic shoot at 20 °C');
+    roundBox(ctx,44,143,187,183,13,'#39777e',blue,3);
+    line(ctx,63,141,214,141,pale,6);line(ctx,93,103,93,224,gold,5);
+    line(ctx,163,310,163,179,teal,5);
+    for(let i=0;i<6;i++){const side=i%2?1:-1;oval(ctx,163+12*side,193+18*i,23,8,-side*.52,'#87b785');}
+    labText(ctx,'Oxygen probe',37,94,14,gold);
+    labText(ctx,'Dissolved oxygen (mg/L)',296,74,17);
+    for(const n of [5.8,6,6.2,6.4,6.6,6.8]){
+      line(ctx,x(0),y(n),x(10),y(n),'#57737a');labText(ctx,n.toFixed(1),304,y(n),13,pale,'right');
+    }
+    line(ctx,x(0),y(6),x(10),y(read(10)),teal,3);
+    for(let t=0;t<=10;t+=2){circle(ctx,x(t),y(read(t)),4,teal);labText(ctx,t,x(t),318,13,pale,'center');}
+    ctx.save();ctx.setLineDash([6,5]);line(ctx,x(0),y(6),x(10),y(6+10*s.slope),gold,2);ctx.restore();
+    labText(ctx,'Elapsed time (min)',477,345,15,pale,'center');
+    labText(ctx,'Probe readings',37,363,15,teal);
+    for(const [i,t] of [0,2,4,6,8,10].entries())labText(ctx,t+' min  '+read(t).toFixed(2),42+i*111,390,13);
+    return [['Start → 10 min','6.00 → '+read(10).toFixed(2)+' mg/L'],['Your fitted slope',s.slope.toFixed(3)+' mg/L/min'],['Gross production',(rate+.02).toFixed(3)+' mg/L/min'],['Respiration','0.020 mg/L/min']];
+  }
+});
+
+const seasonDates=['March equinox','June solstice','September equinox','December solstice'];
+function solarDeclination(s){return [0,s.tilt,0,-s.tilt][s.date];}
+function seasonReading(latitude,declination){
+  const rad=Math.PI/180;
+  return {altitude:90-Math.abs(latitude-declination),hours:24*Math.acos(-Math.tan(latitude*rad)*Math.tan(declination*rad))/Math.PI};
+}
+registerStemLab({
+  id:'sydney-seasons',name:'Why is December summer in Sydney?',subject:SCIENCE,topic:'Earth and space',book:'astronomy',
+  summary:'Compare noon sunlight and day length at opposite latitudes as Earth travels around the Sun.',
+  description:'Earth’s spin axis keeps its orientation as Earth orbits. The hemisphere tilted towards the Sun receives higher noon sunlight and a longer day.',
+  model:'The circular orbit has four seasonal checkpoints. Sydney is represented by 34° S, with a comparison site at 34° N. Times use the centre of the solar disc and omit atmospheric refraction.',
+  question:'What changes at both sites if you remove the tilt but keep the orbit?',
+  investigation:['Choose the June solstice at 23.4° tilt. Compare the two sites and capture A.',
+    'Move to the December solstice, capture B and explain the opposite changes in noon altitude and daylight.',
+    'Set tilt to 0°. Compare June and December again. Which observation tests the idea that distance alone causes the seasons?'],
+  controls:[choiceControl('date','Position in orbit',seasonDates,3),rangeControl('tilt','Axial tilt',0,30,23.4,.1,'°'),choiceControl('site','Local horizon',['Sydney · 34° S','Comparison · 34° N'])],
+  paint(ctx,s){
+    const dec=solarDeclination(s),south=seasonReading(-34,dec),north=seasonReading(34,dec),local=s.site?north:south;
+    apparatusPlate(ctx,'Earth through the year','The north end of the axis keeps the same direction.');
+    const points=[[153,132],[60,221],[153,308],[246,221]];
+    oval(ctx,153,221,93,89,0,null,'#8ba4b1',2);circle(ctx,153,221,22,gold);
+    points.forEach(([x,y],i)=>{circle(ctx,x,y,i===s.date?15:6,i===s.date?teal:blue);
+      if(i===s.date){const a=s.tilt*Math.PI/180;line(ctx,x-25*Math.sin(a),y+25*Math.cos(a),x+25*Math.sin(a),y-25*Math.cos(a),pale,2);labText(ctx,'N',x+32*Math.sin(a),y-33*Math.cos(a),12,pale,'center');}
+    });
+    labText(ctx,seasonDates[s.date],154,369,16,pale,'center');
+    labText(ctx,'Noon above the horizon',354,51,20);labText(ctx,s.site?'34° N':'Sydney · 34° S',354,83,16,teal);
+    const angle=local.altitude*Math.PI/180,cx=519,cy=233;
+    ctx.beginPath();ctx.arc(cx,cy,108,Math.PI,2*Math.PI);ctx.strokeStyle='#66838b';ctx.stroke();
+    line(ctx,378,cy,657,cy,pale,2);
+    const sign=s.site?-1:1,sx=cx+sign*104*Math.cos(angle),sy=cy-104*Math.sin(angle);
+    line(ctx,cx,cy,sx,sy,gold,2);circle(ctx,sx,sy,8,gold);
+    labText(ctx,local.altitude.toFixed(1)+'°',cx,cy+22,18,pale,'center');
+    stemBar(ctx,360,315,301,13,south.hours/24,teal,'South daylight   '+south.hours.toFixed(1)+' h');
+    stemBar(ctx,360,376,301,13,north.hours/24,gold,'North daylight   '+north.hours.toFixed(1)+' h');
+    return [['Sydney noon',south.altitude.toFixed(1)+'°'],['North noon',north.altitude.toFixed(1)+'°'],['Sydney daylight',south.hours.toFixed(1)+' h'],['North daylight',north.hours.toFixed(1)+' h']];
+  }
+});
+
+const wallMaterials=[['Fibre insulation',.04],['Timber',.12],['Brick',.60]];
+function wallPower(conductivity,thicknessCm,deltaT){return conductivity*deltaT/(thicknessCm/100);}
+registerStemLab({
+  id:'classroom-wall',name:'Which wall keeps heat in?',subject:SCIENCE,topic:'Thermal conduction',book:'physics',
+  summary:'Compare heater power and energy use for a square metre of classroom wall.',
+  description:'At steady state, heat conducted through the wall must be replaced by the heater. Thicker layers have a greater thermal resistance.',
+  model:'The model wall is 1 m² with uniform, constant conductivity. Boundary temperatures are held fixed. Surface resistance, drafts, windows and heating the wall itself are omitted.',
+  question:'How much energy could a thicker wall save during a school day?',
+  investigation:['Use fibre insulation, 2 cm thickness, 20 °C inside and 10 °C outside. Record heater power and one hour of energy. Capture A.',
+    'Double only the thickness and capture B. Compare the two temperature gradients and the two heat-flow rates.',
+    'Choose six hours. Which reading changes with time? Compare an alternative material at the same thickness.'],
+  controls:[choiceControl('material','Wall material',wallMaterials.map(row=>row[0])),rangeControl('width','Wall thickness',1,12,2,1,'cm'),rangeControl('inside','Inside surface',18,26,20,1,'°C'),rangeControl('outside','Outside surface',0,16,10,1,'°C'),rangeControl('hours','Heating time',1,8,1,1,'h')],
+  paint(ctx,s){
+    const [material,k]=wallMaterials[s.material],power=wallPower(k,s.width,s.inside-s.outside),left=260,right=left+18*s.width;
+    plate(ctx,'Heat flow through a wall','Cross-section of a 1 m² panel at steady state');
+    roundBox(ctx,56,116,635,172,8,'#365468');
+    ctx.fillStyle='#82584c';ctx.fillRect(57,117,left-57,170);
+    ctx.fillStyle=['#c5b891','#bd8962','#ae725d'][s.material];ctx.fillRect(left,117,right-left,170);
+    for(let x=left+4;x<right;x+=8)line(ctx,x,122,x,281,'#6f57474f',2);
+    labText(ctx,s.inside+' °C',97,160,25);labText(ctx,s.outside+' °C',605,160,25);
+    const y=t=>273-(t/30)*141;
+    line(ctx,left,y(s.inside),right,y(s.outside),gold,4);circle(ctx,left,y(s.inside),5,gold);circle(ctx,right,y(s.outside),5,gold);
+    arrow(ctx,98,245,224,245,gold);labText(ctx,'Heat flow',114,266,14);
+    line(ctx,left,310,right,310,pale,2);labText(ctx,s.width+' cm',(left+right)/2,336,16,pale,'center');
+    labText(ctx,material+'   ·   '+k.toFixed(2)+' W/(m·K)',62,383,17);
+    return [['Heater power',fmt(power)+' W'],['Energy supplied',fmt(power*s.hours)+' Wh'],['Time',s.hours+' h'],['Temperature drop',s.inside-s.outside+' K']];
+  }
+});
+
+// labs/investigations/field-surveys.js
+// Original teaching plates, based on the visible traits in the Australian freshwater ID keys.
+const bugQuestions=['Jointed legs?','Coiled shell?','Large front claws?','Hard wing covers?','Three leaf-like tail gills?','Three thread-like tails?'];
+const bugSpecimens=[
+  {name:'Freshwater snail',traits:[0,1,0,0,0,0],feature:'Coiled shell on a broad foot',length:12},
+  {name:'Leech',traits:[0,0,0,0,0,0],feature:'Segmented body with end suckers',length:20},
+  {name:'Yabby',traits:[1,0,1,0,0,0],feature:'Paired claws and a broad tail fan',length:25},
+  {name:'Adult diving beetle',traits:[1,0,0,1,0,0],feature:'Hard paired wing covers meet along the back',length:13},
+  {name:'Damselfly nymph',traits:[1,0,0,0,1,0],feature:'Six legs and three leaf-like tail gills',length:17},
+  {name:'Mayfly nymph',traits:[1,0,0,0,0,1],feature:'This specimen has three fine tail filaments',length:16}
+];
+function bugPlate(ctx,type,x,y,zoom,blind,covered){
+  const fill=blind?'#755d43':'#806a48',edge='#403d32';
+  ctx.save();ctx.translate(x,y);ctx.scale(zoom,zoom);
+  // Each drawing uses a 100-unit body axis. Scale from its selected specimen length.
+  if(type===0){
+    oval(ctx,2,15,49,13,0,'#a58d64',edge);circle(ctx,-4,-3,30,'#ad8957',edge,2);
+    ctx.beginPath();for(let i=0;i<=90;i++){const a=i/90*4.6*Math.PI,r=i*.28;const px=-4+r*Math.cos(a),py=-3+r*Math.sin(a);if(i)ctx.lineTo(px,py);else ctx.moveTo(px,py);}ctx.strokeStyle=edge;ctx.stroke();
+    for(const h of [-5,4])line(ctx,33,10,50,h-12,edge,2);
+  }else if(type===1){
+    for(let i=0;i<18;i++)oval(ctx,-46+i*5.3,8*Math.sin(i*.32),6,7+4*Math.sin(i/18*Math.PI),0,fill,edge);
+    oval(ctx,-48,0,6,7,0,fill,edge);oval(ctx,47,-6,5,5,0,fill,edge);
+  }else{
+    const crust=type===2,beetle=type===3;
+    for(let side of [-1,1])for(let i=0;i<(crust?4:3);i++){
+      const lx=-20+8*i;
+      line(ctx,lx,side*7,lx+6,side*(17+i),edge,2);
+      line(ctx,lx+6,side*(17+i),lx+(i-1)*8,side*(32+i),edge,2);
+    }
+    if(crust){
+      for(const side of [-1,1]){
+        line(ctx,-20,side*12,-36,side*24,edge,4);
+        oval(ctx,-39,side*24,11,5,side*.3,fill,edge);
+        line(ctx,-46,side*24,-53,side*28,edge,2);
+        oval(ctx,42,side*8,12,7,side*.5,fill,edge);
+      }
+    }
+    if(beetle){
+      oval(ctx,4,0,40,23,0,fill,edge,2);line(ctx,-22,0,41,0,'#ded2a3',2);
+    }else{
+      for(let i=0;i<8;i++)oval(ctx,-6+i*4.8,0,8,13-i,0,fill,edge);
+      if(type===4||type===5)for(const side of [-1,0,1]){
+        line(ctx,27,0,53,side*13,edge,1.6);
+        if(type===4)oval(ctx,42,side*8,13,4,side*.45,'#a4a576',edge);
+      }
+    }
+    oval(ctx,-24,0,15,13,0,fill,edge);oval(ctx,-35,0,11,10,0,fill,edge);
+    for(const side of [-1,1]){circle(ctx,-38,side*8,3,edge);line(ctx,-39,side*4,-53,side*15,edge);}
+  }
+  if(covered){ctx.fillStyle='#d2c6af';ctx.fillRect(23,-24,34,48);labText(ctx,'?',40,0,16,edge,'center');}
+  ctx.restore();
+}
+function matchesBugPath(answers){
+  return bugSpecimens.filter(b=>answers.every(([q,a])=>b.traits[q]===a));
+}
+registerStemLab({
+  id:'freshwater-key',name:'Build a freshwater identification key',subject:SCIENCE,topic:'Classification',
+  resource:['Australian freshwater invertebrate identification key · University of Western Australia','https://www.uwa.edu.au/science/-/media/Faculties/Science/Docs/Aquatic-macroinvertebrate-Identification-key2.pdf'],
+  summary:'Build a sequence of paired questions from six specimen plates, then let a partner identify a mystery nymph.',
+  description:'Each yes or no answer splits the remaining group by a visible trait. A useful key separates every reference specimen, even when the questions are asked in different orders.',
+  model:'Original Fieldwork Science illustrations show six representative specimens. Scale bars are specimen-specific. Real members of a group vary. The mystery is a second, smaller nymph. A covered tail can leave its identity unresolved.',
+  question:'Which observations are sufficient to identify the mystery specimen?',
+  investigation:['Inspect all six reference plates. Choose a question and add it to your key. Repeat until all six groups have unique paths.',
+    'Switch to Mystery. Ask a partner to follow your questions and enter Yes or No using the drawing. Capture the remaining match.',
+    'Try the covered mystery and record Insufficient evidence for hidden tail traits. Which groups are still possible?'],
+  controls:[choiceControl('specimen','Specimen plate',[...bugSpecimens.map(b=>b.name),'Mystery','Mystery · tail covered']),choiceControl('trait','Question to add',bugQuestions),rangeControl('zoom','Specimen magnification',1,2,1,.25,'×')],
+  initial:()=>({order:[],answers:[],step:0}),
+  changed(s,key){if(key==='specimen'){s.answers=[];s.step=0;}},
+  actions:[['Add question',s=>{
+    if(s.order.includes(s.trait)){s.message='This question is already in the key.';return;}
+    s.order.push(s.trait);s.answers=[];s.step=0;
+  }],['Undo last question',s=>{s.order.pop();s.answers=[];s.step=0;}],
+  ...[['Yes',1],['No',0],['Insufficient evidence',null]].map(([label,a])=>[label,s=>{
+    if(s.step>=s.order.length){s.message='Add another question or select a specimen to start again.';return;}
+    const q=s.order[s.step++];if(a!==null)s.answers.push([q,a]);
+  }])],
+  paint(ctx,s){
+    const mystery=s.specimen>=6,kind=mystery?4:s.specimen,b=bugSpecimens[kind],covered=s.specimen===7;
+    const scale=(mystery?1.24:1.46)*s.zoom;
+    plate(ctx,'Freshwater specimen key','Original field-guide illustrations · observe shape, legs and tail.');
+    roundBox(ctx,24,93,330,267,12,'#eee3c9');bugPlate(ctx,kind,189,215,scale,mystery,covered);
+    const mm=mystery?14:b.length,bar=100*scale*5/mm;
+    line(ctx,49,325,49+bar,325,'#484838',3);labText(ctx,'5 mm',49,342,14,'#484838');
+    labText(ctx,'Your questions',376,104,19,gold);
+    s.order.forEach((q,i)=>labText(ctx,(i+1)+'. '+bugQuestions[q],377,145+34*i,15,i===s.step?teal:pale));
+    if(!s.order.length)labText(ctx,'Choose a question to begin.',376,151,16);
+    const signatures=new Set(bugSpecimens.map(b=>s.order.map(q=>b.traits[q]).join('')));
+    const remaining=matchesBugPath(s.answers);
+    return [['Visible features',mystery?(covered?'Six legs, tail obscured':'Six legs, three leaf-like tail gills'):b.feature],['Distinct key paths',signatures.size+' / 6'],['Current question',bugQuestions[s.order[s.step]]||'—'],['Possible groups',remaining.length===0?'No matches · check answers':remaining.map(b=>b.name).join(', ')]];
+  }
+});
+
+const ovalCounts=Array.from({length:100},(_,i)=>{
+  if(i<4)return [2,3,4,3][i];
+  const x=i%10,y=Math.floor(i/10);
+  return y<2?(i*7%3):1+(i*13%4)+(x>4&&y>4?4:0);
+});
+function recordQuadrat(s,i){
+  if(s.cells.includes(i)){s.message='That square is already in this sample.';return;}
+  s.cells.push(i);s.column=i%10+1;s.row=Math.floor(i/10)+1;
+}
+registerStemLab({
+  id:'school-oval-quadrats',name:'Quadrat survey of a school oval',subject:SCIENCE,topic:'Ecological sampling',book:'biology',
+  summary:'Compare path-side and random sampling on the same patch of grass, then reveal the daisy census.',
+  description:'Estimate abundance by multiplying mean density in your quadrats by the whole field area. Each square covers one square metre.',
+  model:'The same synthetic 10 × 10 m oval is used for every sample. Count plants whose centres lie inside the square, including its top and left edges and excluding its bottom and right edges. Random draws are without replacement.',
+  question:'How does choosing where to put a quadrat affect your estimate?',
+  investigation:['Place quadrats at columns 1 to 4 in row 1 beside the path. Record each square and capture the estimate after all four.',
+    'Start a new sample on the same oval and draw four random squares. Capture B and compare estimates from equal areas.',
+    'Reveal the census and repeat random samples. Why can a single estimate be close by chance even if placement is biased?'],
+  controls:[rangeControl('column','Column',1,10,1),rangeControl('row','Row',1,10,1),choiceControl('reveal','Census',['Hidden','Reveal'])],
+  gesture:{bounds:[54,92,290,290],hint:'Tap a square or choose its row and column, then record the selected quadrat.',drag:false,
+    move(s,x,y){s.column=1+Math.min(9,Math.max(0,Math.floor((x-54)/29)));s.row=1+Math.min(9,Math.max(0,Math.floor((y-92)/29)));}},
+  initial:()=>({cells:[]}),actions:[['Record selected square',s=>recordQuadrat(s,(s.row-1)*10+s.column-1)],['Draw random square',s=>{
+    const available=ovalCounts.map((_,i)=>i).filter(i=>!s.cells.includes(i));
+    if(available.length)recordQuadrat(s,available[Math.floor(Math.random()*available.length)]);else s.message='Every square has been sampled.';
+  }],['Start new sample',s=>{s.cells=[];}]],
+  paint(ctx,s){
+    const selected=(s.row-1)*10+s.column-1,number=s.cells.reduce((n,i)=>n+ovalCounts[i],0),area=s.cells.length;
+    plate(ctx,'School oval survey','Path along the north edge · each square is 1 m²');
+    for(let i=0;i<100;i++){
+      const x=54+(i%10)*29,y=92+Math.floor(i/10)*29,seen=s.cells.includes(i);
+      roundBox(ctx,x,y,28,28,1,seen?'#729e78':'#4c745b',i===selected?gold:null,2);
+      for(let j=0;j<ovalCounts[i];j++)circle(ctx,x+4+((i*5+j*9)%21),y+4+((j*7+i*13)%21),1.6,'#f7eec2');
+    }
+    labText(ctx,'Path',54,79,12,gold);
+    labText(ctx,'Quadrat '+s.column+', '+s.row,391,104,19,teal);roundBox(ctx,394,133,190,190,3,'#4c745b',gold,2);
+    for(let j=0;j<ovalCounts[selected];j++){
+      const x=410+(selected*5+j*9)%21*7,y=150+(j*7+selected*13)%21*7;
+      for(let p=0;p<5;p++)circle(ctx,x+4*Math.cos(p*1.257),y+4*Math.sin(p*1.257),3,'#f3edd9');circle(ctx,x,y,2.6,gold);
+    }
+    labText(ctx,ovalCounts[selected]+' daisy centres',394,357,16);
+    return [['Sample count',number+' plants / '+area+' m²'],['Estimated density',area?fmt(number/area)+' plants/m²':'—'],['Estimated total',area?fmt(100*number/area,0)+' plants':'—'],['Census',s.reveal?ovalCounts.reduce((a,b)=>a+b,0)+' plants':'Hidden']];
+  }
+});
+
+function quakeDepth(margin,x){return margin?8+4*Math.cos(x*Math.PI/100):10+x/2;}
+function marginEvents(margin){
+  const events=[];
+  for(let x=0;x<=200;x+=20)for(let j=-2;j<=2;j++){
+    events.push({x,y:20*j,depth:quakeDepth(margin,x)+(j===0?0:Math.sin(x+j)*3)});
+  }
+  return events;
+}
+function sectionEvents(s){
+  const dy=s.end-s.start,len=Math.hypot(200,dy);
+  return marginEvents(s.margin).map(e=>({...e,along:(200*e.x+dy*(e.y-s.start))/len,offset:(200*(e.y-s.start)-dy*e.x)/len}))
+    .filter(e=>Math.abs(e.offset)<=9&&e.along>=0&&e.along<=len+.001);
+}
+registerStemLab({
+  id:'plate-boundary-evidence',name:'Read a plate boundary from earthquake depths',subject:SCIENCE,topic:'Plate tectonics',book:'physics',
+  summary:'Set a transect through a synthetic earthquake catalogue and use its depth profile and plate motion to classify the margin.',
+  description:'The map shows epicentres. A vertical section projects events near a selected line onto distance and depth. A dipping zone of deepening earthquakes can trace a descending slab.',
+  model:'Both event catalogues are synthetic teaching examples. The section includes events within 9 km of the chosen line. Depth and along-section distance are displayed in kilometres.',
+  question:'Which combination of plate movement and earthquake depths distinguishes the margins?',
+  investigation:['Select Margin A and set both transect endpoints to 0 km. Inspect the first and last event. Calculate dip from the change in depth over horizontal distance. Capture A.',
+    'Keep the transect and change to Margin B. Capture B. Compare event depths and plate arrows.',
+    'Move one endpoint and inspect the selected band in plan and section. State two observations that support your classification.'],
+  controls:[choiceControl('margin','Unknown margin',['Margin A','Margin B']),rangeControl('start','West endpoint · northing',-40,40,0,10,'km'),rangeControl('end','East endpoint · northing',-40,40,0,10,'km'),rangeControl('pick','Inspect section position',0,100,0,1,'%')],
+  gesture:{bounds:[24,150,294,166],hint:'Drag the west or east end of the gold transect, or use its northing controls.',
+    move(s,x,y,start){if(start)s.dragEnd=x<169?'start':'end';s[s.dragEnd]=Math.max(-40,Math.min(40,Math.round((235-y)/18)*10));}},
+  dataTable:{title:'Selected earthquake catalogue',columns:['East (km)','North (km)','Along section (km)','Depth (km)'],
+    rows:s=>sectionEvents(s).map(e=>[e.x,e.y,fmt(e.along,1),fmt(e.depth,1)])},
+  paint(ctx,s){
+    const events=sectionEvents(s),e=events[Math.round(s.pick/100*(events.length-1))];
+    const mx=x=>32+1.37*x,my=y=>235-1.8*y;
+    apparatusPlate(ctx,'Earthquake transect','Plan view of epicentres. Gold marks the chosen transect.');
+    for(const q of marginEvents(s.margin))circle(ctx,mx(q.x),my(q.y),3,blue);
+    line(ctx,mx(0),my(s.start),mx(200),my(s.end),gold,2);
+    if(e)circle(ctx,mx(e.x),my(e.y),6,null,coral,2);
+    labText(ctx,'West',32,345,14);labText(ctx,'East',269,345,14);
+    const len=Math.hypot(200,s.end-s.start),x=d=>393+d/len*280,y=d=>139+d/len*280;
+    labText(ctx,'Depth section · synthetic events',355,52,18);
+    const sign=s.margin?-1:1;
+    arrow(ctx,452,98,452+28*sign,98,gold,2);arrow(ctx,608,98,608-28*sign,98,gold,2);
+    for(const d of [0,50,100]){line(ctx,392,y(d),679,y(d),'#526b74');labText(ctx,d,384,y(d),13,pale,'right');}
+    labText(ctx,'Depth (km)',352,121,13);
+    for(const v of events)circle(ctx,x(v.along),y(v.depth),4,v.depth>50?coral:teal);
+    if(e)circle(ctx,x(e.along),y(e.depth),8,null,gold,2);
+    else labText(ctx,'No nearby events. Move an endpoint.',530,326,14,gold,'center');
+    labText(ctx,'0',392,351,13);labText(ctx,fmt(len,0)+' km',679,351,13,pale,'right');labText(ctx,'Distance along transect',513,380,15,pale,'center');
+    return [['Events in section',String(events.length)],['Selected distance',e?fmt(e.along,1)+' km':'—'],['Selected depth',e?fmt(e.depth,1)+' km':'—'],['Plate motion',s.margin?'Apart':'Together']];
+  }
+});
+
+// labs/investigations/optical-and-gas.js
+function lensReading(focal,object){
+  if(object===focal)return {image:Infinity,magnification:null};
+  const image=focal*object/(object-focal);
+  return {image,magnification:-image/object};
+}
+function railReading(s){
+  const object=s.lens-s.object,screen=s.screen-s.lens,{image,magnification}=lensReading(s.focal,object);
+  // A finite aperture projects a blur circle on either side of the image plane.
+  const blur=Math.abs(1-screen/image)*2;
+  return {object,screen,image,magnification,blur,sharp:image>0&&Number.isFinite(image)&&blur<=.04};
+}
+registerStemLab({
+  id:'lens-image-bench',name:'Focus a real image on a screen',subject:SCIENCE,topic:'Geometrical optics',book:'physics',
+  summary:'Slide a converging lens and screen along an optical rail to focus an illuminated arrow and measure its image.',
+  description:'For a thin lens, 1/f = 1/u + 1/v. A real image can be projected onto a screen. Its signed magnification is −v/u.',
+  model:'An ideal thin lens in air images a 2 cm arrow. The useful screen width is finite. The blur indicator uses a 2 cm aperture and a 0.04 cm tolerance for a sharp image.',
+  question:'Where does the arrow come into focus, and what happens inside the focal length?',
+  investigation:['At 10 cm focal length, put the object at 0 cm and the lens at 30 cm. Move the screen until the arrow is sharp and capture A.',
+    'Measure the distance from the lens to the screen and compare the image height and orientation with the 2 cm object.',
+    'Move the object inside one focal length, for example to 18 cm with the lens at 24 cm. Search for a sharp image and capture B. Explain the outgoing ray directions.'],
+  controls:[rangeControl('object','Object rail position',0,18,0,1,'cm'),rangeControl('lens','Lens rail position',20,40,30,1,'cm'),rangeControl('screen','Screen rail position',42,80,50,.1,'cm'),rangeControl('focal','Focal length',5,15,10,1,'cm')],
+  paint(ctx,s){
+    const r=railReading(s);
+    apparatusPlate(ctx,'Converging lens','Positions are measured along one optical rail.');
+    const rail=p=>33+3.4*p;
+    line(ctx,rail(0),245,rail(80),245,pale,4);arrow(ctx,rail(s.object),242,rail(s.object),192,gold,3);
+    oval(ctx,rail(s.lens),220,8,42,0,'#9dd5e0',pale);line(ctx,rail(s.screen),179,rail(s.screen),245,pale,4);
+    for(let t=0;t<=80;t+=10){line(ctx,rail(t),247,rail(t),258,pale);labText(ctx,t,rail(t),281,12,pale,'center');}
+    labText(ctx,'Rail position (cm)',168,316,15,pale,'center');
+    const x=p=>359+4*p,base=154,h=29,tip=base-h;
+    labText(ctx,'Ray diagram',356,46,19);line(ctx,356,base,690,base,'#89a1a8');line(ctx,x(s.lens),base-55,x(s.lens),base+55,blue,4);
+    ctx.save();ctx.beginPath();ctx.rect(355,66,336,172);ctx.clip();
+    arrow(ctx,x(s.object),base,x(s.object),tip,gold,2);
+    line(ctx,x(s.object),tip,x(s.lens),tip,teal,2);line(ctx,x(s.lens),tip,x(s.screen),tip+h*r.screen/s.focal,teal,2);
+    line(ctx,x(s.object),tip,x(s.screen),base+h*r.screen/r.object,coral,2);
+    line(ctx,x(s.screen),68,x(s.screen),236,pale,2);ctx.restore();
+    roundBox(ctx,404,254,226,118,7,'#d7dcce');
+    ctx.save();ctx.beginPath();ctx.rect(405,255,224,116);ctx.clip();
+    const size=Math.min(98,46*r.screen/r.object),blur=Math.min(19,r.blur*7);
+    const real=r.image>0 && Number.isFinite(r.image);
+    ctx.filter='blur('+blur+'px)';if(real)arrow(ctx,517,273,517,273+size,'#524532',4,7);ctx.restore();
+    labText(ctx,'Screen · '+(r.sharp?'sharp image':real?'out of focus':'no real image'),518,392,15,pale,'center');
+    return [['Object distance',r.object+' cm'],['Screen distance',fmt(r.screen,1)+' cm'],['Image type',r.image===Infinity?'Parallel rays':r.image<0?'Virtual · upright':'Real · inverted'],['Sharp image height',r.sharp?fmt(2*Math.abs(r.magnification))+' cm':'—']];
+  }
+});
+
+function airPressure(volume){return 10000/volume;}
+registerStemLab({
+  id:'trapped-air',name:'What happens when trapped air is compressed?',subject:SCIENCE,topic:'Gas pressure',book:'physics',
+  summary:'Move a piston, read absolute pressure and test how volume and pressure are related.',
+  description:'At constant temperature the same gas particles hit the walls more frequently in a smaller volume. Boyle’s law relates absolute pressure to volume.',
+  model:'The syringe holds a fixed amount of ideal gas at 20 °C. Compression is slow enough to keep it at that temperature. Tube dead space and piston friction are omitted.',
+  question:'What quantity stays constant when the volume is halved?',
+  investigation:['Start at 100 mL and record the pressure. Mark the point and capture A.',
+    'Predict the reading at 50 mL, move the piston and mark a second point. Capture B. Multiply pressure by volume for both points.',
+    'Try a third volume, then return to 100 mL. Does the pressure return to its starting reading? Why is absolute pressure needed?'],
+  controls:[rangeControl('volume','Trapped volume',40,120,100,1,'mL')],initial:()=>({marks:[]}),
+  actions:[['Mark pressure and volume',s=>{if(!s.marks.includes(s.volume))s.marks.push(s.volume); }]],
+  paint(ctx,s){
+    const p=airPressure(s.volume),left=50,right=left+1.8*s.volume;
+    apparatusPlate(ctx,'Isothermal syringe','Sealed air at 20 °C. Read the gas-facing piston edge.');
+    roundBox(ctx,left,174,220,65,7,null,pale,3);roundBox(ctx,left+2,177,right-left-2,59,3,'#57828c');
+    line(ctx,right,177,right,236,gold,6);line(ctx,right,207,300,207,pale,5);
+    for(let v=0;v<=120;v+=10){line(ctx,left+v*1.8,239,left+v*1.8,250,pale);if(v%20===0)labText(ctx,v,left+v*1.8,270,12,pale,'center');}
+    labText(ctx,'Volume (mL)',154,310,16,pale,'center');
+    labText(ctx,'Absolute pressure (kPa)',357,60,18);
+    const x=v=>394+(v-40)*3.5,y=k=>331-(k-75)*1.26;
+    for(const k of [100,150,200,250]){line(ctx,393,y(k),677,y(k),'#516c76');labText(ctx,k,384,y(k),12,pale,'right');}
+    for(let v=40;v<120;v++)line(ctx,x(v),y(airPressure(v)),x(v+1),y(airPressure(v+1)),teal,2);
+    for(const m of s.marks)circle(ctx,x(m),y(airPressure(m)),6,null,gold,2);circle(ctx,x(s.volume),y(p),4,coral);
+    for(const v of [40,60,80,100,120])labText(ctx,v,x(v),351,13,pale,'center');
+    labText(ctx,'Gas volume (mL)',525,383,16,pale,'center');
+    return [['Absolute pressure',fmt(p,1)+' kPa'],['Volume',s.volume+' mL'],['PV product',fmt(p*s.volume,0)+' kPa·mL'],['Recorded points',s.marks.map(v=>v+' mL / '+fmt(airPressure(v),1)+' kPa').join(' · ')||'—']];
   }
 });
 
@@ -8078,6 +8551,12 @@ registerPrimaryLab({
 // The original measurement view remains available for every spatial instrument.
 let galleryView=null;
 const galleryScenes={
+  'unknown-density':[335,420,unknownBalanceRig,'Density bench','Inspect the tray and cylinder, or select the eye-level meniscus view.'],
+  'where-did-mass-go':[335,420,conservationBalance,'Reaction balance','Follow the tube to the gas collector. The brass outline marks the weighing boundary.'],
+  'sydney-seasons':[335,420,seasonsGlobe,'Sun and Earth','Compare the fixed spin axis with incoming sunlight. Choose a globe close-up to inspect the sites.'],
+  'plate-boundary-evidence':[335,420,seismicTransectRig,'Earthquake cutaway','Orbit the event cloud. The translucent plane marks the section shown alongside.'],
+  'lens-image-bench':[335,420,focusRailRig,'Optical rail','Move the screen and compare the projected arrow with the side-on ray diagram.'],
+  'trapped-air':[335,420,airSyringeRig,'Pressure bench','Inspect the gas-facing piston edge and compare the absolute pressure with the graph.'],
   'paper-chromatography':[335,420,inkChamber,'Developing chamber','Orbit the glass chamber and measure the three ink lanes on the scale.'],
   'balance-a-lever':[335,420,leverStand,'Lever stand','Inspect the pivot and hanging loads. Compare their turning moments.'],
   'springs-and-elastic-limits':[335,420,springStand,'Spring stand','Inspect the suspended spring while loading and unloading it.'],
@@ -8809,13 +9288,13 @@ function separationRig(ui) {
 
 // spatial/classroom-apparatus.js
 // A fixed-width apparatus view leaves the independent measurement scale visible on the right.
-function classroomBench(ui,room,{target=[0,.95,0],radius=5,heading=12}={},assemble){
+function classroomBench(ui,room,{target=[0,.95,0],radius=5,heading=12}={},assemble,annotate){
   const r=rigTools(ui);
   const dispose=setBenchEnvironment(ui,r,room,room==='chemistry-lab'?0x837e72:0x7d857f);
   r.plinth(3.5,2.2);
   const camera=benchOrbit(ui,r,'bench',{target,radius,heading,minPitch:5,maxPitch:24,initialPitch:12});
   const update=assemble(r);
-  return {dispose,pointer:camera.pointer,paint(ctx,s){camera.aim();update(s);r.draw(ctx);}};
+  return {dispose,pointer:camera.pointer,paint(ctx,s){camera.aim();update(s);r.draw(ctx);annotate?.(r,ctx,s);}};
 }
 
 function inkChamber(ui){
@@ -8957,6 +9436,195 @@ function shadeSurveyRig(ui){
       object.position.x=(i?-.5:-1.4)+length/2;
     }
     r.draw(ctx);
+  }};
+}
+
+// spatial/investigation-benches.js
+function benchBalance(r,x,width){
+  r.box(x,.11,0,width,.29,1.08,0x536869,{...r.plastic,bevel:.06});
+  r.box(x,.26,0,width*.87,.058,.86,0xb5bfba,{...r.steel,bevel:.022});
+  r.box(x,.13,.548,.66,.14,.015,0x263b3b,r.plastic);
+}
+function graduatedGlass(r,x,height,radius){
+  const wall=r.mesh(new THREE.CylinderGeometry(radius,radius,height,48,1,true),0xc5e2e0,{...r.glass,side:THREE.DoubleSide});
+  wall.position.set(x,height/2,0);wall.renderOrder=3;
+  r.cyl(x,.04,0,radius*1.40,radius*1.4,.075,0x708a88,r.plastic);
+  const lip=r.mesh(new THREE.TorusGeometry(radius,.016,8,48),0xcbd9d9,r.glass);
+  lip.rotation.x=Math.PI/2;lip.position.set(x,height,0);
+}
+function unknownBalanceRig(ui){
+  const r=rigTools(ui),dispose=setBenchEnvironment(ui,r,'chemistry-lab',0x817c70);
+  const view=ui.select('density-view','Instrument view',['Whole bench','Eye-level meniscus']);
+  const camera=benchOrbit(ui,r,'density',{target:[0,.79,0],radius:6.95,heading:3,minPitch:5,maxPitch:24,initialPitch:12});
+  r.plinth(3.5,2.2);benchBalance(r,-.64,1.45);
+  const cx=.86,unit=.023,base=.10,rr=.26;
+  graduatedGlass(r,cx,1.88,rr);
+  const liquid=r.cyl(cx,0,0,rr-.012,rr-.012,1,0x81b6c4,{transparent:true,opacity:.50,roughness:.14,depthWrite:false});
+  const rim=r.mesh(new THREE.TorusGeometry(rr-.016,.012,8,48),0xb2d8df,{roughness:.12});rim.rotation.x=Math.PI/2;
+  for(let v=0;v<=75;v++){
+    const width=v%10===0?.12:v%5===0?.08:.039;
+    r.box(cx+.06,base+unit*v,rr,width,.009,.009,0x365054);
+  }
+  const outline=[[.19,.06],[.11,.19],[-.10,.18],[-.21,.04],[-.15,-.14],[.02,-.21],[.18,-.12]].map(([x,y])=>new THREE.Vector2(x,y));
+  // Size the specimen to displace exactly 20 divisions in this cylinder.
+  const specimenHeight=20*unit*Math.PI*(rr-.012)**2/Math.abs(THREE.ShapeUtils.area(outline));
+  const geometry=new THREE.ExtrudeGeometry(new THREE.Shape(outline),{depth:specimenHeight,bevelEnabled:false});
+  geometry.rotateX(-Math.PI/2);
+  const rock=r.mesh(geometry,0xa99f87,{roughness:.58,metalness:.32});
+  return {dispose,pointer:camera.pointer,paint(ctx,s){
+    const reading=densityReading(s),top=base+unit*reading.level,eye=view.value==='Eye-level meniscus';
+    liquid.scale.y=top-base;liquid.position.y=(base+top)/2;rim.position.set(cx,top+.005,0);
+    rock.scale.setScalar(Math.cbrt(reading.volume/20));
+    rock.position.set(...[[-.45,-.043,.78],[-.64,.29,0],[cx,base,0]][s.place]);
+    camera.enable(!eye);
+    if(eye)r.aim([cx,top,2.05],[cx,top,0]);else camera.aim();
+    r.draw(ctx);
+    if(eye){for(const v of [reading.level-10,reading.level,reading.level+10])r.tag(ctx,[cx+.37,base+unit*v,0],v+' mL');}
+    else r.tag(ctx,[-.64,.13,.57],reading.balance.toFixed(1)+' g');
+  }};
+}
+function conservationBalance(ui){
+  return classroomBench(ui,'chemistry-lab',{radius:6.3,target:[0,.94,0]},r=>{
+    benchBalance(r,0,2.55);
+    const flask=labBeaker(r);flask.position.set(-.60,.29,0);flask.scale.setScalar(.92);
+    beakerWater(r,flask)(waterCapacity*.54);
+    r.cyl(-.60,1.33,0,.47,.45,.085,0x434b48,r.rubber);
+    r.tube([[-.60,1.36,0],[-.60,1.54,0],[.57,1.54,0],[.57,1.14,0]],.033,0xa6b3b1,r.steel);
+    const bag=r.ell(.57,.78,0,.37,.49,.34,0xa0c7ba,{roughness:.38});
+    const valve=r.box(.57,1.59,0,.30,.052,.074,0xbb7756,r.plastic);
+    // The brass outline marks all apparatus carried by the balance.
+    for(const z of [-.47,.47])r.rod([-1.21,.29,z],[1.21,.29,z],.014,0xb99f65,r.brass);
+    for(const x of [-1.21,1.21])r.rod([x,.29,-.47],[x,.29,.47],.014,0xb99f65,r.brass);
+    return s=>{
+      const b=massBudget(s.closed,s.progress),height=.12+b.retained*.69;
+      bag.scale.set(.17+b.retained*.33,height/2,.13+b.retained*.34);bag.position.y=1.14-height/2;
+      valve.rotation.y=s.closed?Math.PI/2:0;
+    };
+  },(r,ctx,s)=>r.tag(ctx,[0,.13,.57],massBudget(s.closed,s.progress).balance.toFixed(1)+' g'));
+}
+function focusRailRig(ui){
+  return classroomBench(ui,'workshop',{target:[0,.70,0],radius:8.5,heading:-16},r=>{
+    const rail=p=>(p-40)*.041;
+    r.box(0,.07,0,3.45,.15,.43,0x515e60,r.steel);
+    for(let i=0;i<=80;i++)r.box(rail(i),.153,.15,.008,.012,i%10?.044:.12,0xb8bcad);
+    function carriage(){
+      const g=r.group();r.box(0,.20,0,.25,.12,.49,0x435050,r.rubber,g);
+      r.rod([0,.25,0],[0,.80,0],.035,0xb9bfb5,r.steel,g);return g;
+    }
+    const lamp=carriage(),lens=carriage(),screen=carriage();
+    r.box(0,.94,0,.07,.46,.28,0x565e5a,r.plastic,lamp);
+    r.rod([.047,.80,0],[.047,1.04,0],.023,0xf7d488,{emissive:0x936024},lamp);
+    const head=r.mesh(new THREE.ConeGeometry(.052,.09,12),0xffdc83,{emissive:0x82551d},lamp);head.position.set(.047,1.06,0);
+    r.ell(0,.95,0,.079,.31,.31,0xc2e1e7,{...r.glass,opacity:.18},lens);
+    const ring=r.mesh(new THREE.TorusGeometry(.31,.02,8,64),0x98a6a5,r.steel,lens);ring.rotation.y=Math.PI/2;ring.position.y=.95;
+    r.box(0,.95,0,.035,.77,.66,0xdde0d3,{roughness:.91},screen);
+    const tile=document.createElement('canvas');tile.width=tile.height=128;const pen=tile.getContext('2d');
+    const map=new THREE.CanvasTexture(tile);map.colorSpace=THREE.SRGBColorSpace;
+    const face=r.mesh(new THREE.PlaneGeometry(.64,.75),0xffffff,{map,roughness:1},screen);
+    face.position.set(-.021,.95,0);face.rotation.y=-Math.PI/2;
+    let previous='';
+    return s=>{
+      lamp.position.x=rail(s.object);lens.position.x=rail(s.lens);screen.position.x=rail(s.screen);
+      const reading=railReading(s),signature=[s.object,s.lens,s.screen,s.focal].join(',');
+      if(signature===previous)return;previous=signature;
+      pen.fillStyle='#dce0d0';pen.fillRect(0,0,128,128);pen.save();
+      pen.filter='blur('+Math.min(25,reading.blur*8)+'px)';
+      if(reading.image>0 && Number.isFinite(reading.image))arrow(pen,64,30,64,30+Math.min(110,48*reading.screen/reading.object),'#6e5b31',5,8);
+      pen.restore();map.needsUpdate=true;
+    };
+  });
+}
+function airSyringeRig(ui){
+  return classroomBench(ui,'workshop',{target:[.43,.71,0],radius:8.65,heading:6},r=>{
+    const start=-1.22,unit=.018,y=.71,rad=.23;
+    const barrel=r.mesh(new THREE.CylinderGeometry(rad,rad,2.18,48,1,true),0xd4e9e5,{...r.glass,side:THREE.DoubleSide,opacity:.14});
+    barrel.rotation.z=Math.PI/2;barrel.position.set(start+1.09,y,0);
+    for(const x of [start,start+2.18])r.rod([x-.018,y,0],[x+.018,y,0],rad*1.12,0xa6afaa,r.steel);
+    for(let v=0;v<=120;v+=2)r.box(start+v*unit,y+.024,rad,.012,v%10?.07:.13,.015,0x435152);
+    for(const x of [-.86,.62])r.box(x,.22,0,.14,.51,.30,0x607575,r.steel);
+    const piston=r.group();
+    r.rod([0,y,0],[.08,y,0],rad*.96,0x454d49,r.rubber,piston);
+    r.rod([.08,y,0],[1.56,y,0],.053,0xbac4c2,r.steel,piston);
+    r.rod([1.54,y,0],[1.59,y,0],.19,0x788786,r.plastic,piston);
+    r.rod([start,y,0],[start,1.22,0],.047,0xb99956,r.brass);
+    r.rod([start,1.44,-.08],[start,1.44,.04],.31,0xc8c7b7,r.steel);
+    r.rod([start,1.44,.041],[start,1.44,.051],.278,0xe6e4cf,{roughness:.84});
+    const dial=r.group();dial.position.set(start,1.44,.06);
+    r.rod([0,0,0],[0,.218,0],.012,0xad5141,{},dial);
+    for(let i=0;i<=10;i++){
+      const a=(135-27*i)*Math.PI/180;
+      r.rod([start+.225*Math.sin(a),1.44+.225*Math.cos(a),.059],[start+.254*Math.sin(a),1.44+.254*Math.cos(a),.059],.007,0x444941);
+    }
+    return s=>{piston.position.x=start+s.volume*unit;dial.rotation.z=(135-airPressure(s.volume)*270/250)*Math.PI/180;};
+  },(r,ctx,s)=>r.tag(ctx,[-1.22,1.86,0],fmt(airPressure(s.volume),1)+' kPa abs.'));
+}
+
+// spatial/season-and-boundary.js
+function seasonsGlobe(ui){
+  const r=rigTools(ui),radius=.47,distance=1.48;
+  r.scene.background=new THREE.Color(0x102331);
+  r.scene.environment=null;
+  for(const light of r.scene.children.filter(o=>o.isLight && o!==r.keyLight))light.intensity=.17;
+  const view=ui.select('globe-view','Earth view',['Orbit','Globe close-up']);
+  const camera=benchOrbit(ui,r,'globe',{target:[0,0,0],radius:8.6,heading:8,minPitch:8,maxPitch:34,initialPitch:21});
+  const path=r.mesh(new THREE.TorusGeometry(distance,.009,6,96),0x64808b,{emissive:0x425f6a});
+  path.rotation.x=Math.PI/2;
+  const sun=r.ell(0,0,0,.23,.23,.23,0xffd58c,{emissive:0xebad4a,emissiveIntensity:1.15});
+  const axis=r.group(),spin=r.group();axis.add(spin);
+  const earthMap=new THREE.Texture(labPhotos.earthMap);earthMap.colorSpace=THREE.SRGBColorSpace;
+  const loaded=()=>{earthMap.needsUpdate=true;ui.redraw();};
+  if(hasImage(labPhotos.earthMap))earthMap.needsUpdate=true;
+  else labPhotos.earthMap.addEventListener('load',loaded,{once:true});
+  r.ell(0,0,0,radius,radius,radius,0xffffff,{map:earthMap,roughness:1},spin);
+  r.rod([0,-.67,0],[0,.67,0],.014,0xdbe5d7,{emissive:0x718680},axis);
+  const sites=[-34,34].map(lat=>{
+    const a=lat*Math.PI/180,lon=151*Math.PI/180;
+    return r.ell(radius*Math.cos(a)*Math.cos(lon),radius*Math.sin(a),-radius*Math.cos(a)*Math.sin(lon),.027,.027,.027,0xffbb61,{emissive:0xdc8232},spin);
+  });
+  const positions=[[0,0,-distance],[-distance,0,0],[0,0,distance],[distance,0,0]];
+  // The light points from the Sun towards Earth. The spin axis always leans towards +x.
+  r.keyLight.position.set(0,0,0);r.scene.add(r.keyLight.target);
+  return {pointer:camera.pointer,dispose(){labPhotos.earthMap.removeEventListener('load',loaded);},paint(ctx,s){
+    axis.position.set(...positions[s.date]);axis.rotation.z=-s.tilt*Math.PI/180;
+    r.keyLight.target.position.copy(axis.position);
+    const towardSun=axis.position.clone().negate().normalize().applyAxisAngle(new THREE.Vector3(0,0,1),-axis.rotation.z);
+    spin.rotation.y=Math.atan2(-towardSun.z,towardSun.x)-151*Math.PI/180;
+    const close=view.value==='Globe close-up';
+    path.visible=sun.visible=!close;
+    if(close){
+      const heading=Math.atan2(-axis.position.x,-axis.position.z)*180/Math.PI;
+      camera.aim(axis.position.toArray(),2.85,heading,s.site?3:-24);
+    }else camera.aim();
+    r.draw(ctx);
+    const north=axis.localToWorld(new THREE.Vector3(0,.75,0));r.tag(ctx,north.toArray(),'N');
+    if(close){const at=sites[s.site].getWorldPosition(new THREE.Vector3());r.tag(ctx,at.toArray(),s.site?'34° N':'Sydney');}
+  }};
+}
+
+function seismicTransectRig(ui){
+  const r=rigTools(ui),camera=benchOrbit(ui,r,'margin',{target:[0,-.65,0],radius:6.5,heading:12,minPitch:6,maxPitch:67,initialPitch:22,limit:42});
+  r.scene.background=new THREE.Color(0x21343c);
+  const sx=x=>x*.012-1.2,sz=y=>-y*.012,sy=d=>-d*.012;
+  const rock=r.box(0,-.72,0,2.48,1.44,1.17,0x728d8d,{transparent:true,opacity:.10,depthWrite:false,roughness:1});
+  rock.renderOrder=2;
+  for(const z of [-.56,.56])for(const h of [0,-1.43])r.rod([-1.24,h,z],[1.24,h,z],.009,0x94a8a4);
+  for(const x of [-1.24,1.24])for(const z of [-.56,.56])r.rod([x,0,z],[x,-1.43,z],.008,0x849a98);
+  const points=marginEvents(0).map(()=>r.ell(0,0,0,.028,.028,.028,0x78c5ba,{roughness:.84}));
+  const section=r.mesh(new THREE.PlaneGeometry(1,1),0xe4ba77,{side:THREE.DoubleSide,transparent:true,opacity:.13,depthWrite:false});
+  const highlight=r.ell(0,0,0,.055,.055,.055,0xffaf56,{emissive:0x945129});
+  return {pointer:camera.pointer,paint(ctx,s){
+    const selected=sectionEvents(s),picked=selected[Math.round(s.pick/100*(selected.length-1))];
+    marginEvents(s.margin).forEach((event,i)=>{
+      const p=points[i],visible=selected.some(e=>e.x===event.x&&e.y===event.y);
+      p.position.set(sx(event.x),sy(event.depth),sz(event.y));
+      p.material.color.setHex(visible?(event.depth>50?0xf59980:0x7de5ce):0x6d8287);
+    });
+    section.position.set(0,-.7,sz((s.start+s.end)/2));section.rotation.y=Math.atan2(s.end-s.start,200);
+    section.scale.set(Math.hypot(200,s.end-s.start)*.012,1.4,1);
+    highlight.visible=Boolean(picked);
+    if(picked)highlight.position.set(sx(picked.x),sy(picked.depth),sz(picked.y));
+    camera.aim();r.draw(ctx);
+    if(picked)r.tag(ctx,highlight.position.toArray(),fmt(picked.depth,1)+' km');
   }};
 }
 

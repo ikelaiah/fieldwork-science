@@ -1,4 +1,19 @@
-# 3D lab rollout checklist
+# Classroom science roadmap
+
+## Next ten investigations
+
+Use the ranked proposals and reference cases in [the classroom plan](plan.md).
+
+- [x] 1. Identify an unknown by density.
+- [x] 2. Compare open and closed systems on a balance.
+- [x] 3. Measure net oxygen production by a leaf.
+- [x] 4. Compare seasons at opposite latitudes.
+- [x] 5. Build and test a freshwater invertebrate key.
+- [x] 6. Compare heat loss through classroom walls.
+- [x] 7. Estimate a plant population with quadrats.
+- [x] 8. Infer a plate boundary from earthquake depths.
+- [x] 9. Focus a real image on an optical rail.
+- [x] 10. Measure pressure and volume of trapped air.
 
 ## Classroom investigations
 

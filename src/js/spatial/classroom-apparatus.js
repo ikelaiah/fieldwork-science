@@ -1,11 +1,11 @@
 // A fixed-width apparatus view leaves the independent measurement scale visible on the right.
-function classroomBench(ui,room,{target=[0,.95,0],radius=5,heading=12}={},assemble){
+function classroomBench(ui,room,{target=[0,.95,0],radius=5,heading=12}={},assemble,annotate){
   const r=rigTools(ui);
   const dispose=setBenchEnvironment(ui,r,room,room==='chemistry-lab'?0x837e72:0x7d857f);
   r.plinth(3.5,2.2);
   const camera=benchOrbit(ui,r,'bench',{target,radius,heading,minPitch:5,maxPitch:24,initialPitch:12});
   const update=assemble(r);
-  return {dispose,pointer:camera.pointer,paint(ctx,s){camera.aim();update(s);r.draw(ctx);}};
+  return {dispose,pointer:camera.pointer,paint(ctx,s){camera.aim();update(s);r.draw(ctx);annotate?.(r,ctx,s);}};
 }
 
 function inkChamber(ui){
