@@ -2,6 +2,10 @@ function swingPeriod(length) {
   return 2 * Math.PI * Math.sqrt(length / 9.81);
 }
 
+function pendulumAngle(length, elapsed) {
+  return .1745 * Math.cos(elapsed / swingPeriod(length) * Math.PI * 2);
+}
+
 function drawPendulum(ctx, length, elapsed, trials) {
   scenePanel(ctx, '#eee8e0', '#af867e34');
   ctx.save();
@@ -15,7 +19,7 @@ function drawPendulum(ctx, length, elapsed, trials) {
   const pivotX = 163;
   const pivotY = 91;
   const reach = length * 198;
-  const angle = .1745 * Math.cos(elapsed / swingPeriod(length) * Math.PI * 2);
+  const angle = pendulumAngle(length, elapsed);
   const bobX = pivotX + Math.sin(angle) * reach;
   const bobY = pivotY + Math.cos(angle) * reach;
   line(ctx, pivotX, pivotY, bobX, bobY, '#302936', 2);
@@ -56,6 +60,12 @@ function setupPendulum() {
   let finishAt;
   const maxTrials = 20;
 
+  function redraw() {
+    const length = Number(lengthInput.value);
+    drawPendulum(ctx, length, elapsed, trials);
+    galleryView?.paint(ctx, {length, elapsed});
+  }
+
   function render() {
     const length = +lengthInput.value;
     const matching = trials.filter(t => t.length === length).map(t => t.period);
@@ -70,7 +80,7 @@ function setupPendulum() {
     ]);
     trialList.hidden = !matching.length;
     trialList.textContent = matching.length ? `Periods (s): ${matching.map(p => p.toFixed(2)).join(', ')}` : '';
-    drawPendulum(ctx, length, elapsed, trials);
+    redraw();
   }
 
   function complete() {
@@ -92,7 +102,7 @@ function setupPendulum() {
       frame = 0;
       complete();
     } else {
-      drawPendulum(ctx, +lengthInput.value, elapsed, trials);
+      redraw();
       frame = requestAnimationFrame(animate);
     }
   }
@@ -128,7 +138,7 @@ function setupPendulum() {
     lengthInput.value = Math.round((y - 91) / (198 * Math.cos(.1745)) * 20) / 20;
     lengthInput.dispatchEvent(new Event('input'));
   });
-  const redraw = () => drawPendulum(ctx, +lengthInput.value, elapsed, trials);
+  mountGalleryView('pendulum-data-lab', redraw);
   const releaseImages=watchImages([labPhotos.rig,labPhotos.bob],redraw);
   render();
   return () => {

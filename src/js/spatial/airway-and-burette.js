@@ -116,14 +116,20 @@ function buretteStand(ui){
   r.cyl(-.68,2.43,-.26,.085,.085,.18,0xaeb9ba,r.steel);
   r.rod([-.76,2.43,-.26],[-.87,2.43,-.26],.052,0xefca86,r.brass);
   const cx=.15;
+  const readingCard=r.box(cx,0,-.19,.70,.63,.014,0xe9e4cd,{roughness:1});
   const tubeProfile=[[.108,1.36],[.123,1.38],[.123,3.388],[.127,3.396],[.123,3.404],[.111,3.404],[.108,3.394]];
-  const burette=r.mesh(new THREE.LatheGeometry(tubeProfile.map(p=>new THREE.Vector2(...p)),48),0xd9ebeb,glass);
+  const burette=r.mesh(new THREE.LatheGeometry(tubeProfile.map(p=>new THREE.Vector2(...p)),48),0xd9ebeb,{...glass,envMapIntensity:.48});
   burette.position.x=cx;burette.renderOrder=2;
   r.scaleMarks(51,0x314447,(mark,i)=>{
     mark.position.set(cx+.064,3.30-i*.036,.108);mark.scale.set(i%5===0?.097:.044,.006,.009);
   });
+  const fineMarks=r.scaleMarks(450,0x294247,(mark,i)=>{
+    const tenth=i%9+1, ml=Math.floor(i/9)+tenth/10;
+    mark.position.set(cx+.081,3.30-ml*.036,.108);mark.scale.set(tenth===5?.035:.020,.0010,.004);
+  });
   const liquid=r.cyl(cx,2.38,0,.102,.102,1,0xaeccd2,{transparent:true,opacity:.29,roughness:.15,metalness:0,depthWrite:false});
-  const meniscus=r.mesh(new THREE.LatheGeometry([[.001,0],[.07,0],[.09,.001],[.099,.004],[.104,.009]].map(a=>new THREE.Vector2(...a)),64),0x81b4bf,{roughness:.14,side:THREE.DoubleSide});
+  const meniscusProfile=[[0,0],[.052,.0005],[.08,.002],[.095,.005],[.103,.012]];
+  const meniscus=r.mesh(new THREE.LatheGeometry(meniscusProfile.map(a=>new THREE.Vector2(...a)),64),0x81b4bf,{roughness:.18,side:THREE.DoubleSide});
   meniscus.position.x=cx;
   r.cyl(cx,1.25,0,.07,.021,.27,0xd3e5e1,glass);
   const tap=r.box(cx,1.40,.125,.36,.074,.075,0x397fa4,{...r.plastic,bevel:.025});
@@ -152,14 +158,25 @@ function buretteStand(ui){
     solution.material.opacity=coloured?.68:.29;
     flask.rotation.z=swirl*.12;
     falling.visible=dropPhase<1;falling.position.y=1.12-.34*dropPhase*dropPhase;tap.rotation.z=.8*Math.sin(Math.PI*dropPhase);
-    if(view.value==='Eye-level meniscus')r.aim([cx,top,.76],[cx,top,0]);else r.aim([1.7,2.02,6.3],[0,1.70,0]);
+    const eyeLevel=view.value==='Eye-level meniscus';
+    readingCard.visible=fineMarks.visible=eyeLevel;
+    readingCard.position.y=top;
+    if(eyeLevel)r.aim([cx,top,.76],[cx,top,0]);else r.aim([1.7,2.02,6.3],[0,1.70,0]);
     r.draw(ctx);
-    if(view.value==='Eye-level meniscus'){
-      for(let mark=Math.max(0,Math.floor(s.v)-5);mark<=Math.min(50,Math.ceil(s.v)+5);mark++){
-        const [x,y]=r.project([cx+.12,3.30-.036*mark,0]);textAt(ctx,mark+'',x+9,y,'#dae7e5',12);
+    if(eyeLevel){
+      for(const side of [-1,1]){
+        const edge=meniscusProfile.map(([radius,height])=>r.project([cx+side*radius,top+height,0]));
+        edge.slice(1).forEach((point,i)=>line(ctx,...edge[i],...point,'#305d66',1.6));
       }
-      const [cx2,cy2]=r.project([cx,top,0]);ctx.save();ctx.setLineDash([4,4]);line(ctx,14,cy2,cx2,cy2,'#f8de92',1);ctx.restore();
-      textAt(ctx,s.v.toFixed(2)+' mL',14,cy2-14,'#fff4d4',17);textAt(ctx,'Read at the lower meniscus',14,390,'#e9f0ef',15);
+      for(let mark=Math.max(0,Math.floor(s.v)-5);mark<=Math.min(50,Math.ceil(s.v)+5);mark++){
+        const [x,y]=r.project([cx+.12,3.30-.036*mark,.108]);textAt(ctx,mark+'',x+5,y,'#213737',14);
+      }
+      const [cx2,cy2]=r.project([cx,top,0]);
+      ctx.save();ctx.setLineDash([4,4]);line(ctx,14,cy2,cx2,cy2,'#25464b',1.5);ctx.restore();
+      roundBox(ctx,8,cy2-34,91,27,5,'#18363c');
+      textAt(ctx,s.v.toFixed(2)+' mL',16,cy2-20,'#fff7d8',16);
+      roundBox(ctx,8,375,230,30,5,'#18363c');
+      textAt(ctx,'Read at the lower meniscus',17,390,'#f5f4e7',15);
     }
     else {r.tag(ctx,[cx+.42,1.4,0],'Stopcock');textAt(ctx,'White tile · indicator flask',15,390,'#e6efed',15);}
   },pointer(x,y,start){if(start&&r.pick(x,y,[tap]))release();}};

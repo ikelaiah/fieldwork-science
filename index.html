@@ -1049,7 +1049,7 @@ function openModel(width, height, background,benchBackdrop=false) {
     for (const texture of textures) texture.dispose();
     labRenderer.renderLists.dispose();
   }
-  return {scene,camera,mesh,box,rod,point,draw,dispose,finishes};
+  return {scene,camera,keyLight:light,mesh,box,rod,point,draw,dispose,finishes};
 }
 
 // nsw/catalogue.js
@@ -2274,17 +2274,22 @@ function drawFilterCone(ctx,x,y,sand,heldMl){
   }
   ctx.restore();
 }
-function drawMixtureScene(ctx,state,progress,receiverAside) {
+function mixtureContents(state, progress) {
   const {waterMl,sandCollected,saltCollected}=state;
   const active=progress!==null,elapsed=active?progress:0;
   const poured=sandCollected?1:smoothInterval((elapsed-.23)/.55);
   const drained=sandCollected?1:smoothInterval((elapsed-.27)/.60);
+  return {poured, drained, sourceMl:waterMl*(saltCollected?1:1-poured), receivedMl:saltCollected?0:waterMl*drained};
+}
+
+function drawMixtureScene(ctx,state,progress,receiverAside) {
+  const {waterMl,sandCollected,saltCollected}=state;
+  const active=progress!==null,elapsed=active?progress:0;
+  const {poured,drained,sourceMl,receivedMl}=mixtureContents(state,progress);
   const lift=smoothInterval(elapsed/.23)*(1-smoothInterval((elapsed-.78)/.22));
   const sourceX=244+158*lift,sourceY=185-60*lift;
   const angle=active?lift*pourAngle(waterMl*(1-poured)):0;
   const receiverX=497+142*receiverAside;
-  const sourceMl=waterMl*(saltCollected?1:1-poured);
-  const receivedMl=saltCollected?0:waterMl*drained;
   scenePanel(ctx,'#374951');
   // Sample the unobstructed wall and bench between vessels for the work surface.
   if(hasImage(labPhotos.glassware)){
@@ -2366,7 +2371,8 @@ function setupMixture() {
     filter.disabled = filterProgress !== null || heating || !state.waterMl || state.sandCollected;
     evaporate.disabled = filterProgress !== null || heating || !state.waterMl;
     addWater.disabled = filterProgress !== null || heating || state.waterMl >= waterCapacity;
-    const retained=state.sandCollected?8:filterProgress===null?0:8*smoothInterval((filterProgress-.23)/.55);
+    const contents = mixtureContents(state, filterProgress);
+    const retained = 8 * contents.poured;
     writeMeasures([
       ['Water in apparatus', `${state.waterMl} mL`],
       ['Sand on filter paper', Number(retained.toFixed(1))+' g'],
@@ -2397,6 +2403,7 @@ function setupMixture() {
       ctx.restore();
 
     }
+    galleryView?.paint(ctx, {...state, ...contents, progress: filterProgress, receiverAside, heating});
   }
 
   filter.addEventListener('click', () => {
@@ -2475,6 +2482,7 @@ function setupMixture() {
     render('Choose a separation method to begin.');
   });
   const redraw = () => render();
+  mountGalleryView('separate-a-mixture', redraw);
   const releaseImages=watchImages([labPhotos.glassware,labPhotos.sand],redraw);
   render();
   return () => {cancelAnimationFrame(frame);releaseImages();};
@@ -2483,6 +2491,10 @@ function setupMixture() {
 // nsw/pendulum.js
 function swingPeriod(length) {
   return 2 * Math.PI * Math.sqrt(length / 9.81);
+}
+
+function pendulumAngle(length, elapsed) {
+  return .1745 * Math.cos(elapsed / swingPeriod(length) * Math.PI * 2);
 }
 
 function drawPendulum(ctx, length, elapsed, trials) {
@@ -2498,7 +2510,7 @@ function drawPendulum(ctx, length, elapsed, trials) {
   const pivotX = 163;
   const pivotY = 91;
   const reach = length * 198;
-  const angle = .1745 * Math.cos(elapsed / swingPeriod(length) * Math.PI * 2);
+  const angle = pendulumAngle(length, elapsed);
   const bobX = pivotX + Math.sin(angle) * reach;
   const bobY = pivotY + Math.cos(angle) * reach;
   line(ctx, pivotX, pivotY, bobX, bobY, '#302936', 2);
@@ -2539,6 +2551,12 @@ function setupPendulum() {
   let finishAt;
   const maxTrials = 20;
 
+  function redraw() {
+    const length = Number(lengthInput.value);
+    drawPendulum(ctx, length, elapsed, trials);
+    galleryView?.paint(ctx, {length, elapsed});
+  }
+
   function render() {
     const length = +lengthInput.value;
     const matching = trials.filter(t => t.length === length).map(t => t.period);
@@ -2553,7 +2571,7 @@ function setupPendulum() {
     ]);
     trialList.hidden = !matching.length;
     trialList.textContent = matching.length ? `Periods (s): ${matching.map(p => p.toFixed(2)).join(', ')}` : '';
-    drawPendulum(ctx, length, elapsed, trials);
+    redraw();
   }
 
   function complete() {
@@ -2575,7 +2593,7 @@ function setupPendulum() {
       frame = 0;
       complete();
     } else {
-      drawPendulum(ctx, +lengthInput.value, elapsed, trials);
+      redraw();
       frame = requestAnimationFrame(animate);
     }
   }
@@ -2611,7 +2629,7 @@ function setupPendulum() {
     lengthInput.value = Math.round((y - 91) / (198 * Math.cos(.1745)) * 20) / 20;
     lengthInput.dispatchEvent(new Event('input'));
   });
-  const redraw = () => drawPendulum(ctx, +lengthInput.value, elapsed, trials);
+  mountGalleryView('pendulum-data-lab', redraw);
   const releaseImages=watchImages([labPhotos.rig,labPhotos.bob],redraw);
   render();
   return () => {
@@ -3735,9 +3753,11 @@ function setupMaterials() {
     writeMeasures([['Sample', sample.name], ['Result', result], ['Starting structure', sample.structure]]);
     $('#material-result').textContent = materialExplanation(specimen.value, experiment.value);
     drawMaterials(ctx, specimen.value, experiment.value);
+    galleryView?.paint(ctx, {material: specimen.value, test: experiment.value, result});
   }
   specimen.addEventListener('change', render);
   experiment.addEventListener('change', render);
+  mountGalleryView('materials-test-bench', render);
   const removeArt = watchExpansionArt(['bench'], render);
   render();
   return removeArt;
@@ -6154,6 +6174,11 @@ function motionAt({velocity, acceleration}, time) {
   };
 }
 
+function motionTrackLimit(settings) {
+  const extent = Math.max(10, Math.abs(settings.velocity * 6), Math.abs(motionAt(settings, 6).position));
+  return Math.ceil(extent / 10) * 10;
+}
+
 registerStemLab({
   id: 'motion-graphs-track',
   name: 'Motion graphs track',
@@ -6179,8 +6204,7 @@ registerStemLab({
     const {time} = settings;
     const reading = motionAt(settings, time);
     const samples = Array.from({length: 61}, (_, i) => motionAt(settings, i / 10));
-    const extent = Math.max(10, Math.abs(settings.velocity * 6), ...samples.map(sample => Math.abs(sample.position)));
-    const trackLimit = Math.ceil(extent / 10) * 10;
+    const trackLimit = motionTrackLimit(settings);
     plate(ctx, 'Motion graphs track', 'The markers show the same moment on the track and on both graphs.');
 
     roundBox(ctx, 20, 81, 680, 112, 11, '#10252d', '#58767b');
@@ -7630,6 +7654,12 @@ registerPrimaryLab({
 // The original measurement view remains available for every spatial instrument.
 let galleryView=null;
 const galleryScenes={
+  'solar-panel-angle':[326,315,solarPanelRig,'Hinged solar panel','Adjust the Sun elevation and panel tilt. The dashed line is perpendicular to the panel.',22,86],
+  'float-or-sink':[360,304,buoyancyTank,'Density tank','Choose eye level to compare the block with the waterline, or turn the tank to inspect its sides.',24,86],
+  'motion-graphs-track':[680,112,motionTrack,'Trolley track','Run the trolley or scrub Time to compare its position with both graph markers.',20,81],
+  'materials-test-bench':[393,295,materialsRig,'Specimen bench','Compare the probe tips on the solid with their position in the liquid.',16,59],
+  'pendulum-data-lab':[316,420,pendulumRig,'Pendulum stand','Drag the bob or use the length slider. Time five swings and compare the recorded period with the graph.'],
+  'separate-a-mixture':[720,420,separationRig,'Filtration bench','Use Filter, Evaporate and Add water to follow the sand, salt and water. Choose a close-up to inspect the vessels.'],
   'seedling-light-trial':[720,420,nurseryRig,'Greenhouse bench','Drag to turn the bench or choose a plant close-up to inspect the leaves.'],
   'water-phase-window':[355,420,phaseBench,'Glass beaker','Inspect the beaker alongside the particle model as you change the energy.'],
   'prism-table':[720,420,opticsBench,'Optical bench','Drag the prism to vary incidence. Move the screen to intercept the emerging light.'],
@@ -7652,7 +7682,7 @@ function gallerySet(id,value){
 }
 function mountGalleryView(id,redraw){
   const spec=galleryScenes[id];if(!spec)return;
-  const [w,h,build,title,hint]=spec;
+  const [w,h,build,title,hint,left=0,top=0]=spec;
   const model=id==='pond-watch'?null:openModel(w,h,id==='shadow-alignment'?0x101a2d:0x23343d,
     ['prism-table','circuits-lab','circuit-service','projection-workshop','padding-drop','acid-base-titration','trolley-collisions'].includes(id));
   if(!model && id!=='pond-watch')return;
@@ -7662,7 +7692,7 @@ function mountGalleryView(id,redraw){
   $('#controls-title').after(controls);
   const options=controls.lastElementChild, mode=controls.querySelector('select');
   const stage=$('.stage'),area=document.createElement('div'),note=document.createElement('p');
-  area.className='gesture-area';area.style.cssText='left:0;top:0;width:'+w/720*100+'%;height:'+h/420*100+'%;z-index:3';area.title=hint;
+  area.className='gesture-area';area.style.cssText=`left:${left/720*100}%;top:${top/420*100}%;width:${w/720*100}%;height:${h/420*100}%;z-index:3`;area.title=hint;
   stage.append(area);note.className='scene-hint';note.textContent=hint;
   const oldHints=[...stage.parentElement.querySelectorAll('.scene-hint')];const oldAreas=[...stage.querySelectorAll('.gesture-area')].filter(el=>el!==area);stage.after(note);
   let state,frame=0,repaint=false,disposed=false;
@@ -7693,7 +7723,15 @@ function mountGalleryView(id,redraw){
   if(!instrument.pointer)area.style.pointerEvents='none';
   area.onpointerdown=e=>{if(!e.isPrimary||e.button!==0)return;area.setPointerCapture(e.pointerId);instrument.pointer?.(...pointer(e),true);};
   area.onpointermove=e=>{if(area.hasPointerCapture(e.pointerId))instrument.pointer?.(...pointer(e),false);};
-  galleryView={paint(ctx,s){state=s;if(mode.value!=='spatial'||repaint)return;repaint=true;try{instrument.paint(ctx,s);}finally{repaint=false;}},
+  galleryView={paint(ctx,s){
+    state=s;if(mode.value!=='spatial'||repaint)return;
+    repaint=true;ctx.save();
+    try {
+      ctx.translate(left,top);
+      if(left || top){ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();}
+      instrument.paint(ctx,s);
+    } finally {ctx.restore();repaint=false;}
+  },
     dispose(){disposed=true;ui.stop();glCanvas?.removeEventListener('webglcontextlost',loseContext);instrument.dispose?.();model?.dispose();}};
   for(const e of [...oldHints,...oldAreas])e.hidden=true;
 }
@@ -7755,6 +7793,360 @@ function rigTools(ui){
     }
   }
   return {...m,steel,rubber,plastic,brass,copper,glass,group,tube,cyl,ell,aim,project,tag,pick,plinth,shadow,scaleMarks};
+}
+
+// spatial/measurement-rigs.js
+function solarPanelRig(ui) {
+  const r = rigTools(ui);
+  r.plinth(3.6, 2.6);
+  r.box(0, .06, 0, 1.65, .16, 1.2, 0x707c79, r.steel);
+  for (const z of [-.55, .55]) {
+    r.rod([0, .13, z], [0, 1.32, z], .085, 0xc4cdd0, r.steel);
+  }
+  const panel = r.group();
+  panel.position.y = 1.32;
+  r.rod([0, 1.32, -.76], [0, 1.32, .76], .105, 0xa48a5f, r.brass);
+  r.box(0, .08, 0, 2.25, .13, 1.36, 0xb5c0c5, {...r.steel, bevel: .03}, panel);
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < 6; col++) {
+      r.box((col - 2.5) * .36, .155, (row - 1) * .43, .347, .025, .414,
+        0x223c58, {roughness: .22, metalness: .24}, panel);
+    }
+  }
+  r.aim([-3.0, 3.65, 4.95], [0, 1.23, 0]);
+  return {paint(ctx, s) {
+    panel.rotation.z = s.tilt * degreesToRadians;
+    panel.updateMatrixWorld();
+    const sunAngle = s.elevation * degreesToRadians;
+    const towardSun = new THREE.Vector3(-Math.cos(sunAngle), Math.sin(sunAngle), 0);
+    r.keyLight.position.copy(towardSun).multiplyScalar(6);
+    r.keyLight.intensity = 2.5 * s.irradiance / 1000;
+    r.draw(ctx);
+    for (const offset of [-.74, 0, .74]) {
+      const end = panel.localToWorld(new THREE.Vector3(offset, .18, 0));
+      const start = end.clone().addScaledVector(towardSun, .88);
+      arrow(ctx, ...r.project(start.toArray()), ...r.project(end.toArray()), '#ffce75', 2, 6);
+    }
+    const normalEnd = panel.localToWorld(new THREE.Vector3(0, 1.35, 0));
+    const centre = panel.localToWorld(new THREE.Vector3(0, .18, 0));
+    ctx.setLineDash([4, 4]);
+    line(ctx, ...r.project(centre.toArray()), ...r.project(normalEnd.toArray()), '#d2fff0', 1.8);
+    ctx.setLineDash([]);
+  }};
+}
+
+function buoyancyTank(ui) {
+  const r = rigTools(ui);
+  const view = ui.select('tank-camera', 'Tank camera', ['Eye level', 'Orbit']);
+  const turn = ui.range('tank-turn', 'Orbit angle (°)', -35, 35, 15);
+  const waterY = 1.62, side = .78;
+  r.plinth(3.6, 2.35);
+  r.box(0, .025, 0, 2.84, .12, 1.72, 0x68797a, r.steel);
+  for (const z of [-.81, .81]) r.box(0, 1.18, z, 2.8, 2.22, .025, 0xd4edec, r.glass);
+  for (const x of [-1.4, 1.4]) {
+    r.box(x, 1.18, 0, .025, 2.22, 1.64, 0xd4edec, r.glass);
+    for (const z of [-.81, .81]) r.rod([x, .08, z], [x, 2.29, z], .014, 0xaccccb, r.steel);
+  }
+  r.box(0, (.09 + waterY)/2, 0, 2.77, waterY - .09, 1.59, 0x5da8bf,
+    {transparent: true, opacity: .32, depthWrite: false, roughness: .15});
+  r.rod([-1.38, waterY, .8], [1.38, waterY, .8], .009, 0xaddfe4);
+  const specimen = r.box(0, 0, 0, side, side, side, 0xc69357, {...r.plastic, bevel: .012});
+  return {paint(ctx, s) {
+    const {submerged, outcome} = buoyancyState(s.block, s.liquid);
+    specimen.position.y = outcome === 'Floating' ? waterY + side * (.5 - submerged)
+      : outcome === 'Suspended' ? waterY - .65 : .55;
+    const orbit = view.value === 'Orbit';
+    turn.disabled = !orbit;
+    const angle = orbit ? Number(turn.value) * Math.PI / 180 : 0;
+    r.aim([4.9*Math.sin(angle), orbit ? 2.95 : waterY, 4.9*Math.cos(angle)], [0, orbit ? 1.25 : waterY, 0]);
+    r.draw(ctx);
+    r.tag(ctx, [0, .19, .82], fmt(submerged * 100, 1) + '% submerged');
+  }};
+}
+
+function motionTrack(ui) {
+  const r = rigTools(ui);
+  const halfTrack = 3.25;
+  buildTrolleyRail(r, {start: -halfTrack, step: halfTrack/20, count: 41});
+  const cart = buildTrackTrolley(r, 0x358785);
+  // Parallel projection keeps a cart's centre aligned with the ruler at the front of the rail.
+  const halfHeight = 4.0 * ui.h/ui.w;
+  const camera = new THREE.OrthographicCamera(-4,4,halfHeight,-halfHeight,.05,20);
+  camera.position.set(0,1.25,4);
+  camera.lookAt(0,.18,0);
+  camera.updateMatrixWorld();
+  return {paint(ctx, s) {
+    const limit = motionTrackLimit(s);
+    cart.position.x = motionAt(s, s.time).position / limit * halfTrack;
+    r.draw(ctx,0,0,camera);
+    for (const fraction of [-1, -.5, 0, .5, 1]) {
+      const mark = new THREE.Vector3(fraction * halfTrack, -.06, .73).project(camera);
+      textAt(ctx, fmt(fraction * limit) + ' m', (1+mark.x)*ui.w/2, (1-mark.y)*ui.h/2+10, '#fff7df', 14, 'center');
+    }
+  }};
+}
+
+function pendulumRig(ui) {
+  const r = rigTools(ui);
+  const view = ui.select('pendulum-camera', 'Stand camera', ['Side-on', 'Angled']);
+  const pivot = [0, 3.12, .22];
+  r.plinth(2.35, 1.6);
+  r.box(-.63, .07, 0, .78, .2, 1.18, 0x42565a, r.steel);
+  r.rod([-.65, .16, 0], [-.65, 3.3, 0], .055, 0xb5bfc4, r.steel);
+  r.rod([-.7, 3.12, 0], [0, 3.12, 0], .045, 0xb8c1c5, r.steel);
+  r.rod([0, 3.12, 0], pivot, .055, 0xb89659, r.brass);
+  const cord = r.rod([0,0,0], [0,1,0], .009, 0xf3e6ce);
+  const bob = r.ell(0,0,0,.125,.125,.125,0xac8c50,r.brass);
+  r.box(0, .018, .22, .022, .04, .52, 0xe0c895);
+  let dragging=false;
+  return {paint(ctx, {length, elapsed}) {
+    r.aim(view.value === 'Side-on' ? [0,1.65,6.1] : [2.2,2.2,5.7], [0,1.65,0]);
+    const angle = pendulumAngle(length, elapsed), reach = length * 2.12;
+    bob.position.set(reach*Math.sin(angle), pivot[1]-reach*Math.cos(angle), pivot[2]);
+    cord.position.set(bob.position.x/2, (pivot[1]+bob.position.y)/2, pivot[2]);
+    cord.rotation.z = angle;
+    cord.scale.y = reach;
+    r.draw(ctx);
+    const [px,py] = r.project(pivot), [bx,by] = r.project(bob.position.toArray());
+    const offset = 22;
+    line(ctx,px+offset,py,bx+offset,by,'#f8d888',1.3);
+    for (const [x,y] of [[px,py],[bx,by]]) line(ctx,x+offset-4,y,x+offset+4,y,'#f8d888',1.5);
+    r.tag(ctx, [bob.position.x+.48,(bob.position.y+pivot[1])/2,.22], length.toFixed(2)+' m');
+    textAt(ctx, elapsed.toFixed(2)+' s', 18, 25, '#fff7dd', 17);
+  },pointer(x,y,start){
+    if(start)dragging=Boolean(r.pick(x,y,[bob]));
+    if(!dragging || $('#pendulum-length').disabled)return;
+    const angle=pendulumAngle(1,0);
+    const projectedY=length=>r.project([pivot[0]+2.12*length*Math.sin(angle),
+      pivot[1]-2.12*length*Math.cos(angle),pivot[2]])[1];
+    let low=.25,high=1.25;
+    for(let i=0;i<8;i++){
+      const mid=(low+high)/2;
+      if(projectedY(mid)<y)low=mid;else high=mid;
+    }
+    gallerySet('pendulum-length',Math.round((low+high)*10)/20);
+  }};
+}
+
+// spatial/chemistry-bench.js
+// Unit beaker with a rolled rim and an outward pouring lip along +x.
+function labBeaker(r) {
+  const group = r.group();
+  const profile = [[.002,.025],[.48,.025],[.51,.06],[.51,1.09],[.53,1.105],[.53,1.13],[.49,1.13],[.485,1.10],[.485,.08],[.002,.08]];
+  const geometry = new THREE.LatheGeometry(profile.map(([x,y]) => new THREE.Vector2(x,y)), 48);
+  const positions = geometry.attributes.position;
+  for (let i = 0; i < positions.count; i++) {
+    if (positions.getY(i) > 1.08 && positions.getX(i) > .44) {
+      const lip = Math.max(0, 1 - Math.abs(positions.getZ(i))/.20);
+      positions.setX(i, positions.getX(i) + .10*lip);
+    }
+  }
+  geometry.computeVertexNormals();
+  r.mesh(geometry, 0xd3e9e5, {...r.glass, side:THREE.DoubleSide}, group).renderOrder = 3;
+  for (let i = 1; i <= 5; i++) r.box(-.14,.08+i*.183,.49,.13,.013,.012,0x354f55,{},group);
+  return group;
+}
+
+// Equal-width slices allow a horizontal free surface in a rotating cylindrical beaker.
+function beakerWater(r, parent) {
+  const count = 32, radius = .48, capacityHeight = .915, floor = .08;
+  const vertices = new THREE.BufferAttribute(new Float32Array((count+1)*12),3);
+  const indices = [], widths = [];
+  for (let i=0; i<=count; i++) {
+    const x = radius*(2*i/count-1);
+    const width = Math.sqrt(Math.max(0,radius**2-x**2));
+    widths.push(width);
+    for (let k=0;k<4;k++) vertices.setXYZ(i*4+k,x,floor,k===0 || k===3 ? -width : width);
+    if (i===count) continue;
+    for(let k=0;k<4;k++){
+      const a=i*4+k,b=i*4+(k+1)%4;
+      indices.push(a,b+4,b,a,a+4,b+4);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', vertices);
+  geometry.setIndex(indices);
+  const water = r.mesh(geometry,0x8ec4cf,{transparent:true,opacity:.43,roughness:.18,flatShading:true,side:THREE.DoubleSide,depthWrite:false},parent);
+  water.renderOrder=1;
+  const totalWidth=widths.reduce((a,b)=>a+b,0);
+  let previousMl,previousTilt;
+  return (ml, tilt=0) => {
+    if(ml===previousMl && tilt===previousTilt)return;
+    previousMl=ml;previousTilt=tilt;
+    water.visible=ml>0;
+    if(!water.visible)return;
+    const slope=Math.tan(tilt), target=capacityHeight*ml/waterCapacity;
+    const depth=(level,x)=>Math.max(0,Math.min(1.025,level-x*slope));
+    let low=-Math.abs(radius*slope),high=1.025-low;
+    for(let pass=0;pass<16;pass++){
+      const level=(low+high)/2;
+      const volume=widths.reduce((sum,w,i)=>sum+w*depth(level,vertices.getX(i*4)),0);
+      if(volume<target*totalWidth)low=level;else high=level;
+    }
+    for(let i=0;i<=count;i++){
+      const y=floor+depth((low+high)/2,vertices.getX(i*4));
+      vertices.setY(i*4+2,y);vertices.setY(i*4+3,y);
+    }
+    vertices.needsUpdate=true;
+    geometry.computeVertexNormals();geometry.computeBoundingSphere();
+  };
+}
+
+function grainPile(r, parent, colour, extent, size) {
+  const grains=new THREE.InstancedMesh(new THREE.BoxGeometry(size,size,size),
+    new THREE.MeshStandardMaterial({color:colour,roughness:.82}),80);
+  const transform=new THREE.Object3D();
+  for(let i=0;i<grains.count;i++){
+    const radius=extent*Math.sqrt((i+.5)/grains.count), angle=i*2.4;
+    transform.position.set(radius*Math.cos(angle),size*(.4+1.7*(1-radius/extent)),radius*Math.sin(angle));
+    transform.rotation.set(i*.7,i*.51,i*.19);
+    transform.updateMatrix();grains.setMatrixAt(i,transform.matrix);
+  }
+  parent.add(grains);
+  return grains;
+}
+
+function materialsRig(ui) {
+  const r=rigTools(ui);
+  r.plinth(3.7,2.35);
+  r.cyl(0,.035,0,.86,.79,.12,0xdfded5,r.plastic);
+  const glass=labBeaker(r);
+  glass.position.y=.10;
+  const setWater=beakerWater(r,glass);
+  setWater(165);
+  const copper=r.box(0,.13,0,.78,.07,.28,0xbc764c,{...r.copper,bevel:.022});
+  const plastic=r.box(0,.14,0,.78,.09,.30,0xe3d5af,{...r.plastic,roughness:.67,bevel:.03});
+  const salt=grainPile(r,r.scene,0xf1e8d5,.41,.082);
+  salt.position.y=.11;
+  const probes=r.group();
+  const meter=r.group();
+  meter.position.set(-1.10,0,-.40);
+  r.box(0,.16,0,.66,.40,.53,0x344950,{...r.plastic,bevel:.045},meter);
+  const indicator=r.ell(0,.36,.04,.064,.025,.064,0x697173,r.plastic,meter);
+  const leads=[];
+  for(const sign of [-1,1]){
+    const x=sign*.30;
+    r.rod([x,0,0],[x,.43,0],.021,0xadb5b6,r.steel,probes);
+    r.rod([x,.40,0],[x,.81,0],.062,sign<0?0xb34439:0x263339,r.rubber,probes);
+    r.cyl(sign*.20,.36,0,.05,.05,.035,sign<0?0xb34439:0x263339,r.rubber,meter);
+    leads.push(r.mesh(new THREE.BufferGeometry(),sign<0?0xa23830:0x344248,r.rubber));
+  }
+  let lastPose='';
+  return {paint(ctx,s){
+    const dry=s.test==='dry';
+    glass.visible=!dry;
+    copper.visible=s.material==='copper';plastic.visible=s.material==='plastic';
+    salt.visible=dry && s.material==='salt';
+    copper.position.y=dry?.14:.218;
+    plastic.position.y=dry?.15:.79;
+    probes.visible=meter.visible=s.test!=='mix';
+    probes.position.set(0,dry?(s.material==='salt'?.17:s.material==='plastic'?.19:.173):.52,dry?0:.22);
+    const pose=probes.position.toArray().join(',');
+    leads.forEach((lead,i)=>{
+      lead.visible=probes.visible;
+      if(pose===lastPose)return;
+      const sign=i?1:-1, x=sign*.30, {y,z}=probes.position;
+      const jackX=meter.position.x+sign*.20, jackZ=meter.position.z;
+      const path=new THREE.CubicBezierCurve3(new THREE.Vector3(x,y+.81,z),
+        new THREE.Vector3(x,y+1.48,z-.18),new THREE.Vector3(jackX,.99,jackZ-.22),
+        new THREE.Vector3(jackX,.38,jackZ));
+      lead.geometry.dispose();
+      lead.geometry=new THREE.TubeGeometry(path,32,.023,8,false);
+    });
+    lastPose=pose;
+    indicator.material.color.set(s.result==='Conducts'?0x7fdb89:0x697173);
+    r.aim([1.35,1.99,3.75],[-.18,.72,0]);
+    r.draw(ctx);
+    ctx.font='600 14px system-ui';
+    roundBox(ctx,9,ui.h-33,ctx.measureText(s.result).width+20,25,5,'#183239eb');
+    textAt(ctx,s.result,19,ui.h-20,'#f5f3dc',14);
+  }};
+}
+
+function separationRig(ui) {
+  const r=rigTools(ui), camera=ui.select('filter-camera','Inspect',['Full apparatus','Filter paper','Receiving beaker']);
+  r.plinth(5.4,2.5);
+  const source=labBeaker(r),receiver=labBeaker(r);
+  const sourceWater=beakerWater(r,source),receiverWater=beakerWater(r,receiver);
+  const sourceSand=grainPile(r,source,0xb08c52,.38,.065);
+  const sourceSalt=grainPile(r,source,0xe9e6cf,.32,.052);
+  const crystals=grainPile(r,receiver,0xfff0d9,.35,.067);
+  sourceSand.position.y=sourceSalt.position.y=crystals.position.y=.09;
+  const fx=.63;
+  r.box(-.14,.06,-.48,.69,.18,.87,0x47545a,r.steel);
+  r.rod([-.14,.15,-.48],[-.14,2.25,-.48],.045,0xbac6c7,r.steel);
+  r.rod([-.14,1.72,-.48],[fx,1.72,-.33],.035,0xafb8b5,r.steel);
+  function funnelPart(profile,colour,material) {
+    const shape=r.mesh(new THREE.LatheGeometry(profile.map(([x,y])=>new THREE.Vector2(x,y)),48),colour,{...material,side:THREE.DoubleSide});
+    shape.position.x=fx;
+    return shape;
+  }
+  const funnel=funnelPart([[.055,1.02],[.055,1.41],[.51,1.97],[.54,1.99]],0xd0e6df,r.glass);
+  funnel.renderOrder=3;
+  const paper=funnelPart([[.03,1.43],[.50,1.98]],0xeee5ca,{roughness:.99});
+  const ring=r.mesh(new THREE.TorusGeometry(.32,.025,8,48),0xb3bab8,r.steel);
+  ring.rotation.x=Math.PI/2;ring.position.set(fx,1.73,0);
+  const sand=grainPile(r,r.scene,0xad824a,.26,.067);
+  const retained=r.cyl(fx,1.43,0,.26,.02,1,0xb18b55,{roughness:.98});
+  const filterSurface=r.cyl(fx,1.43,0,1,1,.008,0x86b9c7,{roughness:.2,transparent:true,opacity:.62,depthWrite:false});
+  const pour=r.rod([0,0,0],[0,1,0],.025,0x8bc2d0,{transparent:true,opacity:.75});
+  const drip=r.ell(fx,1.0,0,.025,.045,.025,0x91cbd5,{roughness:.16});
+  const lip=new THREE.Vector3(.62,1.12,0), outlet=new THREE.Vector3(fx,1.96,0);
+  return {paint(ctx,s){
+    const progress=s.progress??0;
+    const lift=smoothInterval(progress/.23)*(1-smoothInterval((progress-.78)/.22));
+    const tilt=-lift*Math.min(1.53,pourAngle(s.sourceMl));
+    source.rotation.z=tilt;
+    const localLip=lip.clone().applyQuaternion(source.quaternion);
+    const lipPosition=new THREE.Vector3(-1.14+.62+lift*.97,1.12+lift*1.07,0);
+    source.position.copy(lipPosition).sub(localLip);
+    receiver.position.set(fx+s.receiverAside*.97,0,0);
+    sourceWater(s.sourceMl,tilt);receiverWater(s.receivedMl);
+    sourceSand.visible=s.poured<1;sourceSand.scale.setScalar(Math.cbrt(1-s.poured));
+    sourceSalt.visible=!s.sandCollected && s.waterMl<12;
+    sourceSalt.scale.setScalar(Math.cbrt(Math.max(0,1-.09*s.waterMl)));
+    crystals.visible=s.saltCollected || (s.sandCollected && s.waterMl<12);
+    crystals.scale.setScalar(s.saltCollected?1:Math.cbrt(Math.max(0,1-.09*s.waterMl)));
+    sand.visible=s.poured>0;
+    const settled=Math.cbrt(s.poured);
+    sand.scale.setScalar(settled);sand.position.set(fx,1.45+.32*settled,0);
+    retained.visible=sand.visible;
+    retained.scale.set(settled,.32*settled,settled);
+    retained.position.y=1.45+.16*settled;
+    const heldMl=s.waterMl*(s.poured-s.drained);
+    filterSurface.visible=heldMl>.01;
+    if(filterSurface.visible){
+      // Cone volume increases with the cube of depth. The full paper cone holds about 54 mL.
+      const depth=Math.cbrt(heldMl/54+(.32*settled/.55)**3);
+      filterSurface.scale.set(.48*depth,1,.48*depth);
+      filterSurface.position.y=1.45+.55*depth;
+    }
+    pour.visible=progress>.23 && progress<.78;
+    if(pour.visible){
+      const delta=outlet.clone().sub(lipPosition);
+      pour.position.copy(lipPosition).lerp(outlet,.5);
+      pour.scale.y=delta.length();
+      pour.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.normalize());
+    }
+    drip.visible=progress>.27 && progress<.87;
+    drip.position.y=1.02-(progress*22%1)*(.92-.915*s.receivedMl/waterCapacity);
+    if(camera.value==='Filter paper')r.aim([2.0,3.65,2.10],[fx,1.7,0]);
+    else if(camera.value==='Receiving beaker')r.aim([receiver.position.x+.6,1.82,2.35],[receiver.position.x,.64,0]);
+    else r.aim([1.35,3.25,5.55],[0,1.22,0]);
+    r.draw(ctx);
+    const note=camera.value==='Filter paper'?fmt(s.poured*8,1)+' g sand retained':
+      s.heating?'Evaporating water':s.saltCollected?'4 g salt recovered':Math.round(s.receivedMl)+' mL in receiver';
+    roundBox(ctx,14,14,218,32,6,'#193439eb');
+    textAt(ctx,note,25,30,'#fff3dc',16);
+  },pointer(x,y,start){
+    if(!start)return;
+    const hit=r.pick(x,y,[funnel,paper,source.children[0],receiver.children[0]]);
+    if(hit===source.children[0]){
+      if(!ui.state.sandCollected || ui.state.saltCollected)$('#mixture-water').click();
+    }
+    else if(hit===receiver.children[0])$('#mixture-evaporate').click();
+    else if(hit)$('#mixture-filter').click();
+  }};
 }
 
 // spatial/optics.js
@@ -8006,6 +8398,7 @@ function electricBench(ui){
   const r=rigTools(ui),service=ui.id==='circuit-service';
   r.plinth(8,4.5);
   const turn = ui.range('turn', 'Turn bench (°)', -35, 35, 0);
+  const inspect = ui.select('probe-view', 'Inspect contact', ['Whole bench', 'Red probe tip', 'Black probe tip']);
   let dragStart = null;
   for(const [x,z,w,d] of [[-3,.12,1.5,2.2],[-1.9,-.7,1.3,.94],[-.32,-.6,1.8,1.4],[1.75,-.6,1.8,1.4],[-.2,.82,1.65,1.13]])r.shadow(x,z,w,d);
   const parts=[],switchLever=r.group(),bulbs=[],filaments=[],contacts=[];
@@ -8049,7 +8442,7 @@ function electricBench(ui){
   let redIndex=2,blackIndex=3,nextRed=true,previousChoice;
   const leads=[0xb34032,0x222c33].map((c,i)=>{
     const o=r.rod([0,0,0],[0,.7,0],.054,c,r.rubber),tip=r.rod([0,0,0],[0,.20,0],.022,0xc1caca,r.steel);
-    o.rotation.z=tip.rotation.z=i?.63:-.63;return [o,tip];
+    o.rotation.z=i?.63:-.63;return [o,tip];
   });
   const cables=[0xba4438,0x20282c].map(c=>r.mesh(new THREE.BufferGeometry(),c,r.rubber));
   let cableKey='';
@@ -8064,7 +8457,6 @@ function electricBench(ui){
     const angle = Math.atan2(.5, 6.6) + degrees * Math.PI / 180;
     const distance = Math.hypot(.5, 6.6);
     const framing = 1 + .12 * Math.abs(degrees) / 35;
-    r.aim([distance * Math.sin(angle) * framing, 6.4 * framing, distance * Math.cos(angle) * framing], [0, 0, 0]);
     const par=service?s.wiring===1:s.mode==='parallel',closed=Boolean(s.closed),active=closed&&!s.blown;
     series.visible=!par;parallel.forEach(o=>o.visible=par);switchLever.rotation.z=closed?0:.64;
     const reading=service?circuitNet(s):s;
@@ -8086,18 +8478,38 @@ function electricBench(ui){
         cables[i].geometry = meterCableGeometry(points[n], i ? -1 : 1);
       });
     }
-    cables.forEach(o=>o.visible=!service||choice===1||choice===2||choice===4);
+    const probesVisible=!service||choice===1||choice===2||choice===4;
+    cables.forEach(o=>o.visible=probesVisible);
+    inspect.disabled=!probesVisible;
+    const focus=probesVisible && inspect.selectedIndex>0 ? [redIndex,blackIndex][inspect.selectedIndex-1] : null;
     if(!service){
       selectors[0].value=names[redIndex];selectors[1].value=names[blackIndex];
       $('#readouts').children[1].querySelector('strong').textContent=measured.toFixed(1)+' V';
     }
     [redIndex,blackIndex].forEach((n,i)=>{const [x,y,z]=points[n],dir=i?-1:1;
-      leads[i][0].position.set(x+.28*dir,y+.64,z+.08);leads[i][1].position.set(x+.07*dir,y+.31,z+.05);
-      leads[i].forEach(o=>o.visible=!service||choice===1||choice===2||choice===4);
+      const [handle,tip]=leads[i];
+      handle.position.set(x+.28*dir,y+.64,z+.08);
+      const foot=new THREE.Vector3(x+.02*dir,y+(n<6?.210:.076),z+.012);
+      const head=handle.localToWorld(new THREE.Vector3(0,-.35,0));
+      const shaft=head.clone().sub(foot);
+      tip.position.copy(foot).lerp(head,.5);
+      tip.scale.y=shaft.length()/.20;
+      tip.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),shaft.normalize());
+      leads[i].forEach(o=>o.visible=probesVisible);
     });
-    r.draw(ctx);r.tag(ctx,[-3,.92,.14],voltage+' V');r.tag(ctx,[-.32,1.22,-.6],'A');r.tag(ctx,[1.75,1.22,-.6],'B');
-    r.tag(ctx,[-.16,.72,.96],service?document.querySelector('#readouts strong').textContent:measured.toFixed(1)+' V','#ffe3a9');
-    r.tag(ctx,[-1.9,.74,-.72],closed?'Closed':'Open');if(fuse)r.tag(ctx,[-1.20,.53,-1.55],s.blown?'Fuse open':'Fuse');
+    if(focus===null){
+      r.aim([distance * Math.sin(angle) * framing, 6.4 * framing, distance * Math.cos(angle) * framing], [0, 0, 0]);
+      r.draw(ctx);
+      r.tag(ctx,[-3,.92,.14],voltage+' V');r.tag(ctx,[-.32,1.22,-.6],'A');r.tag(ctx,[1.75,1.22,-.6],'B');
+      r.tag(ctx,[-.16,.72,.96],service?document.querySelector('#readouts strong').textContent:measured.toFixed(1)+' V','#ffe3a9');
+      r.tag(ctx,[-1.9,.74,-.72],closed?'Closed':'Open');if(fuse)r.tag(ctx,[-1.20,.53,-1.55],s.blown?'Fuse open':'Fuse');
+    }else{
+      const [x,y,z]=points[focus];
+      r.aim([x+1.65*Math.sin(angle),y+.98,z+1.65*Math.cos(angle)],[x,y+.32,z]);
+      r.draw(ctx);
+      roundBox(ctx,14,14,205,32,6,'#162d35ec');
+      textAt(ctx,inspect.value+' · '+(names[focus]??(focus===6?'Fuse left':'Fuse right')),25,30,'#fff5dd',16);
+    }
     // The circuit strip links a contact on the bench to its node in the schematic.
     roundBox(ctx,15,345,690,62,7,'#192e37f5');
     const X=[92,92,278,390,493,603],Y=[360,392,360,360,par?388:360,par?388:360];
@@ -8272,13 +8684,16 @@ function alignmentRig(ui){
 }
 
 // spatial/earth-and-motion.js
-function collisionTrack(ui){
-  const r=rigTools(ui);r.plinth(7.8,1.4);
+function buildTrolleyRail(r,{start=-3.5,step=.14,count=49}={}){
+  r.plinth(7.8,1.4);
   for(const z of [-.39,.39])r.box(0,.06,z,7.75,.09,.10,0xbfc9c9,{...r.steel,bevel:.011});
-  r.scaleMarks(49,0x202e36,(mark,i)=>{
-    mark.position.set(-3.5+i*.14,.068,.58);mark.scale.set(.012,.012,i%10===0?.18:.08);
+  r.box(0,.008,.58,7.65,.11,.20,0xbac1af,r.plastic);
+  r.scaleMarks(count,0x202e36,(mark,i)=>{
+    mark.position.set(start+i*step,.068,.58);mark.scale.set(.012,.012,i%10===0?.18:.08);
   });
-  const carts=[0xa94432,0x326e85].map(c=>{
+}
+
+function buildTrackTrolley(r,c){
     const g=r.group();r.box(0,.38,0,1.17,.24,.76,c,{...r.plastic,bevel:.044},g);
     r.box(0,.52,0,1,.045,.62,0xc2c8c6,{...r.steel,bevel:.012},g);
     for(const sign of [-1,1])r.box(sign*.589,.36,0,.022,.12,.45,0x2d383a,r.rubber,g);
@@ -8286,7 +8701,12 @@ function collisionTrack(ui){
       const wheel=r.cyl(x,.22,z,.135,.135,.10,0x273139,r.rubber,g);wheel.rotation.x=Math.PI/2;
     }
     r.shadow(0,0,1.42,1.13,g);return g;
-  });
+}
+
+function collisionTrack(ui){
+  const r=rigTools(ui);
+  buildTrolleyRail(r);
+  const carts=[0xa94432,0x326e85].map(c => buildTrackTrolley(r,c));
   const cam=ui.select('camera','Track camera',['Angled','Fixed side']);
   return {paint(ctx,s){const timing=collisionTiming(s),p=collisionPositions(s,s.progress),after=s.progress*timing.end>=timing.impact;
     r.aim(cam.value==='Angled'?[1.4,3.15,6.5]:[0,.73,7.6],[0,.34,0]);
@@ -8587,14 +9007,20 @@ function buretteStand(ui){
   r.cyl(-.68,2.43,-.26,.085,.085,.18,0xaeb9ba,r.steel);
   r.rod([-.76,2.43,-.26],[-.87,2.43,-.26],.052,0xefca86,r.brass);
   const cx=.15;
+  const readingCard=r.box(cx,0,-.19,.70,.63,.014,0xe9e4cd,{roughness:1});
   const tubeProfile=[[.108,1.36],[.123,1.38],[.123,3.388],[.127,3.396],[.123,3.404],[.111,3.404],[.108,3.394]];
-  const burette=r.mesh(new THREE.LatheGeometry(tubeProfile.map(p=>new THREE.Vector2(...p)),48),0xd9ebeb,glass);
+  const burette=r.mesh(new THREE.LatheGeometry(tubeProfile.map(p=>new THREE.Vector2(...p)),48),0xd9ebeb,{...glass,envMapIntensity:.48});
   burette.position.x=cx;burette.renderOrder=2;
   r.scaleMarks(51,0x314447,(mark,i)=>{
     mark.position.set(cx+.064,3.30-i*.036,.108);mark.scale.set(i%5===0?.097:.044,.006,.009);
   });
+  const fineMarks=r.scaleMarks(450,0x294247,(mark,i)=>{
+    const tenth=i%9+1, ml=Math.floor(i/9)+tenth/10;
+    mark.position.set(cx+.081,3.30-ml*.036,.108);mark.scale.set(tenth===5?.035:.020,.0010,.004);
+  });
   const liquid=r.cyl(cx,2.38,0,.102,.102,1,0xaeccd2,{transparent:true,opacity:.29,roughness:.15,metalness:0,depthWrite:false});
-  const meniscus=r.mesh(new THREE.LatheGeometry([[.001,0],[.07,0],[.09,.001],[.099,.004],[.104,.009]].map(a=>new THREE.Vector2(...a)),64),0x81b4bf,{roughness:.14,side:THREE.DoubleSide});
+  const meniscusProfile=[[0,0],[.052,.0005],[.08,.002],[.095,.005],[.103,.012]];
+  const meniscus=r.mesh(new THREE.LatheGeometry(meniscusProfile.map(a=>new THREE.Vector2(...a)),64),0x81b4bf,{roughness:.18,side:THREE.DoubleSide});
   meniscus.position.x=cx;
   r.cyl(cx,1.25,0,.07,.021,.27,0xd3e5e1,glass);
   const tap=r.box(cx,1.40,.125,.36,.074,.075,0x397fa4,{...r.plastic,bevel:.025});
@@ -8623,14 +9049,25 @@ function buretteStand(ui){
     solution.material.opacity=coloured?.68:.29;
     flask.rotation.z=swirl*.12;
     falling.visible=dropPhase<1;falling.position.y=1.12-.34*dropPhase*dropPhase;tap.rotation.z=.8*Math.sin(Math.PI*dropPhase);
-    if(view.value==='Eye-level meniscus')r.aim([cx,top,.76],[cx,top,0]);else r.aim([1.7,2.02,6.3],[0,1.70,0]);
+    const eyeLevel=view.value==='Eye-level meniscus';
+    readingCard.visible=fineMarks.visible=eyeLevel;
+    readingCard.position.y=top;
+    if(eyeLevel)r.aim([cx,top,.76],[cx,top,0]);else r.aim([1.7,2.02,6.3],[0,1.70,0]);
     r.draw(ctx);
-    if(view.value==='Eye-level meniscus'){
-      for(let mark=Math.max(0,Math.floor(s.v)-5);mark<=Math.min(50,Math.ceil(s.v)+5);mark++){
-        const [x,y]=r.project([cx+.12,3.30-.036*mark,0]);textAt(ctx,mark+'',x+9,y,'#dae7e5',12);
+    if(eyeLevel){
+      for(const side of [-1,1]){
+        const edge=meniscusProfile.map(([radius,height])=>r.project([cx+side*radius,top+height,0]));
+        edge.slice(1).forEach((point,i)=>line(ctx,...edge[i],...point,'#305d66',1.6));
       }
-      const [cx2,cy2]=r.project([cx,top,0]);ctx.save();ctx.setLineDash([4,4]);line(ctx,14,cy2,cx2,cy2,'#f8de92',1);ctx.restore();
-      textAt(ctx,s.v.toFixed(2)+' mL',14,cy2-14,'#fff4d4',17);textAt(ctx,'Read at the lower meniscus',14,390,'#e9f0ef',15);
+      for(let mark=Math.max(0,Math.floor(s.v)-5);mark<=Math.min(50,Math.ceil(s.v)+5);mark++){
+        const [x,y]=r.project([cx+.12,3.30-.036*mark,.108]);textAt(ctx,mark+'',x+5,y,'#213737',14);
+      }
+      const [cx2,cy2]=r.project([cx,top,0]);
+      ctx.save();ctx.setLineDash([4,4]);line(ctx,14,cy2,cx2,cy2,'#25464b',1.5);ctx.restore();
+      roundBox(ctx,8,cy2-34,91,27,5,'#18363c');
+      textAt(ctx,s.v.toFixed(2)+' mL',16,cy2-20,'#fff7d8',16);
+      roundBox(ctx,8,375,230,30,5,'#18363c');
+      textAt(ctx,'Read at the lower meniscus',17,390,'#f5f4e7',15);
     }
     else {r.tag(ctx,[cx+.42,1.4,0],'Stopcock');textAt(ctx,'White tile · indicator flask',15,390,'#e6efed',15);}
   },pointer(x,y,start){if(start&&r.pick(x,y,[tap]))release();}};

@@ -5,6 +5,11 @@ function motionAt({velocity, acceleration}, time) {
   };
 }
 
+function motionTrackLimit(settings) {
+  const extent = Math.max(10, Math.abs(settings.velocity * 6), Math.abs(motionAt(settings, 6).position));
+  return Math.ceil(extent / 10) * 10;
+}
+
 registerStemLab({
   id: 'motion-graphs-track',
   name: 'Motion graphs track',
@@ -30,8 +35,7 @@ registerStemLab({
     const {time} = settings;
     const reading = motionAt(settings, time);
     const samples = Array.from({length: 61}, (_, i) => motionAt(settings, i / 10));
-    const extent = Math.max(10, Math.abs(settings.velocity * 6), ...samples.map(sample => Math.abs(sample.position)));
-    const trackLimit = Math.ceil(extent / 10) * 10;
+    const trackLimit = motionTrackLimit(settings);
     plate(ctx, 'Motion graphs track', 'The markers show the same moment on the track and on both graphs.');
 
     roundBox(ctx, 20, 81, 680, 112, 11, '#10252d', '#58767b');

@@ -1,10 +1,13 @@
-function collisionTrack(ui){
-  const r=rigTools(ui);r.plinth(7.8,1.4);
+function buildTrolleyRail(r,{start=-3.5,step=.14,count=49}={}){
+  r.plinth(7.8,1.4);
   for(const z of [-.39,.39])r.box(0,.06,z,7.75,.09,.10,0xbfc9c9,{...r.steel,bevel:.011});
-  r.scaleMarks(49,0x202e36,(mark,i)=>{
-    mark.position.set(-3.5+i*.14,.068,.58);mark.scale.set(.012,.012,i%10===0?.18:.08);
+  r.box(0,.008,.58,7.65,.11,.20,0xbac1af,r.plastic);
+  r.scaleMarks(count,0x202e36,(mark,i)=>{
+    mark.position.set(start+i*step,.068,.58);mark.scale.set(.012,.012,i%10===0?.18:.08);
   });
-  const carts=[0xa94432,0x326e85].map(c=>{
+}
+
+function buildTrackTrolley(r,c){
     const g=r.group();r.box(0,.38,0,1.17,.24,.76,c,{...r.plastic,bevel:.044},g);
     r.box(0,.52,0,1,.045,.62,0xc2c8c6,{...r.steel,bevel:.012},g);
     for(const sign of [-1,1])r.box(sign*.589,.36,0,.022,.12,.45,0x2d383a,r.rubber,g);
@@ -12,7 +15,12 @@ function collisionTrack(ui){
       const wheel=r.cyl(x,.22,z,.135,.135,.10,0x273139,r.rubber,g);wheel.rotation.x=Math.PI/2;
     }
     r.shadow(0,0,1.42,1.13,g);return g;
-  });
+}
+
+function collisionTrack(ui){
+  const r=rigTools(ui);
+  buildTrolleyRail(r);
+  const carts=[0xa94432,0x326e85].map(c => buildTrackTrolley(r,c));
   const cam=ui.select('camera','Track camera',['Angled','Fixed side']);
   return {paint(ctx,s){const timing=collisionTiming(s),p=collisionPositions(s,s.progress),after=s.progress*timing.end>=timing.impact;
     r.aim(cam.value==='Angled'?[1.4,3.15,6.5]:[0,.73,7.6],[0,.34,0]);

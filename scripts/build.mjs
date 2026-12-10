@@ -53,6 +53,8 @@ const scripts = [
   'labs/primary-runtime.js',
   'labs/primary.js',
   'spatial/gallery.js',
+  'spatial/measurement-rigs.js',
+  'spatial/chemistry-bench.js',
   'spatial/optics.js',
   'spatial/electricity.js',
   'spatial/field-instruments.js',

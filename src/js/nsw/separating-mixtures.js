@@ -213,17 +213,22 @@ function drawFilterCone(ctx,x,y,sand,heldMl){
   }
   ctx.restore();
 }
-function drawMixtureScene(ctx,state,progress,receiverAside) {
+function mixtureContents(state, progress) {
   const {waterMl,sandCollected,saltCollected}=state;
   const active=progress!==null,elapsed=active?progress:0;
   const poured=sandCollected?1:smoothInterval((elapsed-.23)/.55);
   const drained=sandCollected?1:smoothInterval((elapsed-.27)/.60);
+  return {poured, drained, sourceMl:waterMl*(saltCollected?1:1-poured), receivedMl:saltCollected?0:waterMl*drained};
+}
+
+function drawMixtureScene(ctx,state,progress,receiverAside) {
+  const {waterMl,sandCollected,saltCollected}=state;
+  const active=progress!==null,elapsed=active?progress:0;
+  const {poured,drained,sourceMl,receivedMl}=mixtureContents(state,progress);
   const lift=smoothInterval(elapsed/.23)*(1-smoothInterval((elapsed-.78)/.22));
   const sourceX=244+158*lift,sourceY=185-60*lift;
   const angle=active?lift*pourAngle(waterMl*(1-poured)):0;
   const receiverX=497+142*receiverAside;
-  const sourceMl=waterMl*(saltCollected?1:1-poured);
-  const receivedMl=saltCollected?0:waterMl*drained;
   scenePanel(ctx,'#374951');
   // Sample the unobstructed wall and bench between vessels for the work surface.
   if(hasImage(labPhotos.glassware)){
@@ -305,7 +310,8 @@ function setupMixture() {
     filter.disabled = filterProgress !== null || heating || !state.waterMl || state.sandCollected;
     evaporate.disabled = filterProgress !== null || heating || !state.waterMl;
     addWater.disabled = filterProgress !== null || heating || state.waterMl >= waterCapacity;
-    const retained=state.sandCollected?8:filterProgress===null?0:8*smoothInterval((filterProgress-.23)/.55);
+    const contents = mixtureContents(state, filterProgress);
+    const retained = 8 * contents.poured;
     writeMeasures([
       ['Water in apparatus', `${state.waterMl} mL`],
       ['Sand on filter paper', Number(retained.toFixed(1))+' g'],
@@ -336,6 +342,7 @@ function setupMixture() {
       ctx.restore();
 
     }
+    galleryView?.paint(ctx, {...state, ...contents, progress: filterProgress, receiverAside, heating});
   }
 
   filter.addEventListener('click', () => {
@@ -414,6 +421,7 @@ function setupMixture() {
     render('Choose a separation method to begin.');
   });
   const redraw = () => render();
+  mountGalleryView('separate-a-mixture', redraw);
   const releaseImages=watchImages([labPhotos.glassware,labPhotos.sand],redraw);
   render();
   return () => {cancelAnimationFrame(frame);releaseImages();};

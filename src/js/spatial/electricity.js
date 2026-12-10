@@ -24,6 +24,7 @@ function electricBench(ui){
   const r=rigTools(ui),service=ui.id==='circuit-service';
   r.plinth(8,4.5);
   const turn = ui.range('turn', 'Turn bench (°)', -35, 35, 0);
+  const inspect = ui.select('probe-view', 'Inspect contact', ['Whole bench', 'Red probe tip', 'Black probe tip']);
   let dragStart = null;
   for(const [x,z,w,d] of [[-3,.12,1.5,2.2],[-1.9,-.7,1.3,.94],[-.32,-.6,1.8,1.4],[1.75,-.6,1.8,1.4],[-.2,.82,1.65,1.13]])r.shadow(x,z,w,d);
   const parts=[],switchLever=r.group(),bulbs=[],filaments=[],contacts=[];
@@ -67,7 +68,7 @@ function electricBench(ui){
   let redIndex=2,blackIndex=3,nextRed=true,previousChoice;
   const leads=[0xb34032,0x222c33].map((c,i)=>{
     const o=r.rod([0,0,0],[0,.7,0],.054,c,r.rubber),tip=r.rod([0,0,0],[0,.20,0],.022,0xc1caca,r.steel);
-    o.rotation.z=tip.rotation.z=i?.63:-.63;return [o,tip];
+    o.rotation.z=i?.63:-.63;return [o,tip];
   });
   const cables=[0xba4438,0x20282c].map(c=>r.mesh(new THREE.BufferGeometry(),c,r.rubber));
   let cableKey='';
@@ -82,7 +83,6 @@ function electricBench(ui){
     const angle = Math.atan2(.5, 6.6) + degrees * Math.PI / 180;
     const distance = Math.hypot(.5, 6.6);
     const framing = 1 + .12 * Math.abs(degrees) / 35;
-    r.aim([distance * Math.sin(angle) * framing, 6.4 * framing, distance * Math.cos(angle) * framing], [0, 0, 0]);
     const par=service?s.wiring===1:s.mode==='parallel',closed=Boolean(s.closed),active=closed&&!s.blown;
     series.visible=!par;parallel.forEach(o=>o.visible=par);switchLever.rotation.z=closed?0:.64;
     const reading=service?circuitNet(s):s;
@@ -104,18 +104,38 @@ function electricBench(ui){
         cables[i].geometry = meterCableGeometry(points[n], i ? -1 : 1);
       });
     }
-    cables.forEach(o=>o.visible=!service||choice===1||choice===2||choice===4);
+    const probesVisible=!service||choice===1||choice===2||choice===4;
+    cables.forEach(o=>o.visible=probesVisible);
+    inspect.disabled=!probesVisible;
+    const focus=probesVisible && inspect.selectedIndex>0 ? [redIndex,blackIndex][inspect.selectedIndex-1] : null;
     if(!service){
       selectors[0].value=names[redIndex];selectors[1].value=names[blackIndex];
       $('#readouts').children[1].querySelector('strong').textContent=measured.toFixed(1)+' V';
     }
     [redIndex,blackIndex].forEach((n,i)=>{const [x,y,z]=points[n],dir=i?-1:1;
-      leads[i][0].position.set(x+.28*dir,y+.64,z+.08);leads[i][1].position.set(x+.07*dir,y+.31,z+.05);
-      leads[i].forEach(o=>o.visible=!service||choice===1||choice===2||choice===4);
+      const [handle,tip]=leads[i];
+      handle.position.set(x+.28*dir,y+.64,z+.08);
+      const foot=new THREE.Vector3(x+.02*dir,y+(n<6?.210:.076),z+.012);
+      const head=handle.localToWorld(new THREE.Vector3(0,-.35,0));
+      const shaft=head.clone().sub(foot);
+      tip.position.copy(foot).lerp(head,.5);
+      tip.scale.y=shaft.length()/.20;
+      tip.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),shaft.normalize());
+      leads[i].forEach(o=>o.visible=probesVisible);
     });
-    r.draw(ctx);r.tag(ctx,[-3,.92,.14],voltage+' V');r.tag(ctx,[-.32,1.22,-.6],'A');r.tag(ctx,[1.75,1.22,-.6],'B');
-    r.tag(ctx,[-.16,.72,.96],service?document.querySelector('#readouts strong').textContent:measured.toFixed(1)+' V','#ffe3a9');
-    r.tag(ctx,[-1.9,.74,-.72],closed?'Closed':'Open');if(fuse)r.tag(ctx,[-1.20,.53,-1.55],s.blown?'Fuse open':'Fuse');
+    if(focus===null){
+      r.aim([distance * Math.sin(angle) * framing, 6.4 * framing, distance * Math.cos(angle) * framing], [0, 0, 0]);
+      r.draw(ctx);
+      r.tag(ctx,[-3,.92,.14],voltage+' V');r.tag(ctx,[-.32,1.22,-.6],'A');r.tag(ctx,[1.75,1.22,-.6],'B');
+      r.tag(ctx,[-.16,.72,.96],service?document.querySelector('#readouts strong').textContent:measured.toFixed(1)+' V','#ffe3a9');
+      r.tag(ctx,[-1.9,.74,-.72],closed?'Closed':'Open');if(fuse)r.tag(ctx,[-1.20,.53,-1.55],s.blown?'Fuse open':'Fuse');
+    }else{
+      const [x,y,z]=points[focus];
+      r.aim([x+1.65*Math.sin(angle),y+.98,z+1.65*Math.cos(angle)],[x,y+.32,z]);
+      r.draw(ctx);
+      roundBox(ctx,14,14,205,32,6,'#162d35ec');
+      textAt(ctx,inspect.value+' · '+(names[focus]??(focus===6?'Fuse left':'Fuse right')),25,30,'#fff5dd',16);
+    }
     // The circuit strip links a contact on the bench to its node in the schematic.
     roundBox(ctx,15,345,690,62,7,'#192e37f5');
     const X=[92,92,278,390,493,603],Y=[360,392,360,360,par?388:360,par?388:360];

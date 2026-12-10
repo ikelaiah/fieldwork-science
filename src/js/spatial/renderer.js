@@ -181,5 +181,5 @@ function openModel(width, height, background,benchBackdrop=false) {
     for (const texture of textures) texture.dispose();
     labRenderer.renderLists.dispose();
   }
-  return {scene,camera,mesh,box,rod,point,draw,dispose,finishes};
+  return {scene,camera,keyLight:light,mesh,box,rod,point,draw,dispose,finishes};
 }

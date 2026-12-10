@@ -137,9 +137,11 @@ function setupMaterials() {
     writeMeasures([['Sample', sample.name], ['Result', result], ['Starting structure', sample.structure]]);
     $('#material-result').textContent = materialExplanation(specimen.value, experiment.value);
     drawMaterials(ctx, specimen.value, experiment.value);
+    galleryView?.paint(ctx, {material: specimen.value, test: experiment.value, result});
   }
   specimen.addEventListener('change', render);
   experiment.addEventListener('change', render);
+  mountGalleryView('materials-test-bench', render);
   const removeArt = watchExpansionArt(['bench'], render);
   render();
   return removeArt;

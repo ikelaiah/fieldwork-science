@@ -1,6 +1,12 @@
 // The original measurement view remains available for every spatial instrument.
 let galleryView=null;
 const galleryScenes={
+  'solar-panel-angle':[326,315,solarPanelRig,'Hinged solar panel','Adjust the Sun elevation and panel tilt. The dashed line is perpendicular to the panel.',22,86],
+  'float-or-sink':[360,304,buoyancyTank,'Density tank','Choose eye level to compare the block with the waterline, or turn the tank to inspect its sides.',24,86],
+  'motion-graphs-track':[680,112,motionTrack,'Trolley track','Run the trolley or scrub Time to compare its position with both graph markers.',20,81],
+  'materials-test-bench':[393,295,materialsRig,'Specimen bench','Compare the probe tips on the solid with their position in the liquid.',16,59],
+  'pendulum-data-lab':[316,420,pendulumRig,'Pendulum stand','Drag the bob or use the length slider. Time five swings and compare the recorded period with the graph.'],
+  'separate-a-mixture':[720,420,separationRig,'Filtration bench','Use Filter, Evaporate and Add water to follow the sand, salt and water. Choose a close-up to inspect the vessels.'],
   'seedling-light-trial':[720,420,nurseryRig,'Greenhouse bench','Drag to turn the bench or choose a plant close-up to inspect the leaves.'],
   'water-phase-window':[355,420,phaseBench,'Glass beaker','Inspect the beaker alongside the particle model as you change the energy.'],
   'prism-table':[720,420,opticsBench,'Optical bench','Drag the prism to vary incidence. Move the screen to intercept the emerging light.'],
@@ -23,7 +29,7 @@ function gallerySet(id,value){
 }
 function mountGalleryView(id,redraw){
   const spec=galleryScenes[id];if(!spec)return;
-  const [w,h,build,title,hint]=spec;
+  const [w,h,build,title,hint,left=0,top=0]=spec;
   const model=id==='pond-watch'?null:openModel(w,h,id==='shadow-alignment'?0x101a2d:0x23343d,
     ['prism-table','circuits-lab','circuit-service','projection-workshop','padding-drop','acid-base-titration','trolley-collisions'].includes(id));
   if(!model && id!=='pond-watch')return;
@@ -33,7 +39,7 @@ function mountGalleryView(id,redraw){
   $('#controls-title').after(controls);
   const options=controls.lastElementChild, mode=controls.querySelector('select');
   const stage=$('.stage'),area=document.createElement('div'),note=document.createElement('p');
-  area.className='gesture-area';area.style.cssText='left:0;top:0;width:'+w/720*100+'%;height:'+h/420*100+'%;z-index:3';area.title=hint;
+  area.className='gesture-area';area.style.cssText=`left:${left/720*100}%;top:${top/420*100}%;width:${w/720*100}%;height:${h/420*100}%;z-index:3`;area.title=hint;
   stage.append(area);note.className='scene-hint';note.textContent=hint;
   const oldHints=[...stage.parentElement.querySelectorAll('.scene-hint')];const oldAreas=[...stage.querySelectorAll('.gesture-area')].filter(el=>el!==area);stage.after(note);
   let state,frame=0,repaint=false,disposed=false;
@@ -64,7 +70,15 @@ function mountGalleryView(id,redraw){
   if(!instrument.pointer)area.style.pointerEvents='none';
   area.onpointerdown=e=>{if(!e.isPrimary||e.button!==0)return;area.setPointerCapture(e.pointerId);instrument.pointer?.(...pointer(e),true);};
   area.onpointermove=e=>{if(area.hasPointerCapture(e.pointerId))instrument.pointer?.(...pointer(e),false);};
-  galleryView={paint(ctx,s){state=s;if(mode.value!=='spatial'||repaint)return;repaint=true;try{instrument.paint(ctx,s);}finally{repaint=false;}},
+  galleryView={paint(ctx,s){
+    state=s;if(mode.value!=='spatial'||repaint)return;
+    repaint=true;ctx.save();
+    try {
+      ctx.translate(left,top);
+      if(left || top){ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();}
+      instrument.paint(ctx,s);
+    } finally {ctx.restore();repaint=false;}
+  },
     dispose(){disposed=true;ui.stop();glCanvas?.removeEventListener('webglcontextlost',loseContext);instrument.dispose?.();model?.dispose();}};
   for(const e of [...oldHints,...oldAreas])e.hidden=true;
 }
