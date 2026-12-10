@@ -118,7 +118,7 @@ function nurseryRig(ui){
 
 function phaseBench(ui){
   const r=rigTools(ui);
-  const dispose=scenePanorama(r.scene,'workshop',ui.redraw,{brightness:.72});
+  const dispose=scenePanorama(r.scene,'chemistry-lab',ui.redraw,{brightness:.72});
   const orbit=benchOrbit(ui,r,'phase',{target:[0,.75,0],radius:3.75,heading:17,minPitch:12,maxPitch:32,initialPitch:20});
   r.box(0,-.26,0,7,.13,6,0x66726d,{roughness:.77});
   r.box(0,-.08,0,2.15,.24,1.71,0x435d64,{...r.plastic,bevel:.065});
