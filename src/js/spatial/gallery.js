@@ -1,6 +1,11 @@
 // The original measurement view remains available for every spatial instrument.
 let galleryView=null;
 const galleryScenes={
+  'friction-sled':[335,420,frictionSledRig,'Friction bench','Turn the bench to inspect the load, track and force meter.'],
+  'erosion-trays':[335,420,erosionTrayRig,'Rainfall tray','Inspect the ground cover, slope and runoff jar.'],
+  'flower-visit':[335,420,flowerSectionRig,'Flower cutaway','Rotate the open flower to inspect its pollen-bearing and pollen-receiving structures.'],
+  'outcrop-events':[335,420,outcropBlockRig,'Rock exposure','Trace the marker bed across the fault. Use the section to inspect the intersection.'],
+  'double-slit':[335,420,doubleSlitRig,'Optical rail','Inspect the slits and screen distance. Use the face-on ruler alongside to measure fringe spacing.'],
   'unknown-density':[335,420,unknownBalanceRig,'Density bench','Inspect the tray and cylinder, or select the eye-level meniscus view.'],
   'where-did-mass-go':[335,420,conservationBalance,'Reaction balance','Follow the tube to the gas collector. The brass outline marks the weighing boundary.'],
   'sydney-seasons':[335,420,seasonsGlobe,'Sun and Earth','Compare the fixed spin axis with incoming sunlight. Choose a globe close-up to inspect the sites.'],

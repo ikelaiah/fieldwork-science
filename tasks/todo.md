@@ -1,6 +1,21 @@
 # Classroom science roadmap
 
-## Next ten investigations
+## Completed additions after the 90-lab review
+
+Use the teaching windows, rendering decisions and reference trials in the [90-to-100 plan](plan.md#ten-proposed-investigations-in-priority-order).
+
+- [x] 1. Compare breakaway and steady pulls with a force meter.
+- [x] 2. Compare sediment loss under equal rainfall.
+- [x] 3. Reconcile the atom ledger for two chemical equations.
+- [x] 4. Track pollen transfer and later fruit set.
+- [x] 5. Locate a hidden magnet from compass observations.
+- [x] 6. Calculate starch disappearance rates from timed samples.
+- [x] 7. Infer the sequence of events recorded in a rock outcrop.
+- [x] 8. Trace two chromosome pairs from meiosis to gametes.
+- [x] 9. Compare forward and reverse rates through an equilibrium shift.
+- [x] 10. Measure a wavelength from double-slit fringe spacing.
+
+## Completed investigations from the 80-lab review
 
 Use the ranked proposals and reference cases in [the classroom plan](plan.md).
 
