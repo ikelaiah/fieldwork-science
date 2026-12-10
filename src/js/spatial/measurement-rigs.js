@@ -1,29 +1,3 @@
-// The same panorama supplies the distant view and the PBR reflections.
-// Load it only while its bench is open, including when entering from an offline deep link.
-function setBenchEnvironment(ui, r, panorama, surfaceColour) {
-  const image = loadImage('environments/' + panorama + '.webp');
-  const environment = new THREE.Texture(image);
-  environment.mapping = THREE.EquirectangularReflectionMapping;
-  environment.colorSpace = THREE.SRGBColorSpace;
-  function install() {
-    environment.needsUpdate = true;
-    r.scene.background = r.scene.environment = environment;
-    r.scene.backgroundBlurriness = .045;
-    r.scene.backgroundIntensity = .85;
-  }
-  function loaded() { install(); ui.redraw(); }
-  if (hasImage(image)) install();
-  else image.addEventListener('load', loaded, {once:true});
-
-  r.box(0, -.50, 0, 8.4, .18, 4.2, surfaceColour, {roughness:.76, bevel:.035});
-  const contact = r.shadow(0, 0, 5.4, 3.65);
-  contact.position.y = -.405;
-  return () => {
-    image.removeEventListener('load', loaded);
-    environment.dispose();
-  };
-}
-
 function solarCellFinish() {
   const cell = document.createElement('canvas');
   cell.width = cell.height = 128;

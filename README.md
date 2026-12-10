@@ -7,7 +7,7 @@ Fieldwork Science is a free, open-source library of interactive simulations for 
 ## Start learning
 
 - **Online.** Open the site link from your teacher. Browse by year, topic, or senior course, then open a simulation. Each simulation includes a short explanation and links to further resources.
-- **Offline.** Use **Download HTML** on the site, or download [index.html](./index.html) from this repository. Open the saved file in your browser. The simulations, images, and readings work offline.
+- **Offline.** Download [index.html](./index.html) from this repository and open the saved file in your browser. The simulations, images, and readings work offline.
 - **STEM explorations.** Try motion graphs, buoyancy, solar panel tilt, line fitting, and pH dilution. Follow **Investigation steps** in a lab and use **Capture A** and **Capture B** to compare two sets of readings.
 
 ## Privacy and school IT

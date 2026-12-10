@@ -22,18 +22,20 @@ function meterCableGeometry([x, y, z], side) {
 
 function electricBench(ui){
   const r=rigTools(ui),service=ui.id==='circuit-service';
-  r.plinth(8,4.5);
+  const dispose=service?undefined:setBenchEnvironment(ui,r,'workshop',0x8a8174,10.6,5.7);
+  const brass=service?r.brass:{...r.brass,roughness:.22,envMapIntensity:1.75};
+  r.plinth(8,4.5,service?{}:{roughness:.25,metalness:.23,envMapIntensity:1.55});
   const turn = ui.range('turn', 'Turn bench (°)', -35, 35, 0);
   const inspect = ui.select('probe-view', 'Inspect contact', ['Whole bench', 'Red probe tip', 'Black probe tip']);
   let dragStart = null;
   for(const [x,z,w,d] of [[-3,.12,1.5,2.2],[-1.9,-.7,1.3,.94],[-.32,-.6,1.8,1.4],[1.75,-.6,1.8,1.4],[-.2,.82,1.65,1.13]])r.shadow(x,z,w,d);
-  const parts=[],switchLever=r.group(),bulbs=[],filaments=[],contacts=[];
+  const parts=[],switchLever=r.group(),lamps=[],contacts=[];
   const points=[[-3,.32,-.4],[-3,.32,.68],[-.8,.30,-.6],[.15,.30,-.6],[1.25,.30,-.6],[2.25,.30,-.6]];
   const names=['Supply +','Supply −','A +','A −','B +','B −'];
   r.box(-3,.25,.12,.84,.51,1.64,0x294641,{...r.plastic,bevel:.066});
   for(const [i,p] of points.entries()){
     const part=r.cyl(...p,.105,.13,.23,i%2?0x32383b:0x9c3e32,r.plastic);part.userData.term=i;
-    const top=r.ell(p[0],p[1]+.145,p[2],.094,.071,.094,0xe1bc7a,r.brass);top.userData.term=i;contacts.push(part,top);
+    const top=r.ell(p[0],p[1]+.145,p[2],.094,.071,.094,0xe1bc7a,brass);top.userData.term=i;contacts.push(part,top);
   }
   for(const x of [-.32,1.75]){
     const base=r.box(x,.10,-.6,1.17,.21,.84,0x674d3b,{...r.plastic,bevel:.035});parts.push(base);
@@ -41,12 +43,21 @@ function electricBench(ui){
       const resistor=r.cyl(x,.34,-.6,.15,.15,.56,0xb79864);resistor.rotation.z=Math.PI/2;
       for(const dx of [-.18,-.07,.11]){const band=r.cyl(x+dx,.34,-.6,.155,.155,.046,dx>0?0xb48939:0x6b403a);band.rotation.z=Math.PI/2;}
     }else{
-      r.cyl(x,.33,-.6,.22,.24,.24,0xb89a68,r.brass);
-      bulbs.push(r.ell(x,.68,-.6,.32,.39,.32,0xd1e1de,r.glass));
+      r.cyl(x,.33,-.6,.22,.24,.24,0xb89a68,brass);
+      r.cyl(x,.445,-.6,.222,.222,.026,0xc8a36a,brass);
+      const profile=[[.12,.44],[.13,.49],[.15,.53],[.21,.59],[.28,.67],
+        [.305,.74],[.31,.80],[.298,.87],[.266,.93],[.218,.984],[.14,1.03],[.065,1.052],[0,1.058]];
+      const glass=r.mesh(new THREE.LatheGeometry(profile.map(([radius,y])=>new THREE.Vector2(radius,y)),48),
+        0xe6ede9,{...r.glass,roughness:.035,envMapIntensity:2.1});
+      glass.position.set(x,0,-.6);
       r.rod([x-.098,.43,-.6],[x-.09,.68,-.6],.012,0x9f9487,r.steel);
       r.rod([x+.098,.43,-.6],[x+.09,.68,-.6],.012,0x9f9487,r.steel);
       const coil=Array.from({length:13},(_,i)=>[x-.09+i*.015,.68+(i%2)*.028,-.60]);
-      filaments.push(r.tube(coil,.012,0x675444,{...r.copper,emissive:0xffa13d,emissiveIntensity:0}));
+      const filament=r.tube(coil,.012,0x675444,{...r.copper,emissive:0xffa13d,emissiveIntensity:0});
+      const light=new THREE.PointLight(0xffc477,0,2.2);
+      light.position.set(x,.70,-.60);
+      r.scene.add(light);
+      lamps.push({filament,light});
     }
   }
   const sx=-1.92;
@@ -81,13 +92,16 @@ function electricBench(ui){
   return {paint(ctx,s){
     const degrees = Number(turn.value);
     const angle = Math.atan2(.5, 6.6) + degrees * Math.PI / 180;
-    const distance = Math.hypot(.5, 6.6);
+    const distance = service ? Math.hypot(.5, 6.6) : 8.65;
     const framing = 1 + .12 * Math.abs(degrees) / 35;
     const par=service?s.wiring===1:s.mode==='parallel',closed=Boolean(s.closed),active=closed&&!s.blown;
     series.visible=!par;parallel.forEach(o=>o.visible=par);switchLever.rotation.z=closed?0:.64;
     const reading=service?circuitNet(s):s;
     if(fuse)fuse.material.color.set(s.blown?0x342927:0xd5ba92);
-    filaments.forEach(o=>o.material.emissiveIntensity=active?Math.min(9,s.lampPower*3.1):0);
+    for(const {filament,light} of lamps){
+      filament.material.emissiveIntensity=active?Math.min(9,s.lampPower*3.1):0;
+      light.intensity=active?Math.min(1.6,s.lampPower*.32):0;
+    }
     const choice=s.probe;
     if(previousChoice!==choice || service){
       const n=service?(choice===1?2:choice===2?4:choice===4?6:0):choice==='battery'?0:choice==='a'?2:4;
@@ -124,7 +138,7 @@ function electricBench(ui){
       leads[i].forEach(o=>o.visible=probesVisible);
     });
     if(focus===null){
-      r.aim([distance * Math.sin(angle) * framing, 6.4 * framing, distance * Math.cos(angle) * framing], [0, 0, 0]);
+      r.aim([distance * Math.sin(angle) * framing, (service?6.4:4.1) * framing, distance * Math.cos(angle) * framing], [0, 0, 0]);
       r.draw(ctx);
       r.tag(ctx,[-3,.92,.14],voltage+' V');r.tag(ctx,[-.32,1.22,-.6],'A');r.tag(ctx,[1.75,1.22,-.6],'B');
       r.tag(ctx,[-.16,.72,.96],service?document.querySelector('#readouts strong').textContent:measured.toFixed(1)+' V','#ffe3a9');
@@ -171,5 +185,5 @@ function electricBench(ui){
     if(service){const a=n==null?parts.indexOf(hit):Math.floor(n/2)-1;if(a>=0&&a<=1)gallerySet('stem-probe',a+1);}
     else if(n!=null){if(nextRed)redIndex=n;else blackIndex=n;nextRed=!nextRed;ui.redraw();}
     else if(parts.indexOf(hit)<2){gallerySet('probe-location',parts.indexOf(hit)===0?'a':'b');}
-  }};
+  },dispose};
 }

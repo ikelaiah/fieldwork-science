@@ -143,6 +143,7 @@
   .footer-inner a, .footer-inner button { text-underline-offset: 4px; }
   .footer-links { display: flex; flex-wrap: wrap; gap: 12px 19px; }
   .link-button { background: none; border: 0; color: inherit; padding: 0; font-size: inherit; text-decoration: underline; }
+  .link-button:disabled { opacity: .65; text-decoration: none; }
   dialog { width: min(540px, calc(100% - 32px)); max-height: calc(100% - 32px); border-radius: 16px; border: 1px solid var(--line); padding: 25px; background: var(--white); color: var(--ink); }
   dialog::backdrop { background: #1e182ab0; }
   dialog h2 { font: 400 32px/1.1 var(--display); }
@@ -382,7 +383,7 @@
     <div class="wrap footer-inner">
       <p>Free, open-source simulations for NSW classrooms.</p>
       <div class="footer-links">
-        <a href="./index.html" download="index.html" id="download">Download HTML</a>
+        <button type="button" class="link-button" id="download" disabled title="Temporarily unavailable">Download HTML</button>
         <button type="button" class="link-button" id="open-credits">Credits and licences</button>
       </div>
     </div>
@@ -407,7 +408,7 @@
   <details id="image-credits">
     <summary>Photo and dataset credits</summary>
     <ul class="asset-credits">
-      <li>The solar panel and density tank use tone-mapped panoramas from Poly Haven, released under CC0. <a href="https://polyhaven.com/a/kloofendal_48d_partly_cloudy" target="_blank" rel="noopener noreferrer">Kloofendal 48d Partly Cloudy by Greg Zaal</a> · <a href="https://polyhaven.com/a/university_workshop" target="_blank" rel="noopener noreferrer">University Workshop by Savva Zakharov</a>.</li>
+      <li>The solar panel, density tank and circuit bench use tone-mapped panoramas from Poly Haven, released under CC0. <a href="https://polyhaven.com/a/kloofendal_48d_partly_cloudy" target="_blank" rel="noopener noreferrer">Kloofendal 48d Partly Cloudy by Greg Zaal</a> · <a href="https://polyhaven.com/a/university_workshop" target="_blank" rel="noopener noreferrer">University Workshop by Savva Zakharov</a>.</li>
       <li>Aztec Sandstone outcrop by The Cosmonaut, cropped and resized. <a href="https://commons.wikimedia.org/wiki/File:Aztec_Sandstone_-_Valley_of_Fire1.jpg" target="_blank" rel="noopener noreferrer">Source and CC BY-SA 2.5 Canada licence</a>.</li>
       <li>Biotite gneiss by Mike Davis and basalt by Nessa Eull, GeoDIL, resized. <a href="https://commons.wikimedia.org/wiki/File:Biotite_gneiss_(GeoDIL_number_-_432).jpg" target="_blank" rel="noopener noreferrer">Gneiss · CC0</a> · <a href="https://commons.wikimedia.org/wiki/File:Basalt_(GeoDIL_number_-_455).jpg" target="_blank" rel="noopener noreferrer">Basalt · CC0</a>.</li>
       <li>Graphite by Robert M. Lavinsky and polycrystalline silicon by Warut Roonguthai, resized. <a href="https://commons.wikimedia.org/wiki/File:Graphite-233436.jpg" target="_blank" rel="noopener noreferrer">Graphite · CC BY-SA 3.0</a> · <a href="https://commons.wikimedia.org/wiki/File:Polycrystalline_silicon_rod.jpg" target="_blank" rel="noopener noreferrer">Silicon · CC BY-SA 3.0</a>.</li>
@@ -7739,6 +7740,32 @@ function mountGalleryView(id,redraw){
   for(const e of [...oldHints,...oldAreas])e.hidden=true;
 }
 
+// The same panorama supplies the distant view and the PBR reflections.
+// Load it only while its bench is open, including when entering from an offline deep link.
+function setBenchEnvironment(ui, r, panorama, surfaceColour, width=8.4, depth=4.2) {
+  const image = loadImage('environments/' + panorama + '.webp');
+  const environment = new THREE.Texture(image);
+  environment.mapping = THREE.EquirectangularReflectionMapping;
+  environment.colorSpace = THREE.SRGBColorSpace;
+  function install() {
+    environment.needsUpdate = true;
+    r.scene.background = r.scene.environment = environment;
+    r.scene.backgroundBlurriness = .045;
+    r.scene.backgroundIntensity = .85;
+  }
+  function loaded() { install(); ui.redraw(); }
+  if (hasImage(image)) install();
+  else image.addEventListener('load', loaded, {once:true});
+
+  r.box(0, -.50, 0, width, .18, depth, surfaceColour, {roughness:.76, bevel:.035});
+  const contact = r.shadow(0, 0, width*.9, depth*.95);
+  contact.position.y = -.405;
+  return () => {
+    image.removeEventListener('load', loaded);
+    environment.dispose();
+  };
+}
+
 function rigTools(ui){
   const m=ui.model,{scene,camera,mesh,box,rod,point}=m;
   const {steel,rubber,plastic,brass,copper,glass}=m.finishes;
@@ -7784,13 +7811,13 @@ function rigTools(ui){
     }
     scene.add(marks);return marks;
   }
-  function plinth(w=7,d=3){
+  function plinth(w=7,d=3,finish={}){
     const c=document.createElement('canvas');c.width=512;c.height=192;const g=c.getContext('2d');
     g.fillStyle='#5d7578';g.fillRect(0,0,512,192);
     let seed=38551;const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
     for(let i=0;i<2700;i++){const x=random()*512,y=random()*192;g.fillStyle=i%2?'#d3d0b519':'#12333c18';g.fillRect(x,y,2+random()*22,.6);}
     const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
-    box(0,-.25,0,w,.32,d,0x34434a,rubber);box(0,-.07,0,w,.045,d,0xb6c0b5,{map:tex,roughness:.67,metalness:.17});
+    box(0,-.25,0,w,.32,d,0x34434a,rubber);box(0,-.07,0,w,.045,d,0xb6c0b5,{map:tex,roughness:.67,metalness:.17,...finish});
     for(const x of [-w/2+.17,w/2-.17])for(const z of [-d/2+.14,d/2-.14]){
       cyl(x,-.037,z,.055,.055,.012,0x9ba4a2,steel);box(x,-.029,z,.066,.007,.01,0x444e51);
     }
@@ -7799,32 +7826,6 @@ function rigTools(ui){
 }
 
 // spatial/measurement-rigs.js
-// The same panorama supplies the distant view and the PBR reflections.
-// Load it only while its bench is open, including when entering from an offline deep link.
-function setBenchEnvironment(ui, r, panorama, surfaceColour) {
-  const image = loadImage('environments/' + panorama + '.webp');
-  const environment = new THREE.Texture(image);
-  environment.mapping = THREE.EquirectangularReflectionMapping;
-  environment.colorSpace = THREE.SRGBColorSpace;
-  function install() {
-    environment.needsUpdate = true;
-    r.scene.background = r.scene.environment = environment;
-    r.scene.backgroundBlurriness = .045;
-    r.scene.backgroundIntensity = .85;
-  }
-  function loaded() { install(); ui.redraw(); }
-  if (hasImage(image)) install();
-  else image.addEventListener('load', loaded, {once:true});
-
-  r.box(0, -.50, 0, 8.4, .18, 4.2, surfaceColour, {roughness:.76, bevel:.035});
-  const contact = r.shadow(0, 0, 5.4, 3.65);
-  contact.position.y = -.405;
-  return () => {
-    image.removeEventListener('load', loaded);
-    environment.dispose();
-  };
-}
-
 function solarCellFinish() {
   const cell = document.createElement('canvas');
   cell.width = cell.height = 128;
@@ -8466,18 +8467,20 @@ function meterCableGeometry([x, y, z], side) {
 
 function electricBench(ui){
   const r=rigTools(ui),service=ui.id==='circuit-service';
-  r.plinth(8,4.5);
+  const dispose=service?undefined:setBenchEnvironment(ui,r,'workshop',0x8a8174,10.6,5.7);
+  const brass=service?r.brass:{...r.brass,roughness:.22,envMapIntensity:1.75};
+  r.plinth(8,4.5,service?{}:{roughness:.25,metalness:.23,envMapIntensity:1.55});
   const turn = ui.range('turn', 'Turn bench (°)', -35, 35, 0);
   const inspect = ui.select('probe-view', 'Inspect contact', ['Whole bench', 'Red probe tip', 'Black probe tip']);
   let dragStart = null;
   for(const [x,z,w,d] of [[-3,.12,1.5,2.2],[-1.9,-.7,1.3,.94],[-.32,-.6,1.8,1.4],[1.75,-.6,1.8,1.4],[-.2,.82,1.65,1.13]])r.shadow(x,z,w,d);
-  const parts=[],switchLever=r.group(),bulbs=[],filaments=[],contacts=[];
+  const parts=[],switchLever=r.group(),lamps=[],contacts=[];
   const points=[[-3,.32,-.4],[-3,.32,.68],[-.8,.30,-.6],[.15,.30,-.6],[1.25,.30,-.6],[2.25,.30,-.6]];
   const names=['Supply +','Supply −','A +','A −','B +','B −'];
   r.box(-3,.25,.12,.84,.51,1.64,0x294641,{...r.plastic,bevel:.066});
   for(const [i,p] of points.entries()){
     const part=r.cyl(...p,.105,.13,.23,i%2?0x32383b:0x9c3e32,r.plastic);part.userData.term=i;
-    const top=r.ell(p[0],p[1]+.145,p[2],.094,.071,.094,0xe1bc7a,r.brass);top.userData.term=i;contacts.push(part,top);
+    const top=r.ell(p[0],p[1]+.145,p[2],.094,.071,.094,0xe1bc7a,brass);top.userData.term=i;contacts.push(part,top);
   }
   for(const x of [-.32,1.75]){
     const base=r.box(x,.10,-.6,1.17,.21,.84,0x674d3b,{...r.plastic,bevel:.035});parts.push(base);
@@ -8485,12 +8488,21 @@ function electricBench(ui){
       const resistor=r.cyl(x,.34,-.6,.15,.15,.56,0xb79864);resistor.rotation.z=Math.PI/2;
       for(const dx of [-.18,-.07,.11]){const band=r.cyl(x+dx,.34,-.6,.155,.155,.046,dx>0?0xb48939:0x6b403a);band.rotation.z=Math.PI/2;}
     }else{
-      r.cyl(x,.33,-.6,.22,.24,.24,0xb89a68,r.brass);
-      bulbs.push(r.ell(x,.68,-.6,.32,.39,.32,0xd1e1de,r.glass));
+      r.cyl(x,.33,-.6,.22,.24,.24,0xb89a68,brass);
+      r.cyl(x,.445,-.6,.222,.222,.026,0xc8a36a,brass);
+      const profile=[[.12,.44],[.13,.49],[.15,.53],[.21,.59],[.28,.67],
+        [.305,.74],[.31,.80],[.298,.87],[.266,.93],[.218,.984],[.14,1.03],[.065,1.052],[0,1.058]];
+      const glass=r.mesh(new THREE.LatheGeometry(profile.map(([radius,y])=>new THREE.Vector2(radius,y)),48),
+        0xe6ede9,{...r.glass,roughness:.035,envMapIntensity:2.1});
+      glass.position.set(x,0,-.6);
       r.rod([x-.098,.43,-.6],[x-.09,.68,-.6],.012,0x9f9487,r.steel);
       r.rod([x+.098,.43,-.6],[x+.09,.68,-.6],.012,0x9f9487,r.steel);
       const coil=Array.from({length:13},(_,i)=>[x-.09+i*.015,.68+(i%2)*.028,-.60]);
-      filaments.push(r.tube(coil,.012,0x675444,{...r.copper,emissive:0xffa13d,emissiveIntensity:0}));
+      const filament=r.tube(coil,.012,0x675444,{...r.copper,emissive:0xffa13d,emissiveIntensity:0});
+      const light=new THREE.PointLight(0xffc477,0,2.2);
+      light.position.set(x,.70,-.60);
+      r.scene.add(light);
+      lamps.push({filament,light});
     }
   }
   const sx=-1.92;
@@ -8525,13 +8537,16 @@ function electricBench(ui){
   return {paint(ctx,s){
     const degrees = Number(turn.value);
     const angle = Math.atan2(.5, 6.6) + degrees * Math.PI / 180;
-    const distance = Math.hypot(.5, 6.6);
+    const distance = service ? Math.hypot(.5, 6.6) : 8.65;
     const framing = 1 + .12 * Math.abs(degrees) / 35;
     const par=service?s.wiring===1:s.mode==='parallel',closed=Boolean(s.closed),active=closed&&!s.blown;
     series.visible=!par;parallel.forEach(o=>o.visible=par);switchLever.rotation.z=closed?0:.64;
     const reading=service?circuitNet(s):s;
     if(fuse)fuse.material.color.set(s.blown?0x342927:0xd5ba92);
-    filaments.forEach(o=>o.material.emissiveIntensity=active?Math.min(9,s.lampPower*3.1):0);
+    for(const {filament,light} of lamps){
+      filament.material.emissiveIntensity=active?Math.min(9,s.lampPower*3.1):0;
+      light.intensity=active?Math.min(1.6,s.lampPower*.32):0;
+    }
     const choice=s.probe;
     if(previousChoice!==choice || service){
       const n=service?(choice===1?2:choice===2?4:choice===4?6:0):choice==='battery'?0:choice==='a'?2:4;
@@ -8568,7 +8583,7 @@ function electricBench(ui){
       leads[i].forEach(o=>o.visible=probesVisible);
     });
     if(focus===null){
-      r.aim([distance * Math.sin(angle) * framing, 6.4 * framing, distance * Math.cos(angle) * framing], [0, 0, 0]);
+      r.aim([distance * Math.sin(angle) * framing, (service?6.4:4.1) * framing, distance * Math.cos(angle) * framing], [0, 0, 0]);
       r.draw(ctx);
       r.tag(ctx,[-3,.92,.14],voltage+' V');r.tag(ctx,[-.32,1.22,-.6],'A');r.tag(ctx,[1.75,1.22,-.6],'B');
       r.tag(ctx,[-.16,.72,.96],service?document.querySelector('#readouts strong').textContent:measured.toFixed(1)+' V','#ffe3a9');
@@ -8615,7 +8630,7 @@ function electricBench(ui){
     if(service){const a=n==null?parts.indexOf(hit):Math.floor(n/2)-1;if(a>=0&&a<=1)gallerySet('stem-probe',a+1);}
     else if(n!=null){if(nextRed)redIndex=n;else blackIndex=n;nextRed=!nextRed;ui.redraw();}
     else if(parts.indexOf(hit)<2){gallerySet('probe-location',parts.indexOf(hit)===0?'a':'b');}
-  }};
+  },dispose};
 }
 
 // spatial/field-instruments.js
@@ -10031,7 +10046,6 @@ function showImageCredits() {
 function setupSiteControls() {
   const fullScreenControl = $('#fullscreen');
   $('#open-credits').addEventListener('click', () => $('#credits').showModal());
-  $('#download').href = location.href.split('#')[0];
   $('#credits').addEventListener('click', event => {
     if (event.target !== event.currentTarget) return;
     const bounds = event.currentTarget.getBoundingClientRect();

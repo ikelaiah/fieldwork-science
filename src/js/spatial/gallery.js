@@ -83,6 +83,32 @@ function mountGalleryView(id,redraw){
   for(const e of [...oldHints,...oldAreas])e.hidden=true;
 }
 
+// The same panorama supplies the distant view and the PBR reflections.
+// Load it only while its bench is open, including when entering from an offline deep link.
+function setBenchEnvironment(ui, r, panorama, surfaceColour, width=8.4, depth=4.2) {
+  const image = loadImage('environments/' + panorama + '.webp');
+  const environment = new THREE.Texture(image);
+  environment.mapping = THREE.EquirectangularReflectionMapping;
+  environment.colorSpace = THREE.SRGBColorSpace;
+  function install() {
+    environment.needsUpdate = true;
+    r.scene.background = r.scene.environment = environment;
+    r.scene.backgroundBlurriness = .045;
+    r.scene.backgroundIntensity = .85;
+  }
+  function loaded() { install(); ui.redraw(); }
+  if (hasImage(image)) install();
+  else image.addEventListener('load', loaded, {once:true});
+
+  r.box(0, -.50, 0, width, .18, depth, surfaceColour, {roughness:.76, bevel:.035});
+  const contact = r.shadow(0, 0, width*.9, depth*.95);
+  contact.position.y = -.405;
+  return () => {
+    image.removeEventListener('load', loaded);
+    environment.dispose();
+  };
+}
+
 function rigTools(ui){
   const m=ui.model,{scene,camera,mesh,box,rod,point}=m;
   const {steel,rubber,plastic,brass,copper,glass}=m.finishes;
@@ -128,13 +154,13 @@ function rigTools(ui){
     }
     scene.add(marks);return marks;
   }
-  function plinth(w=7,d=3){
+  function plinth(w=7,d=3,finish={}){
     const c=document.createElement('canvas');c.width=512;c.height=192;const g=c.getContext('2d');
     g.fillStyle='#5d7578';g.fillRect(0,0,512,192);
     let seed=38551;const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
     for(let i=0;i<2700;i++){const x=random()*512,y=random()*192;g.fillStyle=i%2?'#d3d0b519':'#12333c18';g.fillRect(x,y,2+random()*22,.6);}
     const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
-    box(0,-.25,0,w,.32,d,0x34434a,rubber);box(0,-.07,0,w,.045,d,0xb6c0b5,{map:tex,roughness:.67,metalness:.17});
+    box(0,-.25,0,w,.32,d,0x34434a,rubber);box(0,-.07,0,w,.045,d,0xb6c0b5,{map:tex,roughness:.67,metalness:.17,...finish});
     for(const x of [-w/2+.17,w/2-.17])for(const z of [-d/2+.14,d/2-.14]){
       cyl(x,-.037,z,.055,.055,.012,0x9ba4a2,steel);box(x,-.029,z,.066,.007,.01,0x444e51);
     }

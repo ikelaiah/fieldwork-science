@@ -73,7 +73,6 @@ function showImageCredits() {
 function setupSiteControls() {
   const fullScreenControl = $('#fullscreen');
   $('#open-credits').addEventListener('click', () => $('#credits').showModal());
-  $('#download').href = location.href.split('#')[0];
   $('#credits').addEventListener('click', event => {
     if (event.target !== event.currentTarget) return;
     const bounds = event.currentTarget.getBoundingClientRect();
