@@ -408,7 +408,7 @@
   <details id="image-credits">
     <summary>Photo and dataset credits</summary>
     <ul class="asset-credits">
-      <li>The solar panel, density tank, circuit bench and pendulum stand use tone-mapped panoramas from Poly Haven, released under CC0. <a href="https://polyhaven.com/a/kloofendal_48d_partly_cloudy" target="_blank" rel="noopener noreferrer">Kloofendal 48d Partly Cloudy by Greg Zaal</a> · <a href="https://polyhaven.com/a/university_workshop" target="_blank" rel="noopener noreferrer">University Workshop by Savva Zakharov</a>.</li>
+      <li>The solar panel, density tank, circuit bench, pendulum stand and materials test bench use tone-mapped panoramas from Poly Haven, released under CC0. <a href="https://polyhaven.com/a/kloofendal_48d_partly_cloudy" target="_blank" rel="noopener noreferrer">Kloofendal 48d Partly Cloudy by Greg Zaal</a> · <a href="https://polyhaven.com/a/university_workshop" target="_blank" rel="noopener noreferrer">University Workshop by Savva Zakharov</a>.</li>
       <li>Aztec Sandstone outcrop by The Cosmonaut, cropped and resized. <a href="https://commons.wikimedia.org/wiki/File:Aztec_Sandstone_-_Valley_of_Fire1.jpg" target="_blank" rel="noopener noreferrer">Source and CC BY-SA 2.5 Canada licence</a>.</li>
       <li>Biotite gneiss by Mike Davis and basalt by Nessa Eull, GeoDIL, resized. <a href="https://commons.wikimedia.org/wiki/File:Biotite_gneiss_(GeoDIL_number_-_432).jpg" target="_blank" rel="noopener noreferrer">Gneiss · CC0</a> · <a href="https://commons.wikimedia.org/wiki/File:Basalt_(GeoDIL_number_-_455).jpg" target="_blank" rel="noopener noreferrer">Basalt · CC0</a>.</li>
       <li>Graphite by Robert M. Lavinsky and polycrystalline silicon by Warut Roonguthai, resized. <a href="https://commons.wikimedia.org/wiki/File:Graphite-233436.jpg" target="_blank" rel="noopener noreferrer">Graphite · CC BY-SA 3.0</a> · <a href="https://commons.wikimedia.org/wiki/File:Polycrystalline_silicon_rod.jpg" target="_blank" rel="noopener noreferrer">Silicon · CC BY-SA 3.0</a>.</li>
@@ -7661,7 +7661,7 @@ const galleryScenes={
   'solar-panel-angle':[326,315,solarPanelRig,'Hinged solar panel','Drag the panel view or use the camera sliders to look around. The dashed line is perpendicular to the panel.',22,86],
   'float-or-sink':[360,304,buoyancyTank,'Density tank','Choose eye level to compare the block with the waterline, or turn the tank to inspect its sides.',24,86],
   'motion-graphs-track':[680,112,motionTrack,'Trolley track','Run the trolley or scrub Time to compare its position with both graph markers.',20,81],
-  'materials-test-bench':[393,295,materialsRig,'Specimen bench','Compare the probe tips on the solid with their position in the liquid.',16,59],
+  'materials-test-bench':[393,295,materialsRig,'Specimen bench','Drag the bench view or use the camera sliders to see where the probe tips touch the sample or enter the liquid.',16,59],
   'pendulum-data-lab':[316,420,pendulumRig,'Pendulum stand','Drag the bob up or down to set the length. Drag elsewhere on the stand view to orbit, or use the camera sliders.'],
   'separate-a-mixture':[720,420,separationRig,'Filtration bench','Use Filter, Evaporate and Add water to follow the sand, salt and water. Choose a close-up to inspect the vessels.'],
   'seedling-light-trial':[720,420,nurseryRig,'Greenhouse bench','Drag to turn the bench or choose a plant close-up to inspect the leaves.'],
@@ -7766,6 +7766,36 @@ function setBenchEnvironment(ui, r, panorama, surfaceColour, width=8.4, depth=4.
   };
 }
 
+// Keep the apparatus fixed while the camera moves around the point being inspected.
+function benchOrbit(ui, r, key, {target, radius, heading, minPitch, maxPitch, initialPitch}) {
+  const orbit = ui.range(key+'-orbit', 'Camera orbit (°)', -22, 22, 0);
+  const height = ui.range(key+'-height', 'Camera elevation (°)', minPitch, maxPitch, initialPitch);
+  ui.button('Reset camera', () => {
+    orbit.value = 0;
+    height.value = initialPitch;
+    ui.redraw();
+  });
+  let drag;
+  return {
+    aim() {
+      const yaw = (heading + Number(orbit.value))*degreesToRadians;
+      const pitch = Number(height.value)*degreesToRadians;
+      const horizontal = radius*Math.cos(pitch);
+      r.aim([target[0]+horizontal*Math.sin(yaw), target[1]+radius*Math.sin(pitch),
+        target[2]+horizontal*Math.cos(yaw)], target);
+    },
+    pointer(x,y,start) {
+      if(start){
+        drag = {x,y,yaw:Number(orbit.value),pitch:Number(height.value)};
+        return;
+      }
+      orbit.value = drag.yaw - (x-drag.x)*.19;
+      height.value = drag.pitch + (y-drag.y)*.11;
+      ui.redraw();
+    }
+  };
+}
+
 function rigTools(ui){
   const m=ui.model,{scene,camera,mesh,box,rod,point}=m;
   const {steel,rubber,plastic,brass,copper,glass}=m.finishes;
@@ -7844,14 +7874,9 @@ function solarCellFinish() {
 function solarPanelRig(ui) {
   const r = rigTools(ui);
   const dispose = setBenchEnvironment(ui, r, 'hillside', 0x958369);
-  const orbit = ui.range('solar-orbit', 'Camera orbit (°)', -22, 22, 0);
-  const height = ui.range('solar-height', 'Camera elevation (°)', 6, 24, 10);
-  ui.button('Reset camera', () => {
-    orbit.value = 0;
-    height.value = 10;
-    ui.redraw();
+  const camera = benchOrbit(ui, r, 'solar', {
+    target:[0,1.23,0], radius:6.25, heading:-31, minPitch:6, maxPitch:24, initialPitch:10
   });
-  let drag;
   r.plinth(3.6, 2.6);
   r.box(0, .06, 0, 1.65, .16, 1.2, 0x707c79, r.steel);
   for (const z of [-.55, .55]) {
@@ -7869,10 +7894,7 @@ function solarPanelRig(ui) {
     }
   }
   return {paint(ctx, s) {
-    const yaw = (-31 + Number(orbit.value)) * degreesToRadians;
-    const pitch = Number(height.value) * degreesToRadians;
-    const radius = 6.25, horizontal = radius * Math.cos(pitch);
-    r.aim([horizontal*Math.sin(yaw), 1.23+radius*Math.sin(pitch), horizontal*Math.cos(yaw)], [0,1.23,0]);
+    camera.aim();
     panel.rotation.z = s.tilt * degreesToRadians;
     panel.updateMatrixWorld();
     const sunAngle = s.elevation * degreesToRadians;
@@ -7893,12 +7915,7 @@ function solarPanelRig(ui) {
     ctx.setLineDash([4, 4]);
     line(ctx, ...r.project(centre.toArray()), ...r.project(normalEnd.toArray()), '#d2fff0', 1.8);
     ctx.restore();
-  }, pointer(x,y,start) {
-    if(start){drag={x,y,yaw:Number(orbit.value),pitch:Number(height.value)};return;}
-    orbit.value = drag.yaw - (x-drag.x)*.19;
-    height.value = drag.pitch + (y-drag.y)*.11;
-    ui.redraw();
-  }, dispose};
+  }, pointer:camera.pointer, dispose};
 }
 
 function buoyancyTank(ui) {
@@ -8033,7 +8050,7 @@ function pendulumRig(ui) {
 
 // spatial/chemistry-bench.js
 // Unit beaker with a rolled rim and an outward pouring lip along +x.
-function labBeaker(r) {
+function labBeaker(r, finish=r.glass) {
   const group = r.group();
   const profile = [[.002,.025],[.48,.025],[.51,.06],[.51,1.09],[.53,1.105],[.53,1.13],[.49,1.13],[.485,1.10],[.485,.08],[.002,.08]];
   const geometry = new THREE.LatheGeometry(profile.map(([x,y]) => new THREE.Vector2(x,y)), 48);
@@ -8045,7 +8062,7 @@ function labBeaker(r) {
     }
   }
   geometry.computeVertexNormals();
-  r.mesh(geometry, 0xd3e9e5, {...r.glass, side:THREE.DoubleSide}, group).renderOrder = 3;
+  r.mesh(geometry, 0xd3e9e5, {...finish, side:THREE.DoubleSide}, group).renderOrder = 3;
   for (let i = 1; i <= 5; i++) r.box(-.14,.08+i*.183,.49,.13,.013,.012,0x354f55,{},group);
   return group;
 }
@@ -8111,13 +8128,17 @@ function grainPile(r, parent, colour, extent, size) {
 
 function materialsRig(ui) {
   const r=rigTools(ui);
+  const dispose=setBenchEnvironment(ui,r,'workshop',0x847e72,6,3.8);
+  const camera=benchOrbit(ui,r,'materials',{
+    target:[-.18,.72,0], radius:4.2, heading:20, minPitch:8, maxPitch:30, initialPitch:18
+  });
   r.plinth(3.7,2.35);
   r.cyl(0,.035,0,.86,.79,.12,0xdfded5,r.plastic);
-  const glass=labBeaker(r);
+  const glass=labBeaker(r,{...r.glass,roughness:.035,envMapIntensity:1.8});
   glass.position.y=.10;
   const setWater=beakerWater(r,glass);
   setWater(165);
-  const copper=r.box(0,.13,0,.78,.07,.28,0xbc764c,{...r.copper,bevel:.022});
+  const copper=r.box(0,.13,0,.78,.07,.34,0xd58b65,{...r.copper,roughness:.22,envMapIntensity:1.6,bevel:.022});
   const plastic=r.box(0,.14,0,.78,.09,.30,0xe3d5af,{...r.plastic,roughness:.67,bevel:.03});
   const salt=grainPile(r,r.scene,0xf1e8d5,.41,.082);
   salt.position.y=.11;
@@ -8127,9 +8148,11 @@ function materialsRig(ui) {
   r.box(0,.16,0,.66,.40,.53,0x344950,{...r.plastic,bevel:.045},meter);
   const indicator=r.ell(0,.36,.04,.064,.025,.064,0x697173,r.plastic,meter);
   const leads=[];
+  const tipFinish={...r.steel,roughness:.18,envMapIntensity:1.65};
   for(const sign of [-1,1]){
     const x=sign*.30;
-    r.rod([x,0,0],[x,.43,0],.021,0xadb5b6,r.steel,probes);
+    r.cyl(x,.05,0,.025,.007,.10,0xcbd2d3,tipFinish,probes);
+    r.rod([x,.10,0],[x,.43,0],.025,0xcbd2d3,tipFinish,probes);
     r.rod([x,.40,0],[x,.81,0],.062,sign<0?0xb34439:0x263339,r.rubber,probes);
     r.cyl(sign*.20,.36,0,.05,.05,.035,sign<0?0xb34439:0x263339,r.rubber,meter);
     leads.push(r.mesh(new THREE.BufferGeometry(),sign<0?0xa23830:0x344248,r.rubber));
@@ -8158,12 +8181,12 @@ function materialsRig(ui) {
     });
     lastPose=pose;
     indicator.material.color.set(s.result==='Conducts'?0x7fdb89:0x697173);
-    r.aim([1.35,1.99,3.75],[-.18,.72,0]);
+    camera.aim();
     r.draw(ctx);
     ctx.font='600 14px system-ui';
     roundBox(ctx,9,ui.h-33,ctx.measureText(s.result).width+20,25,5,'#183239eb');
     textAt(ctx,s.result,19,ui.h-20,'#f5f3dc',14);
-  }};
+  },pointer:camera.pointer,dispose};
 }
 
 function separationRig(ui) {

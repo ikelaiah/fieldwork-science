@@ -1,5 +1,5 @@
 // Unit beaker with a rolled rim and an outward pouring lip along +x.
-function labBeaker(r) {
+function labBeaker(r, finish=r.glass) {
   const group = r.group();
   const profile = [[.002,.025],[.48,.025],[.51,.06],[.51,1.09],[.53,1.105],[.53,1.13],[.49,1.13],[.485,1.10],[.485,.08],[.002,.08]];
   const geometry = new THREE.LatheGeometry(profile.map(([x,y]) => new THREE.Vector2(x,y)), 48);
@@ -11,7 +11,7 @@ function labBeaker(r) {
     }
   }
   geometry.computeVertexNormals();
-  r.mesh(geometry, 0xd3e9e5, {...r.glass, side:THREE.DoubleSide}, group).renderOrder = 3;
+  r.mesh(geometry, 0xd3e9e5, {...finish, side:THREE.DoubleSide}, group).renderOrder = 3;
   for (let i = 1; i <= 5; i++) r.box(-.14,.08+i*.183,.49,.13,.013,.012,0x354f55,{},group);
   return group;
 }
@@ -77,13 +77,17 @@ function grainPile(r, parent, colour, extent, size) {
 
 function materialsRig(ui) {
   const r=rigTools(ui);
+  const dispose=setBenchEnvironment(ui,r,'workshop',0x847e72,6,3.8);
+  const camera=benchOrbit(ui,r,'materials',{
+    target:[-.18,.72,0], radius:4.2, heading:20, minPitch:8, maxPitch:30, initialPitch:18
+  });
   r.plinth(3.7,2.35);
   r.cyl(0,.035,0,.86,.79,.12,0xdfded5,r.plastic);
-  const glass=labBeaker(r);
+  const glass=labBeaker(r,{...r.glass,roughness:.035,envMapIntensity:1.8});
   glass.position.y=.10;
   const setWater=beakerWater(r,glass);
   setWater(165);
-  const copper=r.box(0,.13,0,.78,.07,.28,0xbc764c,{...r.copper,bevel:.022});
+  const copper=r.box(0,.13,0,.78,.07,.34,0xd58b65,{...r.copper,roughness:.22,envMapIntensity:1.6,bevel:.022});
   const plastic=r.box(0,.14,0,.78,.09,.30,0xe3d5af,{...r.plastic,roughness:.67,bevel:.03});
   const salt=grainPile(r,r.scene,0xf1e8d5,.41,.082);
   salt.position.y=.11;
@@ -93,9 +97,11 @@ function materialsRig(ui) {
   r.box(0,.16,0,.66,.40,.53,0x344950,{...r.plastic,bevel:.045},meter);
   const indicator=r.ell(0,.36,.04,.064,.025,.064,0x697173,r.plastic,meter);
   const leads=[];
+  const tipFinish={...r.steel,roughness:.18,envMapIntensity:1.65};
   for(const sign of [-1,1]){
     const x=sign*.30;
-    r.rod([x,0,0],[x,.43,0],.021,0xadb5b6,r.steel,probes);
+    r.cyl(x,.05,0,.025,.007,.10,0xcbd2d3,tipFinish,probes);
+    r.rod([x,.10,0],[x,.43,0],.025,0xcbd2d3,tipFinish,probes);
     r.rod([x,.40,0],[x,.81,0],.062,sign<0?0xb34439:0x263339,r.rubber,probes);
     r.cyl(sign*.20,.36,0,.05,.05,.035,sign<0?0xb34439:0x263339,r.rubber,meter);
     leads.push(r.mesh(new THREE.BufferGeometry(),sign<0?0xa23830:0x344248,r.rubber));
@@ -124,12 +130,12 @@ function materialsRig(ui) {
     });
     lastPose=pose;
     indicator.material.color.set(s.result==='Conducts'?0x7fdb89:0x697173);
-    r.aim([1.35,1.99,3.75],[-.18,.72,0]);
+    camera.aim();
     r.draw(ctx);
     ctx.font='600 14px system-ui';
     roundBox(ctx,9,ui.h-33,ctx.measureText(s.result).width+20,25,5,'#183239eb');
     textAt(ctx,s.result,19,ui.h-20,'#f5f3dc',14);
-  }};
+  },pointer:camera.pointer,dispose};
 }
 
 function separationRig(ui) {

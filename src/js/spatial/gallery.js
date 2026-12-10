@@ -4,7 +4,7 @@ const galleryScenes={
   'solar-panel-angle':[326,315,solarPanelRig,'Hinged solar panel','Drag the panel view or use the camera sliders to look around. The dashed line is perpendicular to the panel.',22,86],
   'float-or-sink':[360,304,buoyancyTank,'Density tank','Choose eye level to compare the block with the waterline, or turn the tank to inspect its sides.',24,86],
   'motion-graphs-track':[680,112,motionTrack,'Trolley track','Run the trolley or scrub Time to compare its position with both graph markers.',20,81],
-  'materials-test-bench':[393,295,materialsRig,'Specimen bench','Compare the probe tips on the solid with their position in the liquid.',16,59],
+  'materials-test-bench':[393,295,materialsRig,'Specimen bench','Drag the bench view or use the camera sliders to see where the probe tips touch the sample or enter the liquid.',16,59],
   'pendulum-data-lab':[316,420,pendulumRig,'Pendulum stand','Drag the bob up or down to set the length. Drag elsewhere on the stand view to orbit, or use the camera sliders.'],
   'separate-a-mixture':[720,420,separationRig,'Filtration bench','Use Filter, Evaporate and Add water to follow the sand, salt and water. Choose a close-up to inspect the vessels.'],
   'seedling-light-trial':[720,420,nurseryRig,'Greenhouse bench','Drag to turn the bench or choose a plant close-up to inspect the leaves.'],
@@ -106,6 +106,36 @@ function setBenchEnvironment(ui, r, panorama, surfaceColour, width=8.4, depth=4.
   return () => {
     image.removeEventListener('load', loaded);
     environment.dispose();
+  };
+}
+
+// Keep the apparatus fixed while the camera moves around the point being inspected.
+function benchOrbit(ui, r, key, {target, radius, heading, minPitch, maxPitch, initialPitch}) {
+  const orbit = ui.range(key+'-orbit', 'Camera orbit (°)', -22, 22, 0);
+  const height = ui.range(key+'-height', 'Camera elevation (°)', minPitch, maxPitch, initialPitch);
+  ui.button('Reset camera', () => {
+    orbit.value = 0;
+    height.value = initialPitch;
+    ui.redraw();
+  });
+  let drag;
+  return {
+    aim() {
+      const yaw = (heading + Number(orbit.value))*degreesToRadians;
+      const pitch = Number(height.value)*degreesToRadians;
+      const horizontal = radius*Math.cos(pitch);
+      r.aim([target[0]+horizontal*Math.sin(yaw), target[1]+radius*Math.sin(pitch),
+        target[2]+horizontal*Math.cos(yaw)], target);
+    },
+    pointer(x,y,start) {
+      if(start){
+        drag = {x,y,yaw:Number(orbit.value),pitch:Number(height.value)};
+        return;
+      }
+      orbit.value = drag.yaw - (x-drag.x)*.19;
+      height.value = drag.pitch + (y-drag.y)*.11;
+      ui.redraw();
+    }
   };
 }
 

@@ -16,14 +16,9 @@ function solarCellFinish() {
 function solarPanelRig(ui) {
   const r = rigTools(ui);
   const dispose = setBenchEnvironment(ui, r, 'hillside', 0x958369);
-  const orbit = ui.range('solar-orbit', 'Camera orbit (°)', -22, 22, 0);
-  const height = ui.range('solar-height', 'Camera elevation (°)', 6, 24, 10);
-  ui.button('Reset camera', () => {
-    orbit.value = 0;
-    height.value = 10;
-    ui.redraw();
+  const camera = benchOrbit(ui, r, 'solar', {
+    target:[0,1.23,0], radius:6.25, heading:-31, minPitch:6, maxPitch:24, initialPitch:10
   });
-  let drag;
   r.plinth(3.6, 2.6);
   r.box(0, .06, 0, 1.65, .16, 1.2, 0x707c79, r.steel);
   for (const z of [-.55, .55]) {
@@ -41,10 +36,7 @@ function solarPanelRig(ui) {
     }
   }
   return {paint(ctx, s) {
-    const yaw = (-31 + Number(orbit.value)) * degreesToRadians;
-    const pitch = Number(height.value) * degreesToRadians;
-    const radius = 6.25, horizontal = radius * Math.cos(pitch);
-    r.aim([horizontal*Math.sin(yaw), 1.23+radius*Math.sin(pitch), horizontal*Math.cos(yaw)], [0,1.23,0]);
+    camera.aim();
     panel.rotation.z = s.tilt * degreesToRadians;
     panel.updateMatrixWorld();
     const sunAngle = s.elevation * degreesToRadians;
@@ -65,12 +57,7 @@ function solarPanelRig(ui) {
     ctx.setLineDash([4, 4]);
     line(ctx, ...r.project(centre.toArray()), ...r.project(normalEnd.toArray()), '#d2fff0', 1.8);
     ctx.restore();
-  }, pointer(x,y,start) {
-    if(start){drag={x,y,yaw:Number(orbit.value),pitch:Number(height.value)};return;}
-    orbit.value = drag.yaw - (x-drag.x)*.19;
-    height.value = drag.pitch + (y-drag.y)*.11;
-    ui.redraw();
-  }, dispose};
+  }, pointer:camera.pointer, dispose};
 }
 
 function buoyancyTank(ui) {
