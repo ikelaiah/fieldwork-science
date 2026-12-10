@@ -5,7 +5,7 @@ const galleryScenes={
   'float-or-sink':[360,304,buoyancyTank,'Density tank','Choose eye level to compare the block with the waterline, or turn the tank to inspect its sides.',24,86],
   'motion-graphs-track':[680,112,motionTrack,'Trolley track','Run the trolley or scrub Time to compare its position with both graph markers.',20,81],
   'materials-test-bench':[393,295,materialsRig,'Specimen bench','Compare the probe tips on the solid with their position in the liquid.',16,59],
-  'pendulum-data-lab':[316,420,pendulumRig,'Pendulum stand','Drag the bob or use the length slider. Time five swings and compare the recorded period with the graph.'],
+  'pendulum-data-lab':[316,420,pendulumRig,'Pendulum stand','Drag the bob up or down to set the length. Drag elsewhere on the stand view to orbit, or use the camera sliders.'],
   'separate-a-mixture':[720,420,separationRig,'Filtration bench','Use Filter, Evaporate and Add water to follow the sand, salt and water. Choose a close-up to inspect the vessels.'],
   'seedling-light-trial':[720,420,nurseryRig,'Greenhouse bench','Drag to turn the bench or choose a plant close-up to inspect the leaves.'],
   'water-phase-window':[355,420,phaseBench,'Glass beaker','Inspect the beaker alongside the particle model as you change the energy.'],
