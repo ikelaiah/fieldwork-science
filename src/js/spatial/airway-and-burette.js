@@ -134,7 +134,7 @@ function airwayModel(ui){
 }
 function buretteStand(ui){
   const r=rigTools(ui),view=ui.select('burette-view','Bench camera',['Full apparatus','Eye-level meniscus']);
-  const dispose=scenePanorama(r.scene,'workshop',ui.redraw,{brightness:.67});
+  const dispose=scenePanorama(r.scene,'chemistry-lab',ui.redraw,{brightness:.67});
   r.box(0,-.28,0,6.8,.18,3.9,0x847e72,{roughness:.7,bevel:.03});
   const orbit=benchOrbit(ui,r,'burette',{target:[0,1.70,0],radius:6.6,heading:15,minPitch:0,maxPitch:15,initialPitch:3});
   const glass={...r.glass,roughness:.07,envMapIntensity:1.25};

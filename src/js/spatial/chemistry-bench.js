@@ -140,7 +140,7 @@ function materialsRig(ui) {
 
 function separationRig(ui) {
   const r=rigTools(ui), camera=ui.select('filter-camera','Inspect',['Full apparatus','Filter paper','Receiving beaker']);
-  const dispose=setBenchEnvironment(ui,r,'workshop',0x847e72,7.2,3.8);
+  const dispose=setBenchEnvironment(ui,r,'chemistry-lab',0x847e72,7.2,3.8);
   const orbit=benchOrbit(ui,r,'filtration',{target:[0,1.22,0],radius:6.65,heading:14,minPitch:15,maxPitch:32,initialPitch:20});
   const glass={...r.glass,roughness:.035,envMapIntensity:1.8};
   const steel={...r.steel,roughness:.26,envMapIntensity:1.55};
