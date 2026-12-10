@@ -21,7 +21,7 @@
   a { color: inherit; }
   :focus-visible { outline: 3px solid #7954a0; outline-offset: 4px; }
   h1, h2, h3, p { margin: 0; }
-  .wrap { width: min(1184px, calc(100% - 80px)); margin-inline: auto; }
+  .wrap { width: min(1440px, calc(100% - 80px)); margin-inline: auto; }
   .skip { position: fixed; z-index: 10; top: 8px; left: 8px; padding: 10px 15px; background: white; transform: translateY(-150%); }
   .skip:focus { transform: none; }
   .nav { min-height: 75px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
