@@ -168,8 +168,25 @@ function openModel(width, height, background,benchBackdrop=false) {
     obj.position.set(x,y,z);
     return obj;
   }
+  // Three's unit skybox leaves gaps with a wide parallel projection. Frame the
+  // corresponding part of the panorama as a screen background for these views.
+  let roomCrop;
+  const direction=new THREE.Vector3();
   function draw(ctx,x=0,y=0,viewCamera=camera) {
-    labRenderer.render(scene,viewCamera);
+    const background=scene.background;
+    if(viewCamera.isOrthographicCamera && background?.mapping===THREE.EquirectangularReflectionMapping){
+      if(!roomCrop){
+        roomCrop=background.clone();roomCrop.mapping=THREE.UVMapping;
+        roomCrop.wrapS=THREE.RepeatWrapping;roomCrop.needsUpdate=true;
+      }
+      viewCamera.getWorldDirection(direction);
+      const horizontal=Math.atan(Math.tan(17*Math.PI/180)*width/height)/Math.PI;
+      roomCrop.repeat.set(horizontal,34/180);
+      roomCrop.offset.set(.5+Math.atan2(direction.z,direction.x)/(2*Math.PI)-horizontal/2,
+        Math.max(0,Math.min(1-roomCrop.repeat.y,.5+Math.asin(direction.y)/Math.PI-roomCrop.repeat.y/2)));
+      scene.background=roomCrop;
+    }
+    try {labRenderer.render(scene,viewCamera);} finally {scene.background=background;}
     ctx.drawImage(labRenderer.domElement,x,y,width,height);
   }
   function dispose() {
@@ -178,6 +195,7 @@ function openModel(width, height, background,benchBackdrop=false) {
       object.geometry?.dispose();
       object.material?.dispose();
     });
+    roomCrop?.dispose();
     for (const texture of textures) texture.dispose();
     labRenderer.renderLists.dispose();
   }

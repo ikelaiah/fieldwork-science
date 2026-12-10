@@ -140,8 +140,12 @@ function materialsRig(ui) {
 
 function separationRig(ui) {
   const r=rigTools(ui), camera=ui.select('filter-camera','Inspect',['Full apparatus','Filter paper','Receiving beaker']);
+  const dispose=setBenchEnvironment(ui,r,'workshop',0x847e72,7.2,3.8);
+  const orbit=benchOrbit(ui,r,'filtration',{target:[0,1.22,0],radius:6.65,heading:14,minPitch:15,maxPitch:32,initialPitch:20});
+  const glass={...r.glass,roughness:.035,envMapIntensity:1.8};
+  const steel={...r.steel,roughness:.26,envMapIntensity:1.55};
   r.plinth(5.4,2.5);
-  const source=labBeaker(r),receiver=labBeaker(r);
+  const source=labBeaker(r,glass),receiver=labBeaker(r,glass);
   const sourceWater=beakerWater(r,source),receiverWater=beakerWater(r,receiver);
   const sourceSand=grainPile(r,source,0xb08c52,.38,.065);
   const sourceSalt=grainPile(r,source,0xe9e6cf,.32,.052);
@@ -149,17 +153,18 @@ function separationRig(ui) {
   sourceSand.position.y=sourceSalt.position.y=crystals.position.y=.09;
   const fx=.63;
   r.box(-.14,.06,-.48,.69,.18,.87,0x47545a,r.steel);
-  r.rod([-.14,.15,-.48],[-.14,2.25,-.48],.045,0xbac6c7,r.steel);
-  r.rod([-.14,1.72,-.48],[fx,1.72,-.33],.035,0xafb8b5,r.steel);
+  r.rod([-.14,.15,-.48],[-.14,2.25,-.48],.045,0xbac6c7,steel);
+  r.cyl(-.14,1.72,-.48,.078,.078,.14,0x919fa2,steel);
+  r.rod([-.14,1.72,-.48],[fx,1.72,-.33],.035,0xafb8b5,steel);
   function funnelPart(profile,colour,material) {
     const shape=r.mesh(new THREE.LatheGeometry(profile.map(([x,y])=>new THREE.Vector2(x,y)),48),colour,{...material,side:THREE.DoubleSide});
     shape.position.x=fx;
     return shape;
   }
-  const funnel=funnelPart([[.055,1.02],[.055,1.41],[.51,1.97],[.54,1.99]],0xd0e6df,r.glass);
+  const funnel=funnelPart([[.055,1.02],[.055,1.41],[.51,1.97],[.54,1.985],[.54,2],[.51,1.993]],0xd0e6df,glass);
   funnel.renderOrder=3;
   const paper=funnelPart([[.03,1.43],[.50,1.98]],0xeee5ca,{roughness:.99});
-  const ring=r.mesh(new THREE.TorusGeometry(.32,.025,8,48),0xb3bab8,r.steel);
+  const ring=r.mesh(new THREE.TorusGeometry(.32,.025,8,48),0xb3bab8,steel);
   ring.rotation.x=Math.PI/2;ring.position.set(fx,1.73,0);
   const sand=grainPile(r,r.scene,0xad824a,.26,.067);
   const retained=r.cyl(fx,1.43,0,.26,.02,1,0xb18b55,{roughness:.98});
@@ -205,16 +210,15 @@ function separationRig(ui) {
     }
     drip.visible=progress>.27 && progress<.87;
     drip.position.y=1.02-(progress*22%1)*(.92-.915*s.receivedMl/waterCapacity);
-    if(camera.value==='Filter paper')r.aim([2.0,3.65,2.10],[fx,1.7,0]);
-    else if(camera.value==='Receiving beaker')r.aim([receiver.position.x+.6,1.82,2.35],[receiver.position.x,.64,0]);
-    else r.aim([1.35,3.25,5.55],[0,1.22,0]);
+    if(camera.value==='Filter paper')orbit.aim([fx,1.7,0],3.05,35,16);
+    else if(camera.value==='Receiving beaker')orbit.aim([receiver.position.x,.64,0],2.8,14,6);
+    else orbit.aim();
     r.draw(ctx);
     const note=camera.value==='Filter paper'?fmt(s.poured*8,1)+' g sand retained':
       s.heating?'Evaporating water':s.saltCollected?'4 g salt recovered':Math.round(s.receivedMl)+' mL in receiver';
     roundBox(ctx,14,14,218,32,6,'#193439eb');
     textAt(ctx,note,25,30,'#fff3dc',16);
-  },pointer(x,y,start){
-    if(!start)return;
+  },pointer:orbit.pointer,dispose,tap(x,y){
     const hit=r.pick(x,y,[funnel,paper,source.children[0],receiver.children[0]]);
     if(hit===source.children[0]){
       if(!ui.state.sandCollected || ui.state.saltCollected)$('#mixture-water').click();

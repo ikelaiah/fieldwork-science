@@ -63,6 +63,7 @@ function setupRipples() {
   simulationControls(`
     <div class="control" id="tank-camera"><label for="tank-view">Tank view</label><select id="tank-view"><option value="surface">3D water surface</option><option value="plan">Overhead measuring view</option></select></div>
     <div class="control" id="tank-tilt-control"><label for="tank-tilt">Viewing elevation</label><input type="range" id="tank-tilt" min="22" max="75" value="36"></div>
+    <div class="control" id="tank-turn-control"><label for="tank-turn">Camera orbit (°)</label><input type="range" id="tank-turn" min="-22" max="22" value="7"></div>
     <div class="control"><label for="ripple-frequency">Frequency <output id="ripple-frequency-value">1.0 Hz</output></label>
       <input id="ripple-frequency" type="range" min="0.8" max="3" step="0.1" value="1"></div>
     <div class="control"><label for="ripple-speed">Wave speed <output id="ripple-speed-value">2.4 cm/s</output></label>
@@ -85,13 +86,13 @@ function setupRipples() {
   const measure = $('#ripple-measure');
   const markerA = $('#marker-a'), markerB = $('#marker-b');
   let activeMarker;
-  const tank=makeTank(), view=$('#tank-view'), tilt=$('#tank-tilt');
+  const tank=makeTank(()=>draw()),view=$('#tank-view'),tilt=$('#tank-tilt'),turn=$('#tank-turn');
   if(!tank){view.value='plan';$('#tank-camera').hidden=true;}
   const draw = () => {
     const surface=tank && view.value==='surface';
-    $('#tank-tilt-control').hidden=!surface;
+    $('#tank-tilt-control').hidden=$('#tank-turn-control').hidden=!surface;
     if(surface) {
-      tank.paint(ctx,+frequency.value,+speed.value,phase,+tilt.value);
+      tank.paint(ctx,+frequency.value,+speed.value,phase,+tilt.value,+turn.value);
       roundBox(ctx,18,16,183,34,6,'#233439ec');
       textAt(ctx,'Water surface · 3D',31,34,'#ecf6ef',16);
     } else drawRipples(ctx,+frequency.value,+speed.value,phase,measure.checked?[+markerA.value,+markerB.value]:null);
@@ -101,6 +102,7 @@ function setupRipples() {
     render();
   });
   tilt.addEventListener('input',draw);
+  turn.addEventListener('input',draw);
   sceneGesture([143, 162, 537, 93], 'Select “Measure crests myself”, then drag markers A and B onto neighbouring crests along the horizontal line.', (x, y, start) => {
     if (!measure.checked) return false;
     const pos = (x - 154) / rippleScale;
@@ -169,7 +171,7 @@ function setupRipples() {
 }
 
 
-function makeTank() {
+function makeTank(redraw) {
   const model=openModel(720,420,0x22343c,true);
   if(!model) return null;
   const {mesh,box,point,camera}=model;
@@ -192,6 +194,8 @@ function makeTank() {
   // Use the same physical wavelength for vertex displacement and optical highlights.
   // The pattern on the tank floor is an illustrative caustic, not a second wave.
   const uniforms={frequency:{value:1},speed:{value:2.4},phase:{value:0},room:{value:model.finishes.reflection}};
+  const disposeRoom=scenePanorama(model.scene,'workshop',redraw,{brightness:.65,onLoad:texture=>{uniforms.room.value=texture;}});
+  box(0,-.73,0,19,.24,11,0x787970,{roughness:.73,bevel:.05});
   const waterMaterial=new THREE.ShaderMaterial({
     uniforms,
     vertexShader:`
@@ -243,7 +247,7 @@ function makeTank() {
   const tip=point(-5.2,0,0,.25,0xe4ad67);
   const stem=model.rod([-5.2,0,0],[-5.2,1.17,0],.083,0xd8b475,model.finishes.brass);
   camera.lookAt(0,0,0);
-  return {...model,paint(ctx,frequency,speed,phase,view) {
+  return {...model,paint(ctx,frequency,speed,phase,view,turn) {
     water.geometry=surfaceFor(speed/frequency);
     uniforms.frequency.value=frequency;
     uniforms.speed.value=speed;
@@ -251,11 +255,21 @@ function makeTank() {
     stem.position.y=.59+.14*Math.cos(2*Math.PI*phase);
     tip.position.y=stem.position.y-.59;
     const elevation=view*Math.PI/180;
-    camera.position.set(2.5,20.3*Math.sin(elevation),20.3*Math.cos(elevation));
+    const yaw=turn*Math.PI/180,cos=Math.cos(yaw),sin=Math.sin(yaw);
+    // Frame all four corners, including when the long tank is diagonal in the view.
+    const tanHalfFov=Math.tan(camera.fov*Math.PI/360);
+    let distance=21.8;
+    for(const x of [-width/2-.25,width/2+.25])for(const z of [-depth/2-.25,depth/2+.25]){
+      const along=x*sin+z*cos,across=x*cos-z*sin;
+      const extent=Math.max(Math.abs(across)/camera.aspect,Math.abs(along*Math.sin(elevation))+.45);
+      distance=Math.max(distance,along*Math.cos(elevation)+1.04*extent/tanHalfFov);
+    }
+    const horizontal=distance*Math.cos(elevation);
+    camera.position.set(horizontal*sin,distance*Math.sin(elevation),horizontal*cos);
     camera.lookAt(0,0,0);
     model.draw(ctx);
   },dispose(){
     for(const geometry of surfaces.values())if(geometry!==water.geometry)geometry.dispose();
-    model.dispose();
+    disposeRoom();model.dispose();
   }};
 }

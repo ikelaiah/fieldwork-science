@@ -6,15 +6,15 @@ const galleryScenes={
   'motion-graphs-track':[680,112,motionTrack,'Trolley track','Run the trolley or scrub Time to compare its position with both graph markers.',20,81],
   'materials-test-bench':[393,295,materialsRig,'Specimen bench','Drag the bench view or use the camera sliders to see where the probe tips touch the sample or enter the liquid.',16,59],
   'pendulum-data-lab':[316,420,pendulumRig,'Pendulum stand','Drag the bob up or down to set the length. Drag elsewhere on the stand view to orbit, or use the camera sliders.'],
-  'separate-a-mixture':[720,420,separationRig,'Filtration bench','Use Filter, Evaporate and Add water to follow the sand, salt and water. Choose a close-up to inspect the vessels.'],
+  'separate-a-mixture':[720,420,separationRig,'Filtration bench','Predict which solid the paper will retain. Drag to look around or choose a close-up. Compare the collected masses after evaporation.'],
   'seedling-light-trial':[720,420,nurseryRig,'Greenhouse bench','Drag to turn the bench or choose a plant close-up to inspect the leaves.'],
   'water-phase-window':[355,420,phaseBench,'Glass beaker','Inspect the beaker alongside the particle model as you change the energy.'],
-  'prism-table':[720,420,opticsBench,'Optical bench','Drag the prism to vary incidence. Move the screen to intercept the emerging light.'],
+  'prism-table':[720,420,opticsBench,'Optical bench','Drag the prism to vary incidence, the screen to intercept the light, or the surrounding bench to look around.'],
   'circuits-lab':[720,420,electricBench,'Circuit bench','Drag an empty part of the bench to turn it. Tap the brass contacts to place the probes or tap the switch to open or close it.'],
   'circuit-service':[720,420,electricBench,'Service bench','Drag an empty part of the bench to turn it. Tap a load to measure its voltage or tap the switch to test the fuse.'],
-  'projection-workshop':[376,420,blockStudio,'Construction table','Tap a block or an empty tile to build there. Use the view controls to inspect its projections.'],
+  'projection-workshop':[376,420,blockStudio,'Construction table','Tap a block or tile to build. Drag to turn the model, then compare its top, front and side projections.'],
   'pond-watch':[720,420,pondInstrument,'Sampling station','Lower the sensor into the water and log a reading when it settles.'],
-  'padding-drop':[720,420,impactRig,'Compression test','Run the slow-motion test or scrub the stopping interval.'],
+  'padding-drop':[720,420,impactRig,'Compression test','Tap to release the headform or drag to inspect the liner. Scrub the stopping interval to compare compression and speed.'],
   'shadow-alignment':[365,420,alignmentRig,'Orbital view','Drag the Moon to change alignment. Sizes and separations are exaggerated.'],
   'rock-cycle':[440,420,geologySection,'Landscape section','Follow the marked parcel as you apply a geological process. Rotate the section to inspect its position.'],
   'breathing-and-blood-flow':[334,420,airwayModel,'Airway model','Move the magnifier towards the marked air sac. Gas exchange is enlarged for inspection.'],
@@ -66,10 +66,27 @@ function mountGalleryView(id,redraw){
   const loseContext=()=>{mode.value='original';mode.options[0].disabled=true;show();};
   glCanvas?.addEventListener('webglcontextlost',loseContext);
   function pointer(e){const r=area.getBoundingClientRect();return [(e.clientX-r.left)*w/r.width,(e.clientY-r.top)*h/r.height];}
-  area.style.cursor=instrument.pointer?'grab':'auto';
-  if(!instrument.pointer)area.style.pointerEvents='none';
-  area.onpointerdown=e=>{if(!e.isPrimary||e.button!==0)return;area.setPointerCapture(e.pointerId);instrument.pointer?.(...pointer(e),true);};
-  area.onpointermove=e=>{if(area.hasPointerCapture(e.pointerId))instrument.pointer?.(...pointer(e),false);};
+  let press=null;
+  area.style.cursor=instrument.pointer?'grab':instrument.tap?'pointer':'auto';
+  if(!instrument.pointer&&!instrument.tap)area.style.pointerEvents='none';
+  area.onpointerdown=e=>{
+    if(press||!e.isPrimary||e.button!==0)return;
+    press={id:e.pointerId,x:e.clientX,y:e.clientY,dragged:false};
+    area.setPointerCapture(e.pointerId);
+    instrument.pointer?.(...pointer(e),true);
+  };
+  const moved=e=>Math.hypot(e.clientX-press.x,e.clientY-press.y)>5;
+  area.onpointermove=e=>{
+    if(press?.id!==e.pointerId||!area.hasPointerCapture(e.pointerId))return;
+    press.dragged ||= moved(e);
+    if(press.dragged||!instrument.tap)instrument.pointer?.(...pointer(e),false);
+  };
+  area.onpointerup=e=>{
+    if(press?.id!==e.pointerId)return;
+    if(!press.dragged&&!moved(e))instrument.tap?.(...pointer(e));
+    press=null;
+  };
+  area.onpointercancel=area.onlostpointercapture=e=>{if(press?.id===e.pointerId)press=null;};
   galleryView={paint(ctx,s){
     state=s;if(mode.value!=='spatial'||repaint)return;
     repaint=true;ctx.save();
@@ -85,49 +102,56 @@ function mountGalleryView(id,redraw){
 
 // The same panorama supplies the distant view and the PBR reflections.
 // Load it only while its bench is open, including when entering from an offline deep link.
-function setBenchEnvironment(ui, r, panorama, surfaceColour, width=8.4, depth=4.2) {
+function scenePanorama(scene, panorama, redraw, {brightness=.85, blur=.045, onLoad}={}) {
   const image = loadImage('environments/' + panorama + '.webp');
   const environment = new THREE.Texture(image);
   environment.mapping = THREE.EquirectangularReflectionMapping;
   environment.colorSpace = THREE.SRGBColorSpace;
   function install() {
     environment.needsUpdate = true;
-    r.scene.background = r.scene.environment = environment;
-    r.scene.backgroundBlurriness = .045;
-    r.scene.backgroundIntensity = .85;
+    scene.background = scene.environment = environment;
+    scene.backgroundBlurriness = blur;
+    scene.backgroundIntensity = brightness;
+    onLoad?.(environment);
   }
-  function loaded() { install(); ui.redraw(); }
+  function loaded() { install(); redraw(); }
   if (hasImage(image)) install();
   else image.addEventListener('load', loaded, {once:true});
 
-  r.box(0, -.50, 0, width, .18, depth, surfaceColour, {roughness:.76, bevel:.035});
-  const contact = r.shadow(0, 0, width*.9, depth*.95);
-  contact.position.y = -.405;
   return () => {
     image.removeEventListener('load', loaded);
     environment.dispose();
   };
 }
 
+function setBenchEnvironment(ui,r,panorama,surfaceColour,width=8.4,depth=4.2,options) {
+  r.box(0,-.50,0,width,.18,depth,surfaceColour,{roughness:.76,bevel:.035});
+  const contact=r.shadow(0,0,width*.9,depth*.95);
+  contact.position.y=-.405;
+  return scenePanorama(r.scene,panorama,ui.redraw,options);
+}
+
 // Keep the apparatus fixed while the camera moves around the point being inspected.
-function benchOrbit(ui, r, key, {target, radius, heading, minPitch, maxPitch, initialPitch}) {
-  const orbit = ui.range(key+'-orbit', 'Camera orbit (°)', -22, 22, 0);
+function benchOrbit(ui, r, key, {target, radius, heading, minPitch, maxPitch, initialPitch, limit=22}) {
+  const orbit = ui.range(key+'-orbit', 'Camera orbit (°)', -limit, limit, 0);
   const height = ui.range(key+'-height', 'Camera elevation (°)', minPitch, maxPitch, initialPitch);
-  ui.button('Reset camera', () => {
+  const reset=ui.button('Reset camera', () => {
     orbit.value = 0;
     height.value = initialPitch;
     ui.redraw();
   });
   let drag;
   return {
-    aim() {
-      const yaw = (heading + Number(orbit.value))*degreesToRadians;
-      const pitch = Number(height.value)*degreesToRadians;
-      const horizontal = radius*Math.cos(pitch);
-      r.aim([target[0]+horizontal*Math.sin(yaw), target[1]+radius*Math.sin(pitch),
-        target[2]+horizontal*Math.cos(yaw)], target);
+    enable(enabled) { orbit.disabled=height.disabled=reset.disabled=!enabled; },
+    aim(at=target, distance=radius, headingDegrees=heading, pitchOffset=0) {
+      const yaw = (headingDegrees + Number(orbit.value))*degreesToRadians;
+      const pitch = (Number(height.value)+pitchOffset)*degreesToRadians;
+      const horizontal = distance*Math.cos(pitch);
+      r.aim([at[0]+horizontal*Math.sin(yaw), at[1]+distance*Math.sin(pitch),
+        at[2]+horizontal*Math.cos(yaw)], at);
     },
     pointer(x,y,start) {
+      if(orbit.disabled)return;
       if(start){
         drag = {x,y,yaw:Number(orbit.value),pitch:Number(height.value)};
         return;

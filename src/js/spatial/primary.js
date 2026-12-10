@@ -118,13 +118,11 @@ function nurseryRig(ui){
 
 function phaseBench(ui){
   const r=rigTools(ui);
-  const tile=specimenTexture(256,180,(g,w,h)=>{
-    const grad=g.createLinearGradient(0,0,0,h);grad.addColorStop(0,'#58666a');grad.addColorStop(.68,'#98a6a4');grad.addColorStop(1,'#71827e');g.fillStyle=grad;g.fillRect(0,0,w,h);
-    const sun=g.createRadialGradient(20,35,0,20,35,170);sun.addColorStop(0,'#f3f0c987');sun.addColorStop(1,'#f3f0c900');g.fillStyle=sun;g.fillRect(0,0,w,h);
-  });r.scene.background=tile;
+  const dispose=scenePanorama(r.scene,'workshop',ui.redraw,{brightness:.72});
+  const orbit=benchOrbit(ui,r,'phase',{target:[0,.75,0],radius:3.75,heading:17,minPitch:12,maxPitch:32,initialPitch:20});
   r.box(0,-.26,0,7,.13,6,0x66726d,{roughness:.77});
   r.box(0,-.08,0,2.15,.24,1.71,0x435d64,{...r.plastic,bevel:.065});
-  r.box(0,.062,0,1.82,.07,1.50,0xe1dfd3,{roughness:.35,bevel:.033});
+  r.box(0,.062,0,1.82,.07,1.50,0xd5d5cb,{...r.steel,roughness:.37,bevel:.033});
   const shadow=r.shadow(0,0,1.65,1.43);shadow.position.y=.10;
   const glassBase=.11,floor=.167;
   const glass=r.mesh(new THREE.LatheGeometry([
@@ -174,8 +172,8 @@ function phaseBench(ui){
     const a=.7+(i*.613%1)*4.9,y=.77+(i*.3713%1)*.62,rad=.008+.015*(i*.723%1);
     form.position.set(.684*Math.sin(a),y,.684*Math.cos(a));form.scale.set(rad,rad*1.26,rad*.7);form.updateMatrix();dew.setMatrixAt(i,form.matrix);
   }
-  r.aim([1.05,1.98,3.32],[0,.75,0]);
-  return {paint(ctx,s){
+  return {pointer:orbit.pointer,dispose,paint(ctx,s){
+    orbit.aim();
     const {solid,liquid:wet,gas,temp,phase}=waterPhaseAt(s.heat),{side,level,iceBase}=waterColumn(solid,wet);
     liquid.visible=meniscus.visible=level>.003;liquid.scale.y=Math.max(.001,level);liquid.position.y=floor+.5*level;meniscus.position.y=floor+level;
     ice.visible=solid>.0001;ice.scale.setScalar(side);ice.position.set(-.043,floor+iceBase+side*.5,.012);ice.rotation.y=.12*s.heat/36;
@@ -190,5 +188,5 @@ function phaseBench(ui){
       boiling.instanceMatrix.needsUpdate=true;
     }
     r.draw(ctx);fieldTag(ctx,15,351,ui.w-30,'Thermometer',temp.toFixed(0)+' °C · '+phase);
-  },dispose(){tile.dispose();}};
+  }};
 }

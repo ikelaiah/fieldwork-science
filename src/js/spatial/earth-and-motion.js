@@ -1,6 +1,6 @@
 function buildTrolleyRail(r,{start=-3.5,step=.14,count=49}={}){
   r.plinth(7.8,1.4);
-  for(const z of [-.39,.39])r.box(0,.06,z,7.75,.09,.10,0xbfc9c9,{...r.steel,bevel:.011});
+  for(const z of [-.39,.39])r.box(0,.06,z,7.75,.09,.10,0xbfc9c9,{...r.steel,roughness:.32,bevel:.011});
   r.box(0,.008,.58,7.65,.11,.20,0xbac1af,r.plastic);
   r.scaleMarks(count,0x202e36,(mark,i)=>{
     mark.position.set(start+i*step,.068,.58);mark.scale.set(.012,.012,i%10===0?.18:.08);
@@ -13,26 +13,33 @@ function buildTrackTrolley(r,c){
     for(const sign of [-1,1])r.box(sign*.589,.36,0,.022,.12,.45,0x2d383a,r.rubber,g);
     for(const x of [-.41,.41])for(const z of [-.37,.37]){
       const wheel=r.cyl(x,.22,z,.135,.135,.10,0x273139,r.rubber,g);wheel.rotation.x=Math.PI/2;
+      const hub=r.cyl(x,.22,z+Math.sign(z)*.05,.055,.055,.025,0xbdc5c3,r.steel,g);hub.rotation.x=Math.PI/2;
     }
     r.shadow(0,0,1.42,1.13,g);return g;
 }
 
 function collisionTrack(ui){
   const r=rigTools(ui);
+  const dispose=setBenchEnvironment(ui,r,'workshop',0x827d72,10,3.6);
+  const orbit=benchOrbit(ui,r,'collision',{target:[0,.34,0],radius:8.1,heading:10,minPitch:8,maxPitch:30,initialPitch:20});
   buildTrolleyRail(r);
   const carts=[0xa94432,0x326e85].map(c => buildTrackTrolley(r,c));
   const cam=ui.select('camera','Track camera',['Angled','Fixed side']);
-  return {paint(ctx,s){const timing=collisionTiming(s),p=collisionPositions(s,s.progress),after=s.progress*timing.end>=timing.impact;
-    r.aim(cam.value==='Angled'?[1.4,3.15,6.5]:[0,.73,7.6],[0,.34,0]);
+  return {dispose,pointer:orbit.pointer,paint(ctx,s){const timing=collisionTiming(s),p=collisionPositions(s,s.progress),after=s.progress*timing.end>=timing.impact;
+    orbit.enable(cam.value==='Angled');
+    if(cam.value==='Angled')orbit.aim();else r.aim([0,.73,7.6],[0,.34,0]);
     carts.forEach((g,i)=>{g.position.x=(p[i]-360)/100;});r.draw(ctx);
     for(let i=0;i<2;i++){const v=after?(i?timing.afterB:timing.afterA):(i?s.velocityB:s.velocityA);
       r.tag(ctx,[carts[i].position.x,i?.91:1.19,0],(i?'B  ':'A  ')+formatSigned(v,2)+' m/s');}
     for(let i=0;i<5;i++)r.tag(ctx,[-3.5+i*1.4,-.27,.62],i+' m');
+    roundBox(ctx,14,363,290,36,6,'#192e36ed');
     textAt(ctx,(s.progress*timing.end).toFixed(3)+' s   ·   '+(after?'After impact':'Before impact'),27,381,'#e1eae7',18);
   }};
 }
 function geologySection(ui){
   const r=rigTools(ui),turn=ui.range('azimuth','Turn landscape',-44,44,18);
+  const disposeRoom=scenePanorama(r.scene,'hillside',ui.redraw,{brightness:.7,blur:.075});
+  let drag;
   const edges=[
     [-1.4,-1.4,-1.4,-1.4,-1.4,-1.4,-1.4],[-.96,-.83,-1.0,-1.03,-.87,-.93,-.83],
     [-.7,-.47,-.50,-.64,-.63,-.49,-.44],[-.34,-.04,-.12,-.22,-.32,-.15,-.11],
@@ -105,8 +112,12 @@ function geologySection(ui){
     textAt(ctx,'Hand lens',457,39,'#f4e4bd',18);textAt(ctx,rock.name,456,315,'#eff2e8',18);
     textAt(ctx,s.last?s.last.name:'Starting specimen',456,347,'#c4d4cd',15);
     const position={igneous:'Exposed outcrop',sediment:'Surface deposit',sedimentary:'Buried sediment beds',metamorphic:'Deeper crust',magma:'Melt within the crust'};
+    roundBox(ctx,9,378,215,31,6,'#22383dee');
     textAt(ctx,place==='outcrop'?'Exposed outcrop':position[s.state],18,394,'#d6e4dc',16);
-  },dispose(){cancelAnimationFrame(anim);}};
+  },pointer(x,y,start){
+    if(start){drag={x,angle:+turn.value};return;}
+    turn.value=drag.angle-(x-drag.x)*.22;ui.redraw();
+  },dispose(){cancelAnimationFrame(anim);disposeRoom();}};
 }
 
 function coastalShelf(ui){

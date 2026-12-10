@@ -97,21 +97,31 @@ function buoyancyTank(ui) {
 function motionTrack(ui) {
   const r = rigTools(ui);
   const halfTrack = 3.25;
+  const dispose=setBenchEnvironment(ui,r,'workshop',0x807c71,9.5,3.4,{brightness:.62});
+  const view=ui.select('track-view','Track view',['Calibrated side','Inspect track']);
+  const orbit=benchOrbit(ui,r,'track',{target:[0,.18,0],radius:6,heading:0,minPitch:8,maxPitch:17,initialPitch:12,limit:10});
   buildTrolleyRail(r, {start: -halfTrack, step: halfTrack/20, count: 41});
   const cart = buildTrackTrolley(r, 0x358785);
   // Parallel projection keeps a cart's centre aligned with the ruler at the front of the rail.
   const halfHeight = 4.0 * ui.h/ui.w;
   const camera = new THREE.OrthographicCamera(-4,4,halfHeight,-halfHeight,.05,20);
-  camera.position.set(0,1.25,4);
-  camera.lookAt(0,.18,0);
-  camera.updateMatrixWorld();
-  return {paint(ctx, s) {
+  return {dispose,pointer:orbit.pointer,paint(ctx, s) {
+    const inspect=view.value==='Inspect track';
+    orbit.enable(inspect);
+    if(inspect){orbit.aim();camera.position.copy(r.camera.position);camera.quaternion.copy(r.camera.quaternion);}
+    else {camera.position.set(0,1.25,4);camera.lookAt(0,.18,0);}
+    camera.updateMatrixWorld();
     const limit = motionTrackLimit(s);
     cart.position.x = motionAt(s, s.time).position / limit * halfTrack;
     r.draw(ctx,0,0,camera);
+    const marker=new THREE.Vector3(cart.position.x,.08,.58).project(camera);
+    const mx=(1+marker.x)*ui.w/2,my=(1-marker.y)*ui.h/2;
+    line(ctx,mx,my-5,mx,my+4,'#fff1be',3);
     for (const fraction of [-1, -.5, 0, .5, 1]) {
       const mark = new THREE.Vector3(fraction * halfTrack, -.06, .73).project(camera);
-      textAt(ctx, fmt(fraction * limit) + ' m', (1+mark.x)*ui.w/2, (1-mark.y)*ui.h/2+10, '#fff7df', 14, 'center');
+      const x=(1+mark.x)*ui.w/2,y=Math.min(ui.h-9,(1-mark.y)*ui.h/2+10);
+      const label=fmt(fraction*limit)+' m',width=label.length*8+10;
+      roundBox(ctx,x-width/2,y-9,width,18,3,'#203137eb');textAt(ctx,label,x,y,'#fff7df',13,'center');
     }
   }};
 }

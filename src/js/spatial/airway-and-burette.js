@@ -35,6 +35,22 @@ function airSacTexture(){
 function airwayModel(ui){
   const r=rigTools(ui),zoom=ui.range('airway','Chest → air sac',0,100,0);
   const target=[.68,-.55,.34],pink=0xf9e2d4;
+  const turn=ui.range('chest-turn','Turn chest model (°)',-18,18,0);
+  const backdrop=document.createElement('canvas');backdrop.width=334;backdrop.height=420;
+  const room=new THREE.CanvasTexture(backdrop);room.colorSpace=THREE.SRGBColorSpace;
+  const quiet=new THREE.Color(0x293e46);
+  function paintRoom(){
+    const ink=backdrop.getContext('2d');
+    ink.fillStyle='#374b51';ink.fillRect(0,0,334,420);
+    if(hasImage(labImage)){
+      // Frame the window and back bench behind the teaching model.
+      const height=labImage.naturalHeight*.71,width=height*334/420;
+      ink.save();ink.filter='blur(2px)';ink.drawImage(labImage,0,0,width,height,-4,-4,342,428);ink.restore();
+    }
+    ink.fillStyle='#182f3980';ink.fillRect(0,0,334,420);room.needsUpdate=true;
+  }
+  paintRoom();
+  const releaseRoom=watchImages([labImage],()=>{paintRoom();ui.redraw();});
   const jump=ui.button('Inspect air sac',()=>{zoom.value=+zoom.value>66?0:100;ui.redraw();});
   const lobes=[];for(const side of [-1,1])lobes.push(r.ell(side*.53,-.15,0,.45,.97,.36,0xd99ba5,{transparent:true,opacity:.21,depthWrite:false,roughness:.85}));
   r.tube([[0,1.35,0],[0,.89,0],[0,.44,0]],.093,0xc5a29b);
@@ -76,7 +92,10 @@ function airwayModel(ui){
     const at=[target[0]*e,target[1]*e,target[2]*e],distance=4.95*Math.pow(.148,e);
     jump.textContent=k>.66?'Return to chest':'Inspect air sac';
     cells.visible=k>.52;
-    r.aim([at[0]+distance*.05,at[1]+distance*.06,at[2]+distance],at);
+    turn.disabled=k>.67;
+    const yaw=(turn.disabled?0:+turn.value*(1-e))*degreesToRadians;
+    r.scene.background=turn.disabled?quiet:room;
+    r.aim([at[0]+distance*(.05+Math.sin(yaw)),at[1]+distance*.06,at[2]+distance*Math.cos(yaw)],at);
     lobes.forEach(o=>{o.material.opacity=.21*(1-e);o.scale.y=.94+.06*s.inflation;});
     sac.scale.setScalar(.94+s.inflation*.10);
     const reverse=s.step===3,t=reverse?1-s.progress:s.progress;
@@ -104,11 +123,21 @@ function airwayModel(ui){
     }
     roundBox(ctx,9,358,316,48,7,'#152b32ed');
     textAt(ctx,k>.67?(s.step===0?'O₂ enters the blood':s.step===3?'CO₂ enters the air sac':'Blood is circulating'):(s.inhaling?'Air enters the lungs':'Air leaves the lungs'),24,381,'#eaf2ee',16);
-  },pointer(x,y,start){if(start){drag={y,k:+zoom.value};}zoom.value=unitInterval((drag.k+(drag.y-y)*.6)/100)*100;ui.redraw();}};
+  },pointer(x,y,start){
+    if(start){drag={x,y,k:+zoom.value,angle:+turn.value,axis:null};return;}
+    const dx=x-drag.x,dy=y-drag.y;
+    if(!drag.axis && Math.max(Math.abs(dx),Math.abs(dy))>3)drag.axis=Math.abs(dx)>Math.abs(dy)?'turn':'zoom';
+    if(drag.axis==='turn'&&!turn.disabled)turn.value=drag.angle-dx*.19;
+    if(drag.axis==='zoom')zoom.value=drag.k-dy*.6;
+    ui.redraw();
+  },dispose(){releaseRoom();room.dispose();}};
 }
 function buretteStand(ui){
   const r=rigTools(ui),view=ui.select('burette-view','Bench camera',['Full apparatus','Eye-level meniscus']);
-  const glass=r.glass;
+  const dispose=scenePanorama(r.scene,'workshop',ui.redraw,{brightness:.67});
+  r.box(0,-.28,0,6.8,.18,3.9,0x847e72,{roughness:.7,bevel:.03});
+  const orbit=benchOrbit(ui,r,'burette',{target:[0,1.70,0],radius:6.6,heading:15,minPitch:0,maxPitch:15,initialPitch:3});
+  const glass={...r.glass,roughness:.07,envMapIntensity:1.25};
   r.box(0,-.10,0,2.5,.18,1.55,0x46575d,{...r.steel,bevel:.035});r.box(.22,.02,.10,1.2,.06,1.12,0xf3f3e6,{roughness:.27,bevel:.013});
   const contact=r.shadow(.15,.05,1.2,1.0);contact.position.y=.052;
   r.rod([-.68,0,-.26],[-.68,3.45,-.26],.043,0xaab7ba,r.steel);
@@ -161,7 +190,8 @@ function buretteStand(ui){
     const eyeLevel=view.value==='Eye-level meniscus';
     readingCard.visible=fineMarks.visible=eyeLevel;
     readingCard.position.y=top;
-    if(eyeLevel)r.aim([cx,top,.76],[cx,top,0]);else r.aim([1.7,2.02,6.3],[0,1.70,0]);
+    orbit.enable(!eyeLevel);
+    if(eyeLevel)r.aim([cx,top,.76],[cx,top,0]);else orbit.aim();
     r.draw(ctx);
     if(eyeLevel){
       for(const side of [-1,1]){
@@ -178,6 +208,6 @@ function buretteStand(ui){
       roundBox(ctx,8,375,230,30,5,'#18363c');
       textAt(ctx,'Read at the lower meniscus',17,390,'#f5f4e7',15);
     }
-    else {r.tag(ctx,[cx+.42,1.4,0],'Stopcock');textAt(ctx,'White tile · indicator flask',15,390,'#e6efed',15);}
-  },pointer(x,y,start){if(start&&r.pick(x,y,[tap]))release();}};
+    else {r.tag(ctx,[cx+.42,1.4,0],'Stopcock');r.tag(ctx,[cx+.51,.54,.05],'Indicator flask');}
+  },pointer:orbit.pointer,dispose,tap(x,y){if(r.pick(x,y,[tap]))release();}};
 }

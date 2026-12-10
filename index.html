@@ -337,7 +337,7 @@
       <div class="hero-copy">
         <p class="eyebrow">NSW Science · Years 4–12 · 2027</p>
         <h1 id="hero-title">Science in motion.</h1>
-        <p>Explore real micrographs, test circuits and investigate motion. Choose from 34 NSW science simulations and 31 more STEM explorations.</p>
+        <p>Explore real micrographs, test circuits and investigate motion. Every lab is free to use in class or at home. No account or payment required.</p>
         <a class="hero-action" href="#library">Explore simulations <span aria-hidden="true">↓</span></a>
       </div>
       <div class="hero-art">
@@ -381,7 +381,7 @@
   </main>
   <footer>
     <div class="wrap footer-inner">
-      <p>Free, open-source simulations for NSW classrooms.</p>
+      <p>Free, open-source simulations for NSW classrooms. Student observations stay in the open page.</p>
       <div class="footer-links">
         <button type="button" class="link-button" id="download" disabled title="Temporarily unavailable">Download HTML</button>
         <button type="button" class="link-button" id="open-credits">Credits and licences</button>
@@ -408,7 +408,7 @@
   <details id="image-credits">
     <summary>Photo and dataset credits</summary>
     <ul class="asset-credits">
-      <li>The solar panel, density tank, circuit bench, pendulum stand and materials test bench use tone-mapped panoramas from Poly Haven, released under CC0. <a href="https://polyhaven.com/a/kloofendal_48d_partly_cloudy" target="_blank" rel="noopener noreferrer">Kloofendal 48d Partly Cloudy by Greg Zaal</a> · <a href="https://polyhaven.com/a/university_workshop" target="_blank" rel="noopener noreferrer">University Workshop by Savva Zakharov</a>.</li>
+      <li>The workshop benches and outdoor field models use tone-mapped panoramas from Poly Haven, released under CC0. <a href="https://polyhaven.com/a/kloofendal_48d_partly_cloudy" target="_blank" rel="noopener noreferrer">Kloofendal 48d Partly Cloudy by Greg Zaal</a> · <a href="https://polyhaven.com/a/university_workshop" target="_blank" rel="noopener noreferrer">University Workshop by Savva Zakharov</a>.</li>
       <li>Aztec Sandstone outcrop by The Cosmonaut, cropped and resized. <a href="https://commons.wikimedia.org/wiki/File:Aztec_Sandstone_-_Valley_of_Fire1.jpg" target="_blank" rel="noopener noreferrer">Source and CC BY-SA 2.5 Canada licence</a>.</li>
       <li>Biotite gneiss by Mike Davis and basalt by Nessa Eull, GeoDIL, resized. <a href="https://commons.wikimedia.org/wiki/File:Biotite_gneiss_(GeoDIL_number_-_432).jpg" target="_blank" rel="noopener noreferrer">Gneiss · CC0</a> · <a href="https://commons.wikimedia.org/wiki/File:Basalt_(GeoDIL_number_-_455).jpg" target="_blank" rel="noopener noreferrer">Basalt · CC0</a>.</li>
       <li>Graphite by Robert M. Lavinsky and polycrystalline silicon by Warut Roonguthai, resized. <a href="https://commons.wikimedia.org/wiki/File:Graphite-233436.jpg" target="_blank" rel="noopener noreferrer">Graphite · CC BY-SA 3.0</a> · <a href="https://commons.wikimedia.org/wiki/File:Polycrystalline_silicon_rod.jpg" target="_blank" rel="noopener noreferrer">Silicon · CC BY-SA 3.0</a>.</li>
@@ -1040,8 +1040,25 @@ function openModel(width, height, background,benchBackdrop=false) {
     obj.position.set(x,y,z);
     return obj;
   }
+  // Three's unit skybox leaves gaps with a wide parallel projection. Frame the
+  // corresponding part of the panorama as a screen background for these views.
+  let roomCrop;
+  const direction=new THREE.Vector3();
   function draw(ctx,x=0,y=0,viewCamera=camera) {
-    labRenderer.render(scene,viewCamera);
+    const background=scene.background;
+    if(viewCamera.isOrthographicCamera && background?.mapping===THREE.EquirectangularReflectionMapping){
+      if(!roomCrop){
+        roomCrop=background.clone();roomCrop.mapping=THREE.UVMapping;
+        roomCrop.wrapS=THREE.RepeatWrapping;roomCrop.needsUpdate=true;
+      }
+      viewCamera.getWorldDirection(direction);
+      const horizontal=Math.atan(Math.tan(17*Math.PI/180)*width/height)/Math.PI;
+      roomCrop.repeat.set(horizontal,34/180);
+      roomCrop.offset.set(.5+Math.atan2(direction.z,direction.x)/(2*Math.PI)-horizontal/2,
+        Math.max(0,Math.min(1-roomCrop.repeat.y,.5+Math.asin(direction.y)/Math.PI-roomCrop.repeat.y/2)));
+      scene.background=roomCrop;
+    }
+    try {labRenderer.render(scene,viewCamera);} finally {scene.background=background;}
     ctx.drawImage(labRenderer.domElement,x,y,width,height);
   }
   function dispose() {
@@ -1050,6 +1067,7 @@ function openModel(width, height, background,benchBackdrop=false) {
       object.geometry?.dispose();
       object.material?.dispose();
     });
+    roomCrop?.dispose();
     for (const texture of textures) texture.dispose();
     labRenderer.renderLists.dispose();
   }
@@ -4150,6 +4168,7 @@ function setupRipples() {
   simulationControls(`
     <div class="control" id="tank-camera"><label for="tank-view">Tank view</label><select id="tank-view"><option value="surface">3D water surface</option><option value="plan">Overhead measuring view</option></select></div>
     <div class="control" id="tank-tilt-control"><label for="tank-tilt">Viewing elevation</label><input type="range" id="tank-tilt" min="22" max="75" value="36"></div>
+    <div class="control" id="tank-turn-control"><label for="tank-turn">Camera orbit (°)</label><input type="range" id="tank-turn" min="-22" max="22" value="7"></div>
     <div class="control"><label for="ripple-frequency">Frequency <output id="ripple-frequency-value">1.0 Hz</output></label>
       <input id="ripple-frequency" type="range" min="0.8" max="3" step="0.1" value="1"></div>
     <div class="control"><label for="ripple-speed">Wave speed <output id="ripple-speed-value">2.4 cm/s</output></label>
@@ -4172,13 +4191,13 @@ function setupRipples() {
   const measure = $('#ripple-measure');
   const markerA = $('#marker-a'), markerB = $('#marker-b');
   let activeMarker;
-  const tank=makeTank(), view=$('#tank-view'), tilt=$('#tank-tilt');
+  const tank=makeTank(()=>draw()),view=$('#tank-view'),tilt=$('#tank-tilt'),turn=$('#tank-turn');
   if(!tank){view.value='plan';$('#tank-camera').hidden=true;}
   const draw = () => {
     const surface=tank && view.value==='surface';
-    $('#tank-tilt-control').hidden=!surface;
+    $('#tank-tilt-control').hidden=$('#tank-turn-control').hidden=!surface;
     if(surface) {
-      tank.paint(ctx,+frequency.value,+speed.value,phase,+tilt.value);
+      tank.paint(ctx,+frequency.value,+speed.value,phase,+tilt.value,+turn.value);
       roundBox(ctx,18,16,183,34,6,'#233439ec');
       textAt(ctx,'Water surface · 3D',31,34,'#ecf6ef',16);
     } else drawRipples(ctx,+frequency.value,+speed.value,phase,measure.checked?[+markerA.value,+markerB.value]:null);
@@ -4188,6 +4207,7 @@ function setupRipples() {
     render();
   });
   tilt.addEventListener('input',draw);
+  turn.addEventListener('input',draw);
   sceneGesture([143, 162, 537, 93], 'Select “Measure crests myself”, then drag markers A and B onto neighbouring crests along the horizontal line.', (x, y, start) => {
     if (!measure.checked) return false;
     const pos = (x - 154) / rippleScale;
@@ -4256,7 +4276,7 @@ function setupRipples() {
 }
 
 
-function makeTank() {
+function makeTank(redraw) {
   const model=openModel(720,420,0x22343c,true);
   if(!model) return null;
   const {mesh,box,point,camera}=model;
@@ -4279,6 +4299,8 @@ function makeTank() {
   // Use the same physical wavelength for vertex displacement and optical highlights.
   // The pattern on the tank floor is an illustrative caustic, not a second wave.
   const uniforms={frequency:{value:1},speed:{value:2.4},phase:{value:0},room:{value:model.finishes.reflection}};
+  const disposeRoom=scenePanorama(model.scene,'workshop',redraw,{brightness:.65,onLoad:texture=>{uniforms.room.value=texture;}});
+  box(0,-.73,0,19,.24,11,0x787970,{roughness:.73,bevel:.05});
   const waterMaterial=new THREE.ShaderMaterial({
     uniforms,
     vertexShader:`
@@ -4330,7 +4352,7 @@ function makeTank() {
   const tip=point(-5.2,0,0,.25,0xe4ad67);
   const stem=model.rod([-5.2,0,0],[-5.2,1.17,0],.083,0xd8b475,model.finishes.brass);
   camera.lookAt(0,0,0);
-  return {...model,paint(ctx,frequency,speed,phase,view) {
+  return {...model,paint(ctx,frequency,speed,phase,view,turn) {
     water.geometry=surfaceFor(speed/frequency);
     uniforms.frequency.value=frequency;
     uniforms.speed.value=speed;
@@ -4338,12 +4360,22 @@ function makeTank() {
     stem.position.y=.59+.14*Math.cos(2*Math.PI*phase);
     tip.position.y=stem.position.y-.59;
     const elevation=view*Math.PI/180;
-    camera.position.set(2.5,20.3*Math.sin(elevation),20.3*Math.cos(elevation));
+    const yaw=turn*Math.PI/180,cos=Math.cos(yaw),sin=Math.sin(yaw);
+    // Frame all four corners, including when the long tank is diagonal in the view.
+    const tanHalfFov=Math.tan(camera.fov*Math.PI/360);
+    let distance=21.8;
+    for(const x of [-width/2-.25,width/2+.25])for(const z of [-depth/2-.25,depth/2+.25]){
+      const along=x*sin+z*cos,across=x*cos-z*sin;
+      const extent=Math.max(Math.abs(across)/camera.aspect,Math.abs(along*Math.sin(elevation))+.45);
+      distance=Math.max(distance,along*Math.cos(elevation)+1.04*extent/tanHalfFov);
+    }
+    const horizontal=distance*Math.cos(elevation);
+    camera.position.set(horizontal*sin,distance*Math.sin(elevation),horizontal*cos);
     camera.lookAt(0,0,0);
     model.draw(ctx);
   },dispose(){
     for(const geometry of surfaces.values())if(geometry!==water.geometry)geometry.dispose();
-    model.dispose();
+    disposeRoom();model.dispose();
   }};
 }
 
@@ -4979,7 +5011,7 @@ function setupSeismic() {
   const ctx = sceneContext();
   simulationControls(`
     <div class="control" id="earth-view-control"><label for="earth-view">Earth view</label><select id="earth-view"><option value="3d">Rotating cutaway</option><option value="whole">Whole globe</option><option value="section">Cross-section and station placement</option></select></div>
-    <div class="control" id="earth-turn-control"><label for="earth-turn">Rotate globe</label><input id="earth-turn" type="range" min="-180" max="180" value="30"></div>
+    <div class="control" id="earth-turn-control"><label for="earth-turn">Rotate globe</label><input id="earth-turn" type="range" min="-180" max="180" value="30"><button class="button" type="button" id="earth-face">Face-on cutaway</button></div>
     <div class="control"><label for="seismic-angle">Station angle <output id="seismic-angle-value">60°</output></label>
       <input id="seismic-angle" type="range" min="10" max="180" value="60"></div>
     <div class="control-rows"><button class="button" type="button" data-station="60">60°</button>
@@ -4993,6 +5025,7 @@ function setupSeismic() {
   let dragX,dragAngle;
   view.addEventListener('change',render);
   turn.addEventListener('input',render);
+  $('#earth-face').addEventListener('click',()=>{turn.value=0;view.value='3d';render();});
   function render() {
     const degrees = +station.value;
     const {p, s, phase} = seismicArrivals(degrees);
@@ -5095,6 +5128,11 @@ function makeEarthCutaway() {
   const model=openModel(380,356,0x1a2937);
   if(!model) return null;
   const {mesh,point,camera,scene}=model;
+  const sky=document.createElement('canvas');sky.width=380;sky.height=356;
+  const ink=sky.getContext('2d'),shade=ink.createRadialGradient(143,130,25,168,171,250);
+  shade.addColorStop(0,'#233846');shade.addColorStop(1,'#091421');ink.fillStyle=shade;ink.fillRect(0,0,380,356);
+  stars(ink,380,356,94);
+  const backdrop=new THREE.CanvasTexture(sky);backdrop.colorSpace=THREE.SRGBColorSpace;scene.background=backdrop;
   const globe=new THREE.Group();
   scene.add(globe);
   const worldTexture=new THREE.Texture(labPhotos.earthMap);
@@ -5140,7 +5178,7 @@ function makeEarthCutaway() {
     if(priorAngle!==degrees){paths(degrees);priorAngle=degrees;}
     globe.rotation.y=rotation*Math.PI/180;
     model.draw(ctx,4,34);
-  }, dispose() {labPhotos.earthMap.removeEventListener('load',loaded);model.dispose();}};
+  }, dispose() {backdrop.dispose();labPhotos.earthMap.removeEventListener('load',loaded);model.dispose();}};
 }
 
 // nsw/cooling.js
@@ -5419,7 +5457,7 @@ function setupGenerator() {
     <div class="control"><label for="generator-rate">Rotation rate <output id="generator-rate-out"></output></label><input id="generator-rate" type="range" min="1" max="8" value="2"></div>
     <div class="control"><label for="generator-angle">Angle of coil normal <output id="generator-angle-out"></output></label><input id="generator-angle" type="range" min="0" max="360" step="1" value="45"></div>
     <div class="control-rows"><button type="button" class="button primary" id="generator-play">Rotate coil</button><button type="button" class="button" id="generator-reset">Reset</button></div>`);
-  const generator=makeGenerator(),view=$('#generator-view');
+  const generator=makeGenerator(render),view=$('#generator-view');
   $('#generator-camera').hidden=!generator;
   view.addEventListener('input',render);
   const turns = $('#generator-turns');
@@ -5503,10 +5541,12 @@ function setupGenerator() {
 }
 
 
-function makeGenerator() {
+function makeGenerator(redraw) {
   const model=openModel(352,318,0x25343c,true);
   if(!model) return null;
   const {scene,camera,mesh,box,rod}=model;
+  const disposeRoom=scenePanorama(scene,'workshop',redraw,{brightness:.7});
+  box(0,-1.70,0,6,.19,4.7,0x827c70,{roughness:.72,bevel:.03});
   const rotor=new THREE.Group();
   scene.add(rotor);
   const {steel,plastic,copper,brass,rubber}=model.finishes;
@@ -5529,7 +5569,7 @@ function makeGenerator() {
   for(let i=0;i<7;i++) {
     const x=(i-3)*.036, z=.76, top=.79, bottom=-.71;
     const winding=[[x,top,-z],[x,top,z],[x,bottom,z],[x,bottom,-z],[x,top,-z]];
-    for(let j=1;j<winding.length;j++) rod(winding[j-1],winding[j],.028,0xe79564,copper,rotor);
+    for(let j=1;j<winding.length;j++) rod(winding[j-1],winding[j],.028,0xe79564,{...copper,roughness:.24},rotor);
   }
   for(const y of [-.94,-1.17]) {
     rod([0,y-.055,0],[0,y+.055,0],.19,0xe1b474,brass);
@@ -5545,7 +5585,7 @@ function makeGenerator() {
     scene.add(arrow);
     fieldArrows.push(arrow);
   }
-  return {...model, paint(ctx,state,view) {
+  return {...model,dispose(){disposeRoom();model.dispose();},paint(ctx,state,view) {
     rotor.rotation.y=state.angle*Math.PI/180;
     const angle=view*Math.PI/180;
     camera.position.set(5.55*Math.sin(angle),2.1,5.55*Math.cos(angle));
@@ -7663,15 +7703,15 @@ const galleryScenes={
   'motion-graphs-track':[680,112,motionTrack,'Trolley track','Run the trolley or scrub Time to compare its position with both graph markers.',20,81],
   'materials-test-bench':[393,295,materialsRig,'Specimen bench','Drag the bench view or use the camera sliders to see where the probe tips touch the sample or enter the liquid.',16,59],
   'pendulum-data-lab':[316,420,pendulumRig,'Pendulum stand','Drag the bob up or down to set the length. Drag elsewhere on the stand view to orbit, or use the camera sliders.'],
-  'separate-a-mixture':[720,420,separationRig,'Filtration bench','Use Filter, Evaporate and Add water to follow the sand, salt and water. Choose a close-up to inspect the vessels.'],
+  'separate-a-mixture':[720,420,separationRig,'Filtration bench','Predict which solid the paper will retain. Drag to look around or choose a close-up. Compare the collected masses after evaporation.'],
   'seedling-light-trial':[720,420,nurseryRig,'Greenhouse bench','Drag to turn the bench or choose a plant close-up to inspect the leaves.'],
   'water-phase-window':[355,420,phaseBench,'Glass beaker','Inspect the beaker alongside the particle model as you change the energy.'],
-  'prism-table':[720,420,opticsBench,'Optical bench','Drag the prism to vary incidence. Move the screen to intercept the emerging light.'],
+  'prism-table':[720,420,opticsBench,'Optical bench','Drag the prism to vary incidence, the screen to intercept the light, or the surrounding bench to look around.'],
   'circuits-lab':[720,420,electricBench,'Circuit bench','Drag an empty part of the bench to turn it. Tap the brass contacts to place the probes or tap the switch to open or close it.'],
   'circuit-service':[720,420,electricBench,'Service bench','Drag an empty part of the bench to turn it. Tap a load to measure its voltage or tap the switch to test the fuse.'],
-  'projection-workshop':[376,420,blockStudio,'Construction table','Tap a block or an empty tile to build there. Use the view controls to inspect its projections.'],
+  'projection-workshop':[376,420,blockStudio,'Construction table','Tap a block or tile to build. Drag to turn the model, then compare its top, front and side projections.'],
   'pond-watch':[720,420,pondInstrument,'Sampling station','Lower the sensor into the water and log a reading when it settles.'],
-  'padding-drop':[720,420,impactRig,'Compression test','Run the slow-motion test or scrub the stopping interval.'],
+  'padding-drop':[720,420,impactRig,'Compression test','Tap to release the headform or drag to inspect the liner. Scrub the stopping interval to compare compression and speed.'],
   'shadow-alignment':[365,420,alignmentRig,'Orbital view','Drag the Moon to change alignment. Sizes and separations are exaggerated.'],
   'rock-cycle':[440,420,geologySection,'Landscape section','Follow the marked parcel as you apply a geological process. Rotate the section to inspect its position.'],
   'breathing-and-blood-flow':[334,420,airwayModel,'Airway model','Move the magnifier towards the marked air sac. Gas exchange is enlarged for inspection.'],
@@ -7723,10 +7763,27 @@ function mountGalleryView(id,redraw){
   const loseContext=()=>{mode.value='original';mode.options[0].disabled=true;show();};
   glCanvas?.addEventListener('webglcontextlost',loseContext);
   function pointer(e){const r=area.getBoundingClientRect();return [(e.clientX-r.left)*w/r.width,(e.clientY-r.top)*h/r.height];}
-  area.style.cursor=instrument.pointer?'grab':'auto';
-  if(!instrument.pointer)area.style.pointerEvents='none';
-  area.onpointerdown=e=>{if(!e.isPrimary||e.button!==0)return;area.setPointerCapture(e.pointerId);instrument.pointer?.(...pointer(e),true);};
-  area.onpointermove=e=>{if(area.hasPointerCapture(e.pointerId))instrument.pointer?.(...pointer(e),false);};
+  let press=null;
+  area.style.cursor=instrument.pointer?'grab':instrument.tap?'pointer':'auto';
+  if(!instrument.pointer&&!instrument.tap)area.style.pointerEvents='none';
+  area.onpointerdown=e=>{
+    if(press||!e.isPrimary||e.button!==0)return;
+    press={id:e.pointerId,x:e.clientX,y:e.clientY,dragged:false};
+    area.setPointerCapture(e.pointerId);
+    instrument.pointer?.(...pointer(e),true);
+  };
+  const moved=e=>Math.hypot(e.clientX-press.x,e.clientY-press.y)>5;
+  area.onpointermove=e=>{
+    if(press?.id!==e.pointerId||!area.hasPointerCapture(e.pointerId))return;
+    press.dragged ||= moved(e);
+    if(press.dragged||!instrument.tap)instrument.pointer?.(...pointer(e),false);
+  };
+  area.onpointerup=e=>{
+    if(press?.id!==e.pointerId)return;
+    if(!press.dragged&&!moved(e))instrument.tap?.(...pointer(e));
+    press=null;
+  };
+  area.onpointercancel=area.onlostpointercapture=e=>{if(press?.id===e.pointerId)press=null;};
   galleryView={paint(ctx,s){
     state=s;if(mode.value!=='spatial'||repaint)return;
     repaint=true;ctx.save();
@@ -7742,49 +7799,56 @@ function mountGalleryView(id,redraw){
 
 // The same panorama supplies the distant view and the PBR reflections.
 // Load it only while its bench is open, including when entering from an offline deep link.
-function setBenchEnvironment(ui, r, panorama, surfaceColour, width=8.4, depth=4.2) {
+function scenePanorama(scene, panorama, redraw, {brightness=.85, blur=.045, onLoad}={}) {
   const image = loadImage('environments/' + panorama + '.webp');
   const environment = new THREE.Texture(image);
   environment.mapping = THREE.EquirectangularReflectionMapping;
   environment.colorSpace = THREE.SRGBColorSpace;
   function install() {
     environment.needsUpdate = true;
-    r.scene.background = r.scene.environment = environment;
-    r.scene.backgroundBlurriness = .045;
-    r.scene.backgroundIntensity = .85;
+    scene.background = scene.environment = environment;
+    scene.backgroundBlurriness = blur;
+    scene.backgroundIntensity = brightness;
+    onLoad?.(environment);
   }
-  function loaded() { install(); ui.redraw(); }
+  function loaded() { install(); redraw(); }
   if (hasImage(image)) install();
   else image.addEventListener('load', loaded, {once:true});
 
-  r.box(0, -.50, 0, width, .18, depth, surfaceColour, {roughness:.76, bevel:.035});
-  const contact = r.shadow(0, 0, width*.9, depth*.95);
-  contact.position.y = -.405;
   return () => {
     image.removeEventListener('load', loaded);
     environment.dispose();
   };
 }
 
+function setBenchEnvironment(ui,r,panorama,surfaceColour,width=8.4,depth=4.2,options) {
+  r.box(0,-.50,0,width,.18,depth,surfaceColour,{roughness:.76,bevel:.035});
+  const contact=r.shadow(0,0,width*.9,depth*.95);
+  contact.position.y=-.405;
+  return scenePanorama(r.scene,panorama,ui.redraw,options);
+}
+
 // Keep the apparatus fixed while the camera moves around the point being inspected.
-function benchOrbit(ui, r, key, {target, radius, heading, minPitch, maxPitch, initialPitch}) {
-  const orbit = ui.range(key+'-orbit', 'Camera orbit (°)', -22, 22, 0);
+function benchOrbit(ui, r, key, {target, radius, heading, minPitch, maxPitch, initialPitch, limit=22}) {
+  const orbit = ui.range(key+'-orbit', 'Camera orbit (°)', -limit, limit, 0);
   const height = ui.range(key+'-height', 'Camera elevation (°)', minPitch, maxPitch, initialPitch);
-  ui.button('Reset camera', () => {
+  const reset=ui.button('Reset camera', () => {
     orbit.value = 0;
     height.value = initialPitch;
     ui.redraw();
   });
   let drag;
   return {
-    aim() {
-      const yaw = (heading + Number(orbit.value))*degreesToRadians;
-      const pitch = Number(height.value)*degreesToRadians;
-      const horizontal = radius*Math.cos(pitch);
-      r.aim([target[0]+horizontal*Math.sin(yaw), target[1]+radius*Math.sin(pitch),
-        target[2]+horizontal*Math.cos(yaw)], target);
+    enable(enabled) { orbit.disabled=height.disabled=reset.disabled=!enabled; },
+    aim(at=target, distance=radius, headingDegrees=heading, pitchOffset=0) {
+      const yaw = (headingDegrees + Number(orbit.value))*degreesToRadians;
+      const pitch = (Number(height.value)+pitchOffset)*degreesToRadians;
+      const horizontal = distance*Math.cos(pitch);
+      r.aim([at[0]+horizontal*Math.sin(yaw), at[1]+distance*Math.sin(pitch),
+        at[2]+horizontal*Math.cos(yaw)], at);
     },
     pointer(x,y,start) {
+      if(orbit.disabled)return;
       if(start){
         drag = {x,y,yaw:Number(orbit.value),pitch:Number(height.value)};
         return;
@@ -7955,21 +8019,31 @@ function buoyancyTank(ui) {
 function motionTrack(ui) {
   const r = rigTools(ui);
   const halfTrack = 3.25;
+  const dispose=setBenchEnvironment(ui,r,'workshop',0x807c71,9.5,3.4,{brightness:.62});
+  const view=ui.select('track-view','Track view',['Calibrated side','Inspect track']);
+  const orbit=benchOrbit(ui,r,'track',{target:[0,.18,0],radius:6,heading:0,minPitch:8,maxPitch:17,initialPitch:12,limit:10});
   buildTrolleyRail(r, {start: -halfTrack, step: halfTrack/20, count: 41});
   const cart = buildTrackTrolley(r, 0x358785);
   // Parallel projection keeps a cart's centre aligned with the ruler at the front of the rail.
   const halfHeight = 4.0 * ui.h/ui.w;
   const camera = new THREE.OrthographicCamera(-4,4,halfHeight,-halfHeight,.05,20);
-  camera.position.set(0,1.25,4);
-  camera.lookAt(0,.18,0);
-  camera.updateMatrixWorld();
-  return {paint(ctx, s) {
+  return {dispose,pointer:orbit.pointer,paint(ctx, s) {
+    const inspect=view.value==='Inspect track';
+    orbit.enable(inspect);
+    if(inspect){orbit.aim();camera.position.copy(r.camera.position);camera.quaternion.copy(r.camera.quaternion);}
+    else {camera.position.set(0,1.25,4);camera.lookAt(0,.18,0);}
+    camera.updateMatrixWorld();
     const limit = motionTrackLimit(s);
     cart.position.x = motionAt(s, s.time).position / limit * halfTrack;
     r.draw(ctx,0,0,camera);
+    const marker=new THREE.Vector3(cart.position.x,.08,.58).project(camera);
+    const mx=(1+marker.x)*ui.w/2,my=(1-marker.y)*ui.h/2;
+    line(ctx,mx,my-5,mx,my+4,'#fff1be',3);
     for (const fraction of [-1, -.5, 0, .5, 1]) {
       const mark = new THREE.Vector3(fraction * halfTrack, -.06, .73).project(camera);
-      textAt(ctx, fmt(fraction * limit) + ' m', (1+mark.x)*ui.w/2, (1-mark.y)*ui.h/2+10, '#fff7df', 14, 'center');
+      const x=(1+mark.x)*ui.w/2,y=Math.min(ui.h-9,(1-mark.y)*ui.h/2+10);
+      const label=fmt(fraction*limit)+' m',width=label.length*8+10;
+      roundBox(ctx,x-width/2,y-9,width,18,3,'#203137eb');textAt(ctx,label,x,y,'#fff7df',13,'center');
     }
   }};
 }
@@ -8191,8 +8265,12 @@ function materialsRig(ui) {
 
 function separationRig(ui) {
   const r=rigTools(ui), camera=ui.select('filter-camera','Inspect',['Full apparatus','Filter paper','Receiving beaker']);
+  const dispose=setBenchEnvironment(ui,r,'workshop',0x847e72,7.2,3.8);
+  const orbit=benchOrbit(ui,r,'filtration',{target:[0,1.22,0],radius:6.65,heading:14,minPitch:15,maxPitch:32,initialPitch:20});
+  const glass={...r.glass,roughness:.035,envMapIntensity:1.8};
+  const steel={...r.steel,roughness:.26,envMapIntensity:1.55};
   r.plinth(5.4,2.5);
-  const source=labBeaker(r),receiver=labBeaker(r);
+  const source=labBeaker(r,glass),receiver=labBeaker(r,glass);
   const sourceWater=beakerWater(r,source),receiverWater=beakerWater(r,receiver);
   const sourceSand=grainPile(r,source,0xb08c52,.38,.065);
   const sourceSalt=grainPile(r,source,0xe9e6cf,.32,.052);
@@ -8200,17 +8278,18 @@ function separationRig(ui) {
   sourceSand.position.y=sourceSalt.position.y=crystals.position.y=.09;
   const fx=.63;
   r.box(-.14,.06,-.48,.69,.18,.87,0x47545a,r.steel);
-  r.rod([-.14,.15,-.48],[-.14,2.25,-.48],.045,0xbac6c7,r.steel);
-  r.rod([-.14,1.72,-.48],[fx,1.72,-.33],.035,0xafb8b5,r.steel);
+  r.rod([-.14,.15,-.48],[-.14,2.25,-.48],.045,0xbac6c7,steel);
+  r.cyl(-.14,1.72,-.48,.078,.078,.14,0x919fa2,steel);
+  r.rod([-.14,1.72,-.48],[fx,1.72,-.33],.035,0xafb8b5,steel);
   function funnelPart(profile,colour,material) {
     const shape=r.mesh(new THREE.LatheGeometry(profile.map(([x,y])=>new THREE.Vector2(x,y)),48),colour,{...material,side:THREE.DoubleSide});
     shape.position.x=fx;
     return shape;
   }
-  const funnel=funnelPart([[.055,1.02],[.055,1.41],[.51,1.97],[.54,1.99]],0xd0e6df,r.glass);
+  const funnel=funnelPart([[.055,1.02],[.055,1.41],[.51,1.97],[.54,1.985],[.54,2],[.51,1.993]],0xd0e6df,glass);
   funnel.renderOrder=3;
   const paper=funnelPart([[.03,1.43],[.50,1.98]],0xeee5ca,{roughness:.99});
-  const ring=r.mesh(new THREE.TorusGeometry(.32,.025,8,48),0xb3bab8,r.steel);
+  const ring=r.mesh(new THREE.TorusGeometry(.32,.025,8,48),0xb3bab8,steel);
   ring.rotation.x=Math.PI/2;ring.position.set(fx,1.73,0);
   const sand=grainPile(r,r.scene,0xad824a,.26,.067);
   const retained=r.cyl(fx,1.43,0,.26,.02,1,0xb18b55,{roughness:.98});
@@ -8256,16 +8335,15 @@ function separationRig(ui) {
     }
     drip.visible=progress>.27 && progress<.87;
     drip.position.y=1.02-(progress*22%1)*(.92-.915*s.receivedMl/waterCapacity);
-    if(camera.value==='Filter paper')r.aim([2.0,3.65,2.10],[fx,1.7,0]);
-    else if(camera.value==='Receiving beaker')r.aim([receiver.position.x+.6,1.82,2.35],[receiver.position.x,.64,0]);
-    else r.aim([1.35,3.25,5.55],[0,1.22,0]);
+    if(camera.value==='Filter paper')orbit.aim([fx,1.7,0],3.05,35,16);
+    else if(camera.value==='Receiving beaker')orbit.aim([receiver.position.x,.64,0],2.8,14,6);
+    else orbit.aim();
     r.draw(ctx);
     const note=camera.value==='Filter paper'?fmt(s.poured*8,1)+' g sand retained':
       s.heating?'Evaporating water':s.saltCollected?'4 g salt recovered':Math.round(s.receivedMl)+' mL in receiver';
     roundBox(ctx,14,14,218,32,6,'#193439eb');
     textAt(ctx,note,25,30,'#fff3dc',16);
-  },pointer(x,y,start){
-    if(!start)return;
+  },pointer:orbit.pointer,dispose,tap(x,y){
     const hit=r.pick(x,y,[funnel,paper,source.children[0],receiver.children[0]]);
     if(hit===source.children[0]){
       if(!ui.state.sandCollected || ui.state.saltCollected)$('#mixture-water').click();
@@ -8347,7 +8425,7 @@ function opticalPrismGlass(dial,room){
       float panes=smoothstep(.025,.085,abs(fract((uv.x+.15)/1.05)-.5));
       float rail=smoothstep(.03,.11,abs(uv.y-2.05));
       vec3 wall=mix(vec3(.026,.040,.051),vec3(.66,.80,.88),window*(.50+.50*panes*rail));
-      return mix(wall,studio(d),.32);
+      return mix(wall,studio(d),.84);
     }
     float fresnel(float cosine){
       float f=(index-1.)/(index+1.);f*=f;
@@ -8446,10 +8524,13 @@ function opticsBench(ui){
   const imprint=new THREE.CanvasTexture(plate);imprint.colorSpace=THREE.SRGBColorSpace;
   const contact=r.mesh(new THREE.PlaneGeometry(1,1),0xffffff,{map:imprint,transparent:true,depthWrite:false,roughness:.82},turntable);
   contact.rotation.x=-Math.PI/2;contact.position.set(0,.101,0);
-  let lastA,dragX,dragAngle,dragScreen=false;
+  const dispose=setBenchEnvironment(ui,r,'workshop',0x595c58,10,6,{brightness:.42,blur:.08,
+    onLoad:texture=>{glass.material.uniforms.room.value=texture;}});
+  const orbit=benchOrbit(ui,r,'prism',{target:[0,.02,0],radius:10,heading:-38,minPitch:22,maxPitch:40,initialPitch:32});
+  let lastA,dragX,dragAngle,dragTarget;
   r.shadow(0,0,3.8,3.4);
-  r.aim([-5.1,5.6,6.3],[0,.02,0]);
-  return {paint(ctx,s){
+  return {dispose,paint(ctx,s){
+    orbit.aim();
     glass.material.uniforms.index.value=s.n;
     const A=s.angle*Math.PI/180,t=Math.tan(A/2),half=1.95*t;
     if(lastA!==A){
@@ -8494,7 +8575,16 @@ function opticsBench(ui){
         if(px<34||px>686)continue;const g=ctx.createLinearGradient(px-8,0,px+8,0);g.addColorStop(0,'transparent');g.addColorStop(.5,spectrumColour(b.l));g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.fillRect(px-8,355,16,23);}
       textAt(ctx,s.beam?'One wavelength · magnified screen detail':'Six sampled wavelengths · magnified screen detail',31,390,'#bdcfd0',12);
     }else textAt(ctx,'No direct beam reaches this screen',35,373,'#d3dce0',17);
-  },pointer(x,y,start){if(start){dragX=x;dragScreen=Boolean(r.pick(x,y,[screen]));dragAngle=dragScreen?+range.value:ui.state.inc;}if(dragScreen){range.value=dragAngle+(x-dragX)*.009;ui.redraw();return;}gallerySet('stem-inc',Math.round(dragAngle+(x-dragX)*.15));}};
+  },pointer(x,y,start){
+    if(start){
+      dragTarget=r.pick(x,y,[glass,dialFace,screen]);dragX=x;
+      dragAngle=dragTarget===screen?+range.value:ui.state.inc;
+    }
+    if(!dragTarget){orbit.pointer(x,y,start);return;}
+    if(start)return;
+    if(dragTarget===screen){range.value=dragAngle+(x-dragX)*.009;ui.redraw();}
+    else gallerySet('stem-inc',Math.round(dragAngle+(x-dragX)*.15));
+  }};
 }
 
 // spatial/electricity.js
@@ -8522,9 +8612,9 @@ function meterCableGeometry([x, y, z], side) {
 
 function electricBench(ui){
   const r=rigTools(ui),service=ui.id==='circuit-service';
-  const dispose=service?undefined:setBenchEnvironment(ui,r,'workshop',0x8a8174,10.6,5.7);
-  const brass=service?r.brass:{...r.brass,roughness:.22,envMapIntensity:1.75};
-  r.plinth(8,4.5,service?{}:{roughness:.25,metalness:.23,envMapIntensity:1.55});
+  const dispose=setBenchEnvironment(ui,r,'workshop',0x8a8174,10.6,5.7);
+  const brass={...r.brass,roughness:.22,envMapIntensity:1.75};
+  r.plinth(8,4.5,{roughness:.25,metalness:.23,envMapIntensity:1.55});
   const turn = ui.range('turn', 'Turn bench (°)', -35, 35, 0);
   const inspect = ui.select('probe-view', 'Inspect contact', ['Whole bench', 'Red probe tip', 'Black probe tip']);
   let dragStart = null;
@@ -8586,13 +8676,13 @@ function electricBench(ui){
   const selectors=!service?[ui.select('red','Red probe',names,()=>{redIndex=names.indexOf(selectors[0].value);ui.redraw();}),ui.select('black','Black probe',names,()=>{blackIndex=names.indexOf(selectors[1].value);ui.redraw();})]:[];
   const fuse=service?r.box(-1.2,.17,-1.18,.32,.14,.19,0xcccfc2):null;
   if(service){
-    for(const x of [-1.4,-1.0]){r.box(x,.15,-1.18,.08,.16,.24,0xb8bcbc,r.steel);points.push([x,.16,-1.18]);}
+    for(const x of [-1.4,-1.0]){r.box(x,.15,-1.18,.08,.16,.24,0xcfad71,brass);points.push([x,.16,-1.18]);}
     fuse.userData.fuse=true;parts.push(fuse);
   }
   return {paint(ctx,s){
     const degrees = Number(turn.value);
     const angle = Math.atan2(.5, 6.6) + degrees * Math.PI / 180;
-    const distance = service ? Math.hypot(.5, 6.6) : 8.65;
+    const distance = 8.65;
     const framing = 1 + .12 * Math.abs(degrees) / 35;
     const par=service?s.wiring===1:s.mode==='parallel',closed=Boolean(s.closed),active=closed&&!s.blown;
     series.visible=!par;parallel.forEach(o=>o.visible=par);switchLever.rotation.z=closed?0:.64;
@@ -8638,7 +8728,7 @@ function electricBench(ui){
       leads[i].forEach(o=>o.visible=probesVisible);
     });
     if(focus===null){
-      r.aim([distance * Math.sin(angle) * framing, (service?6.4:4.1) * framing, distance * Math.cos(angle) * framing], [0, 0, 0]);
+      r.aim([distance * Math.sin(angle) * framing, 4.1 * framing, distance * Math.cos(angle) * framing], [0, 0, 0]);
       r.draw(ctx);
       r.tag(ctx,[-3,.92,.14],voltage+' V');r.tag(ctx,[-.32,1.22,-.6],'A');r.tag(ctx,[1.75,1.22,-.6],'B');
       r.tag(ctx,[-.16,.72,.96],service?document.querySelector('#readouts strong').textContent:measured.toFixed(1)+' V','#ffe3a9');
@@ -8691,15 +8781,18 @@ function electricBench(ui){
 // spatial/field-instruments.js
 function blockStudio(ui){
   const r=rigTools(ui);r.plinth(3.55,3.55);const blocks=[],tiles=[];
+  const dispose=setBenchEnvironment(ui,r,'workshop',0x86776a,5.5,5.4);
   for(let row=0;row<3;row++)for(let col=0;col<3;col++){
-    const index=row*3+col,tile=r.box(col-1,-.012,row-1,.97,.05,.97,0x455e68);tile.userData.index=index;tiles.push(tile);
-    for(let k=0;k<4;k++){const b=r.box(col-1,.40+k*.80,row-1,.95,.78,.95,0x499c91);b.userData.index=index;blocks.push(b);}
+    const index=row*3+col,tile=r.box(col-1,-.012,row-1,.97,.05,.97,0x455e68,{roughness:.64,bevel:.009});tile.userData.index=index;tiles.push(tile);
+    for(let k=0;k<4;k++){const b=r.box(col-1,.40+k*.80,row-1,.95,.78,.95,0x499c91,{roughness:.7,bevel:.022});b.userData.index=index;blocks.push(b);}
   }
   const view=ui.select('direction','Viewpoint',['Orbit','Top','Front','Side']);
   const turn=ui.range('orbit','Turn table',-180,180,32);
   const ortho=new THREE.OrthographicCamera(-2.25,2.25,2.25*ui.h/ui.w,-2.25*ui.h/ui.w,.05,40);
-  let viewCamera=r.camera;
+  let viewCamera=r.camera,drag;
+  ui.button('Reset camera',()=>{view.value='Orbit';turn.value=32;ui.redraw();});
   return {paint(ctx,s){const a=+turn.value*Math.PI/180;
+    turn.disabled=view.value!=='Orbit';
     const positions={Top:[0,9,.001],Front:[0,1.15,9],Side:[-9,1.15,0],Orbit:[7.6*Math.sin(a),5.1,7.6*Math.cos(a)]};
     r.aim(positions[view.value],[0,1.15,0]);
     viewCamera=view.value==='Orbit'?r.camera:ortho;
@@ -8708,7 +8801,11 @@ function blockStudio(ui){
     tiles.forEach((o,i)=>o.material.color.set(i===s.row*3+s.col?0xd1954b:0x455e68));r.draw(ctx,0,0,viewCamera);
     const n=s.h[s.row*3+s.col],marks=[[s.col,s.row],[s.col,4-n],[s.row,4-n]];
     marks.forEach(([x,y],i)=>{if(y>3)return;const left=391+i*102+x*23;ctx.strokeStyle='#ffcb70';ctx.lineWidth=2;ctx.strokeRect(left,170+y*23,22,22);});
-  },pointer(x,y,start){if(!start)return;const hit=r.pick(x,y,[...tiles,...blocks.filter(o=>o.visible)],viewCamera);if(!hit)return;const s=ui.state,n=hit.userData.index;s.row=Math.floor(n/3);s.col=n%3;blockEdit(s,1);ui.redraw();}};
+  },dispose,pointer(x,y,start){
+    if(turn.disabled)return;
+    if(start){drag={x,angle:+turn.value};return;}
+    turn.value=drag.angle-(x-drag.x)*.32;ui.redraw();
+  },tap(x,y){const hit=r.pick(x,y,[...tiles,...blocks.filter(o=>o.visible)],viewCamera);if(!hit)return;const s=ui.state,n=hit.userData.index;s.row=Math.floor(n/3);s.col=n%3;blockEdit(s,1);ui.redraw();}};
 }
 function pondInstrument(ui){
   let immersion=0,settling=0,lastState,history=[];
@@ -8746,7 +8843,9 @@ function pondInstrument(ui){
   },pointer(x,y,start){if(start && x<350)lower(false);},dispose(){log.removeEventListener('click',intercept,true);}};
 }
 function impactRig(ui){
-  const r=rigTools(ui);r.plinth(4.9,2.6);r.aim([3.8,2.75,5.7],[0,1.13,0]);
+  const r=rigTools(ui);r.plinth(4.9,2.6);
+  const dispose=setBenchEnvironment(ui,r,'workshop',0x807d73,7.1,3.9);
+  const orbit=benchOrbit(ui,r,'impact',{target:[0,1.13,0],radius:7.2,heading:33,minPitch:10,maxPitch:26,initialPitch:14});
   for(const x of [-1.2,1.2]){r.rod([x,.05,-.4],[x,2.69,-.4],.053,0xacbbc0,r.steel);r.cyl(x,.12,-.4,.16,.19,.18,0x52626b);}
   r.box(0,2.72,-.4,2.7,.18,.34,0x3e535e);
   const carriage=r.group();r.box(0,.7,-.4,2.53,.19,.3,0x5b727a,r.steel,carriage);
@@ -8762,11 +8861,11 @@ function impactRig(ui){
   }
   ui.button('Run slow-motion drop',release);
   return {paint(ctx,s){const t=s.t/100,compressed=s.d*(2*t-t*t),h=.19+(s.d-compressed)*.018;
-    pad.scale.y=h;pad.position.y=.14;carriage.position.y=.14+h-.08+gap;
+    orbit.aim();pad.scale.y=h;pad.position.y=.14;carriage.position.y=.14+h-.08+gap;
     r.draw(ctx);r.tag(ctx,[0,2.95,0],gap>0?'Approaching liner':'Guided headform');r.tag(ctx,[1.55,.68,.5],compressed.toFixed(1)+' mm compressed');
     roundBox(ctx,21,338,678,58,7,'#172a34e8');textAt(ctx,'Average stopping force',37,367,'#d5dedb',16);textAt(ctx,(.5*s.m*s.v*s.v/s.d).toFixed(2)+' kN',309,367,'#ffd294',22,'center');
     textAt(ctx,gap>0?'Release above liner':'Speed  '+(s.v*(1-t)).toFixed(2)+' m/s',661,367,'#e7f0ed',17,'right');
-  },pointer(x,y,start){if(start)release();}};
+  },pointer:orbit.pointer,dispose,tap:release};
 }
 function alignmentRig(ui){
   const r=rigTools(ui);
@@ -8826,7 +8925,7 @@ function alignmentRig(ui){
 // spatial/earth-and-motion.js
 function buildTrolleyRail(r,{start=-3.5,step=.14,count=49}={}){
   r.plinth(7.8,1.4);
-  for(const z of [-.39,.39])r.box(0,.06,z,7.75,.09,.10,0xbfc9c9,{...r.steel,bevel:.011});
+  for(const z of [-.39,.39])r.box(0,.06,z,7.75,.09,.10,0xbfc9c9,{...r.steel,roughness:.32,bevel:.011});
   r.box(0,.008,.58,7.65,.11,.20,0xbac1af,r.plastic);
   r.scaleMarks(count,0x202e36,(mark,i)=>{
     mark.position.set(start+i*step,.068,.58);mark.scale.set(.012,.012,i%10===0?.18:.08);
@@ -8839,26 +8938,33 @@ function buildTrackTrolley(r,c){
     for(const sign of [-1,1])r.box(sign*.589,.36,0,.022,.12,.45,0x2d383a,r.rubber,g);
     for(const x of [-.41,.41])for(const z of [-.37,.37]){
       const wheel=r.cyl(x,.22,z,.135,.135,.10,0x273139,r.rubber,g);wheel.rotation.x=Math.PI/2;
+      const hub=r.cyl(x,.22,z+Math.sign(z)*.05,.055,.055,.025,0xbdc5c3,r.steel,g);hub.rotation.x=Math.PI/2;
     }
     r.shadow(0,0,1.42,1.13,g);return g;
 }
 
 function collisionTrack(ui){
   const r=rigTools(ui);
+  const dispose=setBenchEnvironment(ui,r,'workshop',0x827d72,10,3.6);
+  const orbit=benchOrbit(ui,r,'collision',{target:[0,.34,0],radius:8.1,heading:10,minPitch:8,maxPitch:30,initialPitch:20});
   buildTrolleyRail(r);
   const carts=[0xa94432,0x326e85].map(c => buildTrackTrolley(r,c));
   const cam=ui.select('camera','Track camera',['Angled','Fixed side']);
-  return {paint(ctx,s){const timing=collisionTiming(s),p=collisionPositions(s,s.progress),after=s.progress*timing.end>=timing.impact;
-    r.aim(cam.value==='Angled'?[1.4,3.15,6.5]:[0,.73,7.6],[0,.34,0]);
+  return {dispose,pointer:orbit.pointer,paint(ctx,s){const timing=collisionTiming(s),p=collisionPositions(s,s.progress),after=s.progress*timing.end>=timing.impact;
+    orbit.enable(cam.value==='Angled');
+    if(cam.value==='Angled')orbit.aim();else r.aim([0,.73,7.6],[0,.34,0]);
     carts.forEach((g,i)=>{g.position.x=(p[i]-360)/100;});r.draw(ctx);
     for(let i=0;i<2;i++){const v=after?(i?timing.afterB:timing.afterA):(i?s.velocityB:s.velocityA);
       r.tag(ctx,[carts[i].position.x,i?.91:1.19,0],(i?'B  ':'A  ')+formatSigned(v,2)+' m/s');}
     for(let i=0;i<5;i++)r.tag(ctx,[-3.5+i*1.4,-.27,.62],i+' m');
+    roundBox(ctx,14,363,290,36,6,'#192e36ed');
     textAt(ctx,(s.progress*timing.end).toFixed(3)+' s   ·   '+(after?'After impact':'Before impact'),27,381,'#e1eae7',18);
   }};
 }
 function geologySection(ui){
   const r=rigTools(ui),turn=ui.range('azimuth','Turn landscape',-44,44,18);
+  const disposeRoom=scenePanorama(r.scene,'hillside',ui.redraw,{brightness:.7,blur:.075});
+  let drag;
   const edges=[
     [-1.4,-1.4,-1.4,-1.4,-1.4,-1.4,-1.4],[-.96,-.83,-1.0,-1.03,-.87,-.93,-.83],
     [-.7,-.47,-.50,-.64,-.63,-.49,-.44],[-.34,-.04,-.12,-.22,-.32,-.15,-.11],
@@ -8931,8 +9037,12 @@ function geologySection(ui){
     textAt(ctx,'Hand lens',457,39,'#f4e4bd',18);textAt(ctx,rock.name,456,315,'#eff2e8',18);
     textAt(ctx,s.last?s.last.name:'Starting specimen',456,347,'#c4d4cd',15);
     const position={igneous:'Exposed outcrop',sediment:'Surface deposit',sedimentary:'Buried sediment beds',metamorphic:'Deeper crust',magma:'Melt within the crust'};
+    roundBox(ctx,9,378,215,31,6,'#22383dee');
     textAt(ctx,place==='outcrop'?'Exposed outcrop':position[s.state],18,394,'#d6e4dc',16);
-  },dispose(){cancelAnimationFrame(anim);}};
+  },pointer(x,y,start){
+    if(start){drag={x,angle:+turn.value};return;}
+    turn.value=drag.angle-(x-drag.x)*.22;ui.redraw();
+  },dispose(){cancelAnimationFrame(anim);disposeRoom();}};
 }
 
 function coastalShelf(ui){
@@ -9066,6 +9176,22 @@ function airSacTexture(){
 function airwayModel(ui){
   const r=rigTools(ui),zoom=ui.range('airway','Chest → air sac',0,100,0);
   const target=[.68,-.55,.34],pink=0xf9e2d4;
+  const turn=ui.range('chest-turn','Turn chest model (°)',-18,18,0);
+  const backdrop=document.createElement('canvas');backdrop.width=334;backdrop.height=420;
+  const room=new THREE.CanvasTexture(backdrop);room.colorSpace=THREE.SRGBColorSpace;
+  const quiet=new THREE.Color(0x293e46);
+  function paintRoom(){
+    const ink=backdrop.getContext('2d');
+    ink.fillStyle='#374b51';ink.fillRect(0,0,334,420);
+    if(hasImage(labImage)){
+      // Frame the window and back bench behind the teaching model.
+      const height=labImage.naturalHeight*.71,width=height*334/420;
+      ink.save();ink.filter='blur(2px)';ink.drawImage(labImage,0,0,width,height,-4,-4,342,428);ink.restore();
+    }
+    ink.fillStyle='#182f3980';ink.fillRect(0,0,334,420);room.needsUpdate=true;
+  }
+  paintRoom();
+  const releaseRoom=watchImages([labImage],()=>{paintRoom();ui.redraw();});
   const jump=ui.button('Inspect air sac',()=>{zoom.value=+zoom.value>66?0:100;ui.redraw();});
   const lobes=[];for(const side of [-1,1])lobes.push(r.ell(side*.53,-.15,0,.45,.97,.36,0xd99ba5,{transparent:true,opacity:.21,depthWrite:false,roughness:.85}));
   r.tube([[0,1.35,0],[0,.89,0],[0,.44,0]],.093,0xc5a29b);
@@ -9107,7 +9233,10 @@ function airwayModel(ui){
     const at=[target[0]*e,target[1]*e,target[2]*e],distance=4.95*Math.pow(.148,e);
     jump.textContent=k>.66?'Return to chest':'Inspect air sac';
     cells.visible=k>.52;
-    r.aim([at[0]+distance*.05,at[1]+distance*.06,at[2]+distance],at);
+    turn.disabled=k>.67;
+    const yaw=(turn.disabled?0:+turn.value*(1-e))*degreesToRadians;
+    r.scene.background=turn.disabled?quiet:room;
+    r.aim([at[0]+distance*(.05+Math.sin(yaw)),at[1]+distance*.06,at[2]+distance*Math.cos(yaw)],at);
     lobes.forEach(o=>{o.material.opacity=.21*(1-e);o.scale.y=.94+.06*s.inflation;});
     sac.scale.setScalar(.94+s.inflation*.10);
     const reverse=s.step===3,t=reverse?1-s.progress:s.progress;
@@ -9135,11 +9264,21 @@ function airwayModel(ui){
     }
     roundBox(ctx,9,358,316,48,7,'#152b32ed');
     textAt(ctx,k>.67?(s.step===0?'O₂ enters the blood':s.step===3?'CO₂ enters the air sac':'Blood is circulating'):(s.inhaling?'Air enters the lungs':'Air leaves the lungs'),24,381,'#eaf2ee',16);
-  },pointer(x,y,start){if(start){drag={y,k:+zoom.value};}zoom.value=unitInterval((drag.k+(drag.y-y)*.6)/100)*100;ui.redraw();}};
+  },pointer(x,y,start){
+    if(start){drag={x,y,k:+zoom.value,angle:+turn.value,axis:null};return;}
+    const dx=x-drag.x,dy=y-drag.y;
+    if(!drag.axis && Math.max(Math.abs(dx),Math.abs(dy))>3)drag.axis=Math.abs(dx)>Math.abs(dy)?'turn':'zoom';
+    if(drag.axis==='turn'&&!turn.disabled)turn.value=drag.angle-dx*.19;
+    if(drag.axis==='zoom')zoom.value=drag.k-dy*.6;
+    ui.redraw();
+  },dispose(){releaseRoom();room.dispose();}};
 }
 function buretteStand(ui){
   const r=rigTools(ui),view=ui.select('burette-view','Bench camera',['Full apparatus','Eye-level meniscus']);
-  const glass=r.glass;
+  const dispose=scenePanorama(r.scene,'workshop',ui.redraw,{brightness:.67});
+  r.box(0,-.28,0,6.8,.18,3.9,0x847e72,{roughness:.7,bevel:.03});
+  const orbit=benchOrbit(ui,r,'burette',{target:[0,1.70,0],radius:6.6,heading:15,minPitch:0,maxPitch:15,initialPitch:3});
+  const glass={...r.glass,roughness:.07,envMapIntensity:1.25};
   r.box(0,-.10,0,2.5,.18,1.55,0x46575d,{...r.steel,bevel:.035});r.box(.22,.02,.10,1.2,.06,1.12,0xf3f3e6,{roughness:.27,bevel:.013});
   const contact=r.shadow(.15,.05,1.2,1.0);contact.position.y=.052;
   r.rod([-.68,0,-.26],[-.68,3.45,-.26],.043,0xaab7ba,r.steel);
@@ -9192,7 +9331,8 @@ function buretteStand(ui){
     const eyeLevel=view.value==='Eye-level meniscus';
     readingCard.visible=fineMarks.visible=eyeLevel;
     readingCard.position.y=top;
-    if(eyeLevel)r.aim([cx,top,.76],[cx,top,0]);else r.aim([1.7,2.02,6.3],[0,1.70,0]);
+    orbit.enable(!eyeLevel);
+    if(eyeLevel)r.aim([cx,top,.76],[cx,top,0]);else orbit.aim();
     r.draw(ctx);
     if(eyeLevel){
       for(const side of [-1,1]){
@@ -9209,8 +9349,8 @@ function buretteStand(ui){
       roundBox(ctx,8,375,230,30,5,'#18363c');
       textAt(ctx,'Read at the lower meniscus',17,390,'#f5f4e7',15);
     }
-    else {r.tag(ctx,[cx+.42,1.4,0],'Stopcock');textAt(ctx,'White tile · indicator flask',15,390,'#e6efed',15);}
-  },pointer(x,y,start){if(start&&r.pick(x,y,[tap]))release();}};
+    else {r.tag(ctx,[cx+.42,1.4,0],'Stopcock');r.tag(ctx,[cx+.51,.54,.05],'Indicator flask');}
+  },pointer:orbit.pointer,dispose,tap(x,y){if(r.pick(x,y,[tap]))release();}};
 }
 
 // spatial/primary.js
@@ -9334,13 +9474,11 @@ function nurseryRig(ui){
 
 function phaseBench(ui){
   const r=rigTools(ui);
-  const tile=specimenTexture(256,180,(g,w,h)=>{
-    const grad=g.createLinearGradient(0,0,0,h);grad.addColorStop(0,'#58666a');grad.addColorStop(.68,'#98a6a4');grad.addColorStop(1,'#71827e');g.fillStyle=grad;g.fillRect(0,0,w,h);
-    const sun=g.createRadialGradient(20,35,0,20,35,170);sun.addColorStop(0,'#f3f0c987');sun.addColorStop(1,'#f3f0c900');g.fillStyle=sun;g.fillRect(0,0,w,h);
-  });r.scene.background=tile;
+  const dispose=scenePanorama(r.scene,'workshop',ui.redraw,{brightness:.72});
+  const orbit=benchOrbit(ui,r,'phase',{target:[0,.75,0],radius:3.75,heading:17,minPitch:12,maxPitch:32,initialPitch:20});
   r.box(0,-.26,0,7,.13,6,0x66726d,{roughness:.77});
   r.box(0,-.08,0,2.15,.24,1.71,0x435d64,{...r.plastic,bevel:.065});
-  r.box(0,.062,0,1.82,.07,1.50,0xe1dfd3,{roughness:.35,bevel:.033});
+  r.box(0,.062,0,1.82,.07,1.50,0xd5d5cb,{...r.steel,roughness:.37,bevel:.033});
   const shadow=r.shadow(0,0,1.65,1.43);shadow.position.y=.10;
   const glassBase=.11,floor=.167;
   const glass=r.mesh(new THREE.LatheGeometry([
@@ -9390,8 +9528,8 @@ function phaseBench(ui){
     const a=.7+(i*.613%1)*4.9,y=.77+(i*.3713%1)*.62,rad=.008+.015*(i*.723%1);
     form.position.set(.684*Math.sin(a),y,.684*Math.cos(a));form.scale.set(rad,rad*1.26,rad*.7);form.updateMatrix();dew.setMatrixAt(i,form.matrix);
   }
-  r.aim([1.05,1.98,3.32],[0,.75,0]);
-  return {paint(ctx,s){
+  return {pointer:orbit.pointer,dispose,paint(ctx,s){
+    orbit.aim();
     const {solid,liquid:wet,gas,temp,phase}=waterPhaseAt(s.heat),{side,level,iceBase}=waterColumn(solid,wet);
     liquid.visible=meniscus.visible=level>.003;liquid.scale.y=Math.max(.001,level);liquid.position.y=floor+.5*level;meniscus.position.y=floor+level;
     ice.visible=solid>.0001;ice.scale.setScalar(side);ice.position.set(-.043,floor+iceBase+side*.5,.012);ice.rotation.y=.12*s.heat/36;
@@ -9406,7 +9544,7 @@ function phaseBench(ui){
       boiling.instanceMatrix.needsUpdate=true;
     }
     r.draw(ctx);fieldTag(ctx,15,351,ui.w-30,'Thermometer',temp.toFixed(0)+' °C · '+phase);
-  },dispose(){tile.dispose();}};
+  }};
 }
 
 // app/nsw-library.js

@@ -22,9 +22,9 @@ function meterCableGeometry([x, y, z], side) {
 
 function electricBench(ui){
   const r=rigTools(ui),service=ui.id==='circuit-service';
-  const dispose=service?undefined:setBenchEnvironment(ui,r,'workshop',0x8a8174,10.6,5.7);
-  const brass=service?r.brass:{...r.brass,roughness:.22,envMapIntensity:1.75};
-  r.plinth(8,4.5,service?{}:{roughness:.25,metalness:.23,envMapIntensity:1.55});
+  const dispose=setBenchEnvironment(ui,r,'workshop',0x8a8174,10.6,5.7);
+  const brass={...r.brass,roughness:.22,envMapIntensity:1.75};
+  r.plinth(8,4.5,{roughness:.25,metalness:.23,envMapIntensity:1.55});
   const turn = ui.range('turn', 'Turn bench (°)', -35, 35, 0);
   const inspect = ui.select('probe-view', 'Inspect contact', ['Whole bench', 'Red probe tip', 'Black probe tip']);
   let dragStart = null;
@@ -86,13 +86,13 @@ function electricBench(ui){
   const selectors=!service?[ui.select('red','Red probe',names,()=>{redIndex=names.indexOf(selectors[0].value);ui.redraw();}),ui.select('black','Black probe',names,()=>{blackIndex=names.indexOf(selectors[1].value);ui.redraw();})]:[];
   const fuse=service?r.box(-1.2,.17,-1.18,.32,.14,.19,0xcccfc2):null;
   if(service){
-    for(const x of [-1.4,-1.0]){r.box(x,.15,-1.18,.08,.16,.24,0xb8bcbc,r.steel);points.push([x,.16,-1.18]);}
+    for(const x of [-1.4,-1.0]){r.box(x,.15,-1.18,.08,.16,.24,0xcfad71,brass);points.push([x,.16,-1.18]);}
     fuse.userData.fuse=true;parts.push(fuse);
   }
   return {paint(ctx,s){
     const degrees = Number(turn.value);
     const angle = Math.atan2(.5, 6.6) + degrees * Math.PI / 180;
-    const distance = service ? Math.hypot(.5, 6.6) : 8.65;
+    const distance = 8.65;
     const framing = 1 + .12 * Math.abs(degrees) / 35;
     const par=service?s.wiring===1:s.mode==='parallel',closed=Boolean(s.closed),active=closed&&!s.blown;
     series.visible=!par;parallel.forEach(o=>o.visible=par);switchLever.rotation.z=closed?0:.64;
@@ -138,7 +138,7 @@ function electricBench(ui){
       leads[i].forEach(o=>o.visible=probesVisible);
     });
     if(focus===null){
-      r.aim([distance * Math.sin(angle) * framing, (service?6.4:4.1) * framing, distance * Math.cos(angle) * framing], [0, 0, 0]);
+      r.aim([distance * Math.sin(angle) * framing, 4.1 * framing, distance * Math.cos(angle) * framing], [0, 0, 0]);
       r.draw(ctx);
       r.tag(ctx,[-3,.92,.14],voltage+' V');r.tag(ctx,[-.32,1.22,-.6],'A');r.tag(ctx,[1.75,1.22,-.6],'B');
       r.tag(ctx,[-.16,.72,.96],service?document.querySelector('#readouts strong').textContent:measured.toFixed(1)+' V','#ffe3a9');

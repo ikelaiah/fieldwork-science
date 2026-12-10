@@ -90,7 +90,7 @@ function setupSeismic() {
   const ctx = sceneContext();
   simulationControls(`
     <div class="control" id="earth-view-control"><label for="earth-view">Earth view</label><select id="earth-view"><option value="3d">Rotating cutaway</option><option value="whole">Whole globe</option><option value="section">Cross-section and station placement</option></select></div>
-    <div class="control" id="earth-turn-control"><label for="earth-turn">Rotate globe</label><input id="earth-turn" type="range" min="-180" max="180" value="30"></div>
+    <div class="control" id="earth-turn-control"><label for="earth-turn">Rotate globe</label><input id="earth-turn" type="range" min="-180" max="180" value="30"><button class="button" type="button" id="earth-face">Face-on cutaway</button></div>
     <div class="control"><label for="seismic-angle">Station angle <output id="seismic-angle-value">60°</output></label>
       <input id="seismic-angle" type="range" min="10" max="180" value="60"></div>
     <div class="control-rows"><button class="button" type="button" data-station="60">60°</button>
@@ -104,6 +104,7 @@ function setupSeismic() {
   let dragX,dragAngle;
   view.addEventListener('change',render);
   turn.addEventListener('input',render);
+  $('#earth-face').addEventListener('click',()=>{turn.value=0;view.value='3d';render();});
   function render() {
     const degrees = +station.value;
     const {p, s, phase} = seismicArrivals(degrees);
@@ -206,6 +207,11 @@ function makeEarthCutaway() {
   const model=openModel(380,356,0x1a2937);
   if(!model) return null;
   const {mesh,point,camera,scene}=model;
+  const sky=document.createElement('canvas');sky.width=380;sky.height=356;
+  const ink=sky.getContext('2d'),shade=ink.createRadialGradient(143,130,25,168,171,250);
+  shade.addColorStop(0,'#233846');shade.addColorStop(1,'#091421');ink.fillStyle=shade;ink.fillRect(0,0,380,356);
+  stars(ink,380,356,94);
+  const backdrop=new THREE.CanvasTexture(sky);backdrop.colorSpace=THREE.SRGBColorSpace;scene.background=backdrop;
   const globe=new THREE.Group();
   scene.add(globe);
   const worldTexture=new THREE.Texture(labPhotos.earthMap);
@@ -251,5 +257,5 @@ function makeEarthCutaway() {
     if(priorAngle!==degrees){paths(degrees);priorAngle=degrees;}
     globe.rotation.y=rotation*Math.PI/180;
     model.draw(ctx,4,34);
-  }, dispose() {labPhotos.earthMap.removeEventListener('load',loaded);model.dispose();}};
+  }, dispose() {backdrop.dispose();labPhotos.earthMap.removeEventListener('load',loaded);model.dispose();}};
 }

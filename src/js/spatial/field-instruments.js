@@ -1,14 +1,17 @@
 function blockStudio(ui){
   const r=rigTools(ui);r.plinth(3.55,3.55);const blocks=[],tiles=[];
+  const dispose=setBenchEnvironment(ui,r,'workshop',0x86776a,5.5,5.4);
   for(let row=0;row<3;row++)for(let col=0;col<3;col++){
-    const index=row*3+col,tile=r.box(col-1,-.012,row-1,.97,.05,.97,0x455e68);tile.userData.index=index;tiles.push(tile);
-    for(let k=0;k<4;k++){const b=r.box(col-1,.40+k*.80,row-1,.95,.78,.95,0x499c91);b.userData.index=index;blocks.push(b);}
+    const index=row*3+col,tile=r.box(col-1,-.012,row-1,.97,.05,.97,0x455e68,{roughness:.64,bevel:.009});tile.userData.index=index;tiles.push(tile);
+    for(let k=0;k<4;k++){const b=r.box(col-1,.40+k*.80,row-1,.95,.78,.95,0x499c91,{roughness:.7,bevel:.022});b.userData.index=index;blocks.push(b);}
   }
   const view=ui.select('direction','Viewpoint',['Orbit','Top','Front','Side']);
   const turn=ui.range('orbit','Turn table',-180,180,32);
   const ortho=new THREE.OrthographicCamera(-2.25,2.25,2.25*ui.h/ui.w,-2.25*ui.h/ui.w,.05,40);
-  let viewCamera=r.camera;
+  let viewCamera=r.camera,drag;
+  ui.button('Reset camera',()=>{view.value='Orbit';turn.value=32;ui.redraw();});
   return {paint(ctx,s){const a=+turn.value*Math.PI/180;
+    turn.disabled=view.value!=='Orbit';
     const positions={Top:[0,9,.001],Front:[0,1.15,9],Side:[-9,1.15,0],Orbit:[7.6*Math.sin(a),5.1,7.6*Math.cos(a)]};
     r.aim(positions[view.value],[0,1.15,0]);
     viewCamera=view.value==='Orbit'?r.camera:ortho;
@@ -17,7 +20,11 @@ function blockStudio(ui){
     tiles.forEach((o,i)=>o.material.color.set(i===s.row*3+s.col?0xd1954b:0x455e68));r.draw(ctx,0,0,viewCamera);
     const n=s.h[s.row*3+s.col],marks=[[s.col,s.row],[s.col,4-n],[s.row,4-n]];
     marks.forEach(([x,y],i)=>{if(y>3)return;const left=391+i*102+x*23;ctx.strokeStyle='#ffcb70';ctx.lineWidth=2;ctx.strokeRect(left,170+y*23,22,22);});
-  },pointer(x,y,start){if(!start)return;const hit=r.pick(x,y,[...tiles,...blocks.filter(o=>o.visible)],viewCamera);if(!hit)return;const s=ui.state,n=hit.userData.index;s.row=Math.floor(n/3);s.col=n%3;blockEdit(s,1);ui.redraw();}};
+  },dispose,pointer(x,y,start){
+    if(turn.disabled)return;
+    if(start){drag={x,angle:+turn.value};return;}
+    turn.value=drag.angle-(x-drag.x)*.32;ui.redraw();
+  },tap(x,y){const hit=r.pick(x,y,[...tiles,...blocks.filter(o=>o.visible)],viewCamera);if(!hit)return;const s=ui.state,n=hit.userData.index;s.row=Math.floor(n/3);s.col=n%3;blockEdit(s,1);ui.redraw();}};
 }
 function pondInstrument(ui){
   let immersion=0,settling=0,lastState,history=[];
@@ -55,7 +62,9 @@ function pondInstrument(ui){
   },pointer(x,y,start){if(start && x<350)lower(false);},dispose(){log.removeEventListener('click',intercept,true);}};
 }
 function impactRig(ui){
-  const r=rigTools(ui);r.plinth(4.9,2.6);r.aim([3.8,2.75,5.7],[0,1.13,0]);
+  const r=rigTools(ui);r.plinth(4.9,2.6);
+  const dispose=setBenchEnvironment(ui,r,'workshop',0x807d73,7.1,3.9);
+  const orbit=benchOrbit(ui,r,'impact',{target:[0,1.13,0],radius:7.2,heading:33,minPitch:10,maxPitch:26,initialPitch:14});
   for(const x of [-1.2,1.2]){r.rod([x,.05,-.4],[x,2.69,-.4],.053,0xacbbc0,r.steel);r.cyl(x,.12,-.4,.16,.19,.18,0x52626b);}
   r.box(0,2.72,-.4,2.7,.18,.34,0x3e535e);
   const carriage=r.group();r.box(0,.7,-.4,2.53,.19,.3,0x5b727a,r.steel,carriage);
@@ -71,11 +80,11 @@ function impactRig(ui){
   }
   ui.button('Run slow-motion drop',release);
   return {paint(ctx,s){const t=s.t/100,compressed=s.d*(2*t-t*t),h=.19+(s.d-compressed)*.018;
-    pad.scale.y=h;pad.position.y=.14;carriage.position.y=.14+h-.08+gap;
+    orbit.aim();pad.scale.y=h;pad.position.y=.14;carriage.position.y=.14+h-.08+gap;
     r.draw(ctx);r.tag(ctx,[0,2.95,0],gap>0?'Approaching liner':'Guided headform');r.tag(ctx,[1.55,.68,.5],compressed.toFixed(1)+' mm compressed');
     roundBox(ctx,21,338,678,58,7,'#172a34e8');textAt(ctx,'Average stopping force',37,367,'#d5dedb',16);textAt(ctx,(.5*s.m*s.v*s.v/s.d).toFixed(2)+' kN',309,367,'#ffd294',22,'center');
     textAt(ctx,gap>0?'Release above liner':'Speed  '+(s.v*(1-t)).toFixed(2)+' m/s',661,367,'#e7f0ed',17,'right');
-  },pointer(x,y,start){if(start)release();}};
+  },pointer:orbit.pointer,dispose,tap:release};
 }
 function alignmentRig(ui){
   const r=rigTools(ui);

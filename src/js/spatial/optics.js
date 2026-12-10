@@ -69,7 +69,7 @@ function opticalPrismGlass(dial,room){
       float panes=smoothstep(.025,.085,abs(fract((uv.x+.15)/1.05)-.5));
       float rail=smoothstep(.03,.11,abs(uv.y-2.05));
       vec3 wall=mix(vec3(.026,.040,.051),vec3(.66,.80,.88),window*(.50+.50*panes*rail));
-      return mix(wall,studio(d),.32);
+      return mix(wall,studio(d),.84);
     }
     float fresnel(float cosine){
       float f=(index-1.)/(index+1.);f*=f;
@@ -168,10 +168,13 @@ function opticsBench(ui){
   const imprint=new THREE.CanvasTexture(plate);imprint.colorSpace=THREE.SRGBColorSpace;
   const contact=r.mesh(new THREE.PlaneGeometry(1,1),0xffffff,{map:imprint,transparent:true,depthWrite:false,roughness:.82},turntable);
   contact.rotation.x=-Math.PI/2;contact.position.set(0,.101,0);
-  let lastA,dragX,dragAngle,dragScreen=false;
+  const dispose=setBenchEnvironment(ui,r,'workshop',0x595c58,10,6,{brightness:.42,blur:.08,
+    onLoad:texture=>{glass.material.uniforms.room.value=texture;}});
+  const orbit=benchOrbit(ui,r,'prism',{target:[0,.02,0],radius:10,heading:-38,minPitch:22,maxPitch:40,initialPitch:32});
+  let lastA,dragX,dragAngle,dragTarget;
   r.shadow(0,0,3.8,3.4);
-  r.aim([-5.1,5.6,6.3],[0,.02,0]);
-  return {paint(ctx,s){
+  return {dispose,paint(ctx,s){
+    orbit.aim();
     glass.material.uniforms.index.value=s.n;
     const A=s.angle*Math.PI/180,t=Math.tan(A/2),half=1.95*t;
     if(lastA!==A){
@@ -216,5 +219,14 @@ function opticsBench(ui){
         if(px<34||px>686)continue;const g=ctx.createLinearGradient(px-8,0,px+8,0);g.addColorStop(0,'transparent');g.addColorStop(.5,spectrumColour(b.l));g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.fillRect(px-8,355,16,23);}
       textAt(ctx,s.beam?'One wavelength · magnified screen detail':'Six sampled wavelengths · magnified screen detail',31,390,'#bdcfd0',12);
     }else textAt(ctx,'No direct beam reaches this screen',35,373,'#d3dce0',17);
-  },pointer(x,y,start){if(start){dragX=x;dragScreen=Boolean(r.pick(x,y,[screen]));dragAngle=dragScreen?+range.value:ui.state.inc;}if(dragScreen){range.value=dragAngle+(x-dragX)*.009;ui.redraw();return;}gallerySet('stem-inc',Math.round(dragAngle+(x-dragX)*.15));}};
+  },pointer(x,y,start){
+    if(start){
+      dragTarget=r.pick(x,y,[glass,dialFace,screen]);dragX=x;
+      dragAngle=dragTarget===screen?+range.value:ui.state.inc;
+    }
+    if(!dragTarget){orbit.pointer(x,y,start);return;}
+    if(start)return;
+    if(dragTarget===screen){range.value=dragAngle+(x-dragX)*.009;ui.redraw();}
+    else gallerySet('stem-inc',Math.round(dragAngle+(x-dragX)*.15));
+  }};
 }

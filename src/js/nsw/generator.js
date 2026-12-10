@@ -82,7 +82,7 @@ function setupGenerator() {
     <div class="control"><label for="generator-rate">Rotation rate <output id="generator-rate-out"></output></label><input id="generator-rate" type="range" min="1" max="8" value="2"></div>
     <div class="control"><label for="generator-angle">Angle of coil normal <output id="generator-angle-out"></output></label><input id="generator-angle" type="range" min="0" max="360" step="1" value="45"></div>
     <div class="control-rows"><button type="button" class="button primary" id="generator-play">Rotate coil</button><button type="button" class="button" id="generator-reset">Reset</button></div>`);
-  const generator=makeGenerator(),view=$('#generator-view');
+  const generator=makeGenerator(render),view=$('#generator-view');
   $('#generator-camera').hidden=!generator;
   view.addEventListener('input',render);
   const turns = $('#generator-turns');
@@ -166,10 +166,12 @@ function setupGenerator() {
 }
 
 
-function makeGenerator() {
+function makeGenerator(redraw) {
   const model=openModel(352,318,0x25343c,true);
   if(!model) return null;
   const {scene,camera,mesh,box,rod}=model;
+  const disposeRoom=scenePanorama(scene,'workshop',redraw,{brightness:.7});
+  box(0,-1.70,0,6,.19,4.7,0x827c70,{roughness:.72,bevel:.03});
   const rotor=new THREE.Group();
   scene.add(rotor);
   const {steel,plastic,copper,brass,rubber}=model.finishes;
@@ -192,7 +194,7 @@ function makeGenerator() {
   for(let i=0;i<7;i++) {
     const x=(i-3)*.036, z=.76, top=.79, bottom=-.71;
     const winding=[[x,top,-z],[x,top,z],[x,bottom,z],[x,bottom,-z],[x,top,-z]];
-    for(let j=1;j<winding.length;j++) rod(winding[j-1],winding[j],.028,0xe79564,copper,rotor);
+    for(let j=1;j<winding.length;j++) rod(winding[j-1],winding[j],.028,0xe79564,{...copper,roughness:.24},rotor);
   }
   for(const y of [-.94,-1.17]) {
     rod([0,y-.055,0],[0,y+.055,0],.19,0xe1b474,brass);
@@ -208,7 +210,7 @@ function makeGenerator() {
     scene.add(arrow);
     fieldArrows.push(arrow);
   }
-  return {...model, paint(ctx,state,view) {
+  return {...model,dispose(){disposeRoom();model.dispose();},paint(ctx,state,view) {
     rotor.rotation.y=state.angle*Math.PI/180;
     const angle=view*Math.PI/180;
     camera.position.set(5.55*Math.sin(angle),2.1,5.55*Math.cos(angle));
