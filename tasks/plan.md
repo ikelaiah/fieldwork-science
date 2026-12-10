@@ -1,5 +1,7 @@
 # Workshop and field settings for the remaining 3D labs
 
+For the subsequent review of all 70 lessons and ten proposed additions, see the [classroom revision plan](catalogue-revision-plan.md).
+
 ## Scope
 
 The source audit found 22 Three.js lab routes. Fourteen use a solid background or a simple studio gradient, including three that create their renderer outside the gallery. Five already use photographic panoramas. The seedling, eclipse and tsunami scenes already have greenhouse, star-field or coastal scenery. Pond watch uses a 2D canvas.

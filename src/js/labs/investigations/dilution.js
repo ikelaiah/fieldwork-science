@@ -19,7 +19,7 @@ registerStemLab({
   investigation: [
     'Set starting pH to 3 and choose one tenfold dilution. Capture A.',
     'Keep starting pH at 3. Raise the number of tenfold dilutions to five and capture B.',
-    'Compare how much pH changes from zero to one dilution and from five to six. Explain why the curve flattens.'
+    'Compare the hydronium concentrations and pH changes from zero to one dilution and from five to six. Why does the contribution from water matter in the last pair?'
   ],
   resource: ['OpenStax · pH and pOH', 'https://openstax.org/books/chemistry-2e/pages/14-2-ph-and-poh'],
   controls: [

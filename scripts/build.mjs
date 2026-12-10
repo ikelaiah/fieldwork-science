@@ -47,6 +47,10 @@ const scripts = [
   'labs/investigations/solar.js',
   'labs/investigations/regression.js',
   'labs/investigations/dilution.js',
+  'labs/investigations/chromatography.js',
+  'labs/investigations/mechanics.js',
+  'labs/investigations/water-and-shade.js',
+  'labs/investigations/networks-and-counts.js',
   'labs/mathematics.js',
   'labs/field-science.js',
   'labs/physical-science.js',
@@ -55,6 +59,7 @@ const scripts = [
   'spatial/gallery.js',
   'spatial/measurement-rigs.js',
   'spatial/chemistry-bench.js',
+  'spatial/classroom-apparatus.js',
   'spatial/optics.js',
   'spatial/electricity.js',
   'spatial/field-instruments.js',
@@ -66,6 +71,7 @@ const scripts = [
   'app/previews.js',
   'app/observations.js',
   'app/simulation-view.js',
+  'labs/classroom-guides.js',
   'app/router.js',
   'app.js'
 ];

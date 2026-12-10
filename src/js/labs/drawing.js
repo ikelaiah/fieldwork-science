@@ -10,6 +10,20 @@ function plate(ctx,title,sub='') {
   labText(ctx,title,24,32,23);
   if(sub)labText(ctx,sub,24,62,15,'#bfd5d8');
 }
+// Keep the fallback caption inside the area replaced by the optional 3D apparatus.
+function apparatusPlate(ctx,title,caption) {
+  plate(ctx,title);
+  const words=caption.split(' ');
+  let row='',y=55;
+  for(const word of words){
+    const next=row?row+' '+word:word;
+    ctx.font='550 14px system-ui, sans-serif';
+    if(row && ctx.measureText(next).width>285){
+      labText(ctx,row,24,y,14,'#bfd5d8');row=word;y+=17;
+    }else row=next;
+  }
+  labText(ctx,row,24,y,14,'#bfd5d8');
+}
 function poly(ctx,points,fill,stroke,width=2) {
   ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
   if(fill){ctx.fillStyle=fill;ctx.fill();}

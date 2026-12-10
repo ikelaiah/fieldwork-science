@@ -18,8 +18,6 @@ function drawRates(ctx, settings, elapsed, previous, active) {
   scenePanel(ctx, '#eee5dd', '#a87a6930');
   fitImage(ctx, seniorAssets.reaction, 0, 0, 325, 420);
   if (!hasImage(seniorAssets.reaction)) beaker(ctx, 164, 321, 144, 161, {waterLevel: .63});
-  roundBox(ctx, 18, 19, 141, 38, 7, '#372d37dc');
-  textAt(ctx, `${temperature} °C · ${crushed ? 'Crushed' : 'Whole'}`, 31, 38, '#fff6ed', 15);
   const {left, right, surface, bottom} = reactionGlass;
   if (!elapsed) {
     roundBox(ctx, (left + right) / 2 - 19, bottom - 13, 38, 9, 4, '#fcf7ef', '#9f8c80');
@@ -33,6 +31,9 @@ function drawRates(ctx, settings, elapsed, previous, active) {
       circle(ctx, x, y, 2 + index % 4 * .55, '#fffdf48d', '#637987', .75);
     }
   }
+  galleryView?.paint(ctx, {crushed, rate, elapsed});
+  roundBox(ctx, 18, 19, 141, 38, 7, '#372d37dc');
+  textAt(ctx, `${temperature} °C · ${crushed ? 'Crushed' : 'Whole'}`, 31, 38, '#fff6ed', 15);
   roundBox(ctx, 340, 15, 365, 389, 12, '#fffcf6', '#b6a5a7');
   const {toX, toY} = seniorPlot(ctx, {x: 389, y: 88, width: 290, height: 222}, 0, 60, 0, 80,
     'Time (s)', 'Gas produced (mL)');
@@ -142,6 +143,7 @@ function setupRates() {
     feedback.textContent = 'Change one setting at a time to compare the curves.';
     render();
   });
+  mountGalleryView('reaction-rates', render);
   const removeArt = watchImages([seniorAssets.reaction], render);
   render();
   return () => { stop(); removeArt(); };

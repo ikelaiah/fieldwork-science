@@ -23,7 +23,7 @@ registerStemLab({
   investigation: [
     'Set block density to 1.1 g/cm³ and liquid density to 1.0 g/cm³. Capture A.',
     'Keep the block density fixed. Increase the liquid density to 1.2 g/cm³ and capture B.',
-    'Compare weight, upthrust and displaced volume. Try equal densities and explain what keeps the block suspended.'
+    'Set the liquid to 1.0 g/cm³. Raise block density from 0.8 through 1.0 to 1.2. When is the entire block volume displaced? Compare weight with upthrust on either side of that point.'
   ],
   resource: ['OpenStax · Archimedes’ principle', 'https://openstax.org/books/college-physics-2e/pages/11-7-archimedes-principle'],
   controls: [

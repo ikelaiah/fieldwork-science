@@ -408,7 +408,7 @@
   <details id="image-credits">
     <summary>Photo and dataset credits</summary>
     <ul class="asset-credits">
-      <li>The labs <em>Ice, liquid and vapour</em>, <em>Separate a mixture</em> and <em>Acid–base titration</em> use a panorama photographed by AALTOLAB, Aalto University, for its <a href="https://lab.aalto.fi/lukio/gravimetria/360/" target="_blank" rel="noopener noreferrer">upper-secondary gravimetry lesson</a>. The six faces of the teaching-room photograph were reprojected and compressed for offline use. The adapted panorama is available under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</li>
+      <li>The chemistry benches and the leaf potometer use a panorama photographed by AALTOLAB, Aalto University, for its <a href="https://lab.aalto.fi/lukio/gravimetria/360/" target="_blank" rel="noopener noreferrer">upper-secondary gravimetry lesson</a>. The six faces of the teaching-room photograph were reprojected and compressed for offline use. The adapted panorama is available under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>.</li>
       <li>The workshop benches and outdoor field models use tone-mapped panoramas from Poly Haven, released under CC0. <a href="https://polyhaven.com/a/kloofendal_48d_partly_cloudy" target="_blank" rel="noopener noreferrer">Kloofendal 48d Partly Cloudy by Greg Zaal</a> · <a href="https://polyhaven.com/a/university_workshop" target="_blank" rel="noopener noreferrer">University Workshop by Savva Zakharov</a>.</li>
       <li>Aztec Sandstone outcrop by The Cosmonaut, cropped and resized. <a href="https://commons.wikimedia.org/wiki/File:Aztec_Sandstone_-_Valley_of_Fire1.jpg" target="_blank" rel="noopener noreferrer">Source and CC BY-SA 2.5 Canada licence</a>.</li>
       <li>Biotite gneiss by Mike Davis and basalt by Nessa Eull, GeoDIL, resized. <a href="https://commons.wikimedia.org/wiki/File:Biotite_gneiss_(GeoDIL_number_-_432).jpg" target="_blank" rel="noopener noreferrer">Gneiss · CC0</a> · <a href="https://commons.wikimedia.org/wiki/File:Basalt_(GeoDIL_number_-_455).jpg" target="_blank" rel="noopener noreferrer">Basalt · CC0</a>.</li>
@@ -2835,8 +2835,8 @@ function shellCounts(number) {
   return [Math.min(number, 2), Math.min(Math.max(number - 2, 0), 8), Math.max(number - 10, 0)].filter(Boolean);
 }
 
-function drawAtom(ctx, number) {
-  const [, name, mass, , imageKey, sample] = elements[number - 1];
+function drawAtom(ctx, number, mass = elements[number - 1][2]) {
+  const [, name, , , imageKey, sample] = elements[number - 1];
   const shells = shellCounts(number);
   scenePanel(ctx, '#232035', '#ac99c32c');
   textAt(ctx, 'Neutral atom', 25, 32, '#f0e9f4', 20);
@@ -2889,6 +2889,7 @@ function setupAtoms() {
         return `<button type="button"${helium} data-element="${index + 1}" aria-label="${name}, ${index + 1}" aria-pressed="false"><span>${index + 1}</span>${symbol}</button>`;
       }).join('')}</div>
     </fieldset>
+    <div class="control"><label for="isotope-mass">Isotope</label><select id="isotope-mass"><option value="0"></option><option value="1"></option></select></div>
     <div class="control-rows"><button type="button" class="button" id="element-prev">Previous</button>
       <button type="button" class="button" id="element-next">Next</button></div>
     <p class="feedback" id="element-use" role="status"></p>`);
@@ -2896,9 +2897,13 @@ function setupAtoms() {
   const previous = $('#element-prev');
   const next = $('#element-next');
   const picker = $('.periodic-picker');
+  const isotope = $('#isotope-mass');
+  isotope.addEventListener('change', render);
 
   function render() {
-    const [, name, mass, use] = elements[element - 1];
+    const [, name, referenceMass, use] = elements[element - 1];
+    const mass = referenceMass + Number(isotope.value);
+    for (const option of isotope.options) option.textContent = name + '-' + (referenceMass + Number(option.value));
     previous.disabled = element === 1;
     next.disabled = element === elements.length;
     for (const button of picker.children) button.setAttribute('aria-pressed', String(+button.dataset.element === element));
@@ -2907,7 +2912,7 @@ function setupAtoms() {
       ['Neutrons', String(mass - element)], ['Electron shells', shellCounts(element).join(' · ')]
     ]);
     $('#element-use').textContent = use;
-    drawAtom(ctx, element);
+    drawAtom(ctx, element, mass);
   }
   picker.addEventListener('click', event => {
     const button = event.target.closest('button[data-element]');
@@ -3975,8 +3980,6 @@ function drawRates(ctx, settings, elapsed, previous, active) {
   scenePanel(ctx, '#eee5dd', '#a87a6930');
   fitImage(ctx, seniorAssets.reaction, 0, 0, 325, 420);
   if (!hasImage(seniorAssets.reaction)) beaker(ctx, 164, 321, 144, 161, {waterLevel: .63});
-  roundBox(ctx, 18, 19, 141, 38, 7, '#372d37dc');
-  textAt(ctx, `${temperature} °C · ${crushed ? 'Crushed' : 'Whole'}`, 31, 38, '#fff6ed', 15);
   const {left, right, surface, bottom} = reactionGlass;
   if (!elapsed) {
     roundBox(ctx, (left + right) / 2 - 19, bottom - 13, 38, 9, 4, '#fcf7ef', '#9f8c80');
@@ -3990,6 +3993,9 @@ function drawRates(ctx, settings, elapsed, previous, active) {
       circle(ctx, x, y, 2 + index % 4 * .55, '#fffdf48d', '#637987', .75);
     }
   }
+  galleryView?.paint(ctx, {crushed, rate, elapsed});
+  roundBox(ctx, 18, 19, 141, 38, 7, '#372d37dc');
+  textAt(ctx, `${temperature} °C · ${crushed ? 'Crushed' : 'Whole'}`, 31, 38, '#fff6ed', 15);
   roundBox(ctx, 340, 15, 365, 389, 12, '#fffcf6', '#b6a5a7');
   const {toX, toY} = seniorPlot(ctx, {x: 389, y: 88, width: 290, height: 222}, 0, 60, 0, 80,
     'Time (s)', 'Gas produced (mL)');
@@ -4099,6 +4105,7 @@ function setupRates() {
     feedback.textContent = 'Change one setting at a time to compare the curves.';
     render();
   });
+  mountGalleryView('reaction-rates', render);
   const removeArt = watchImages([seniorAssets.reaction], render);
   render();
   return () => { stop(); removeArt(); };
@@ -6115,6 +6122,20 @@ function plate(ctx,title,sub='') {
   labText(ctx,title,24,32,23);
   if(sub)labText(ctx,sub,24,62,15,'#bfd5d8');
 }
+// Keep the fallback caption inside the area replaced by the optional 3D apparatus.
+function apparatusPlate(ctx,title,caption) {
+  plate(ctx,title);
+  const words=caption.split(' ');
+  let row='',y=55;
+  for(const word of words){
+    const next=row?row+' '+word:word;
+    ctx.font='550 14px system-ui, sans-serif';
+    if(row && ctx.measureText(next).width>285){
+      labText(ctx,row,24,y,14,'#bfd5d8');row=word;y+=17;
+    }else row=next;
+  }
+  labText(ctx,row,24,y,14,'#bfd5d8');
+}
 function poly(ctx,points,fill,stroke,width=2) {
   ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
   if(fill){ctx.fillStyle=fill;ctx.fill();}
@@ -6237,7 +6258,7 @@ registerStemLab({
   investigation: [
     'Set initial velocity to 3 m/s and acceleration to 0 m/s². Pause or scrub to 2 s and capture A.',
     'Keep the initial velocity and time the same. Set acceleration to −1.5 m/s² and capture B.',
-    'Move past 2 s. Use the sign of the velocity and the slope of the position graph to explain the reversal.'
+    'At 2 s the velocity is zero. Find when the trolley next reaches position zero. Read its velocity there and use both graph slopes to explain the difference.'
   ],
   resource: ['OpenStax · Acceleration equations and graphs', 'https://openstax.org/books/physics/pages/3-2-representing-acceleration-with-equations-and-graphs'],
   controls: [
@@ -6316,7 +6337,7 @@ registerStemLab({
   investigation: [
     'Set block density to 1.1 g/cm³ and liquid density to 1.0 g/cm³. Capture A.',
     'Keep the block density fixed. Increase the liquid density to 1.2 g/cm³ and capture B.',
-    'Compare weight, upthrust and displaced volume. Try equal densities and explain what keeps the block suspended.'
+    'Set the liquid to 1.0 g/cm³. Raise block density from 0.8 through 1.0 to 1.2. When is the entire block volume displaced? Compare weight with upthrust on either side of that point.'
   ],
   resource: ['OpenStax · Archimedes’ principle', 'https://openstax.org/books/college-physics-2e/pages/11-7-archimedes-principle'],
   controls: [
@@ -6398,7 +6419,7 @@ registerStemLab({
   investigation: [
     'Set Sun elevation to 25°. Start with a horizontal panel and capture A.',
     'Keep the same elevation and beam intensity. Adjust the tilt for maximum power and capture B.',
-    'Repeat with the Sun at 70°. Describe how the angle giving maximum power changes.'
+    'Repeat with the Sun at 70°. Record both optimum tilts and peak powers in watts. Where does the panel normal point in each case?'
   ],
   resource: ['U.S. Department of Energy · Solar photovoltaic system design basics', 'https://www.energy.gov/cmei/systems/solar-photovoltaic-system-design-basics'],
   controls: [
@@ -6472,7 +6493,7 @@ registerStemLab({
   investigation: [
     'Use the regular readings. Adjust the slope and intercept by eye, then use Fit least-squares line and capture A.',
     'Switch to Last reading unusually low. Watch the residuals, then fit the line again and capture B.',
-    'Compare the fitted slopes and the predictions at 6 s. What would you check before deciding how to handle the unusual reading?'
+    'Compare root mean squared error and predicted volume at 6 s for both fits. Which volume would you report, and what would you check about the unusual reading first?'
   ],
   resource: ['OpenStax · The regression equation', 'https://openstax.org/books/introductory-statistics-2e/pages/12-3-the-regression-equation'],
   controls: [
@@ -6532,7 +6553,7 @@ registerStemLab({
   investigation: [
     'Set starting pH to 3 and choose one tenfold dilution. Capture A.',
     'Keep starting pH at 3. Raise the number of tenfold dilutions to five and capture B.',
-    'Compare how much pH changes from zero to one dilution and from five to six. Explain why the curve flattens.'
+    'Compare the hydronium concentrations and pH changes from zero to one dilution and from five to six. Why does the contribution from water matter in the last pair?'
   ],
   resource: ['OpenStax · pH and pOH', 'https://openstax.org/books/chemistry-2e/pages/14-2-ph-and-poh'],
   controls: [
@@ -6573,6 +6594,363 @@ registerStemLab({
       ['Solution pH', reading],
       ['Hydronium concentration', (10 ** -current).toExponential(2) + ' mol/L']
     ];
+  }
+});
+
+// labs/investigations/chromatography.js
+// The strip scale and its chemistry-bench counterpart use the same spot positions.
+function inkBands(solvent) {
+  return solvent ? [.72, .34] : [.50, .78];
+}
+
+registerStemLab({
+  id:'paper-chromatography', name:'Paper chromatography', subject:SCIENCE, topic:'Mixtures', book:'chemistry',
+  summary:'Develop an unknown ink beside two references. Measure how far each pigment travels.',
+  question:'Which reference dyes could be in the unknown ink?',
+  description:'The solvent rises through the paper. Each dye spends a different fraction of its time moving with the solvent.',
+  model:'The unknown contains two ideal dyes. In a real run, different compounds can share a retention factor and spots have finite widths.',
+  investigation:[
+    'Select Water and develop the solvent front to 6 cm. Read from the pencil origin to the centre of reference A.',
+    'Use the cursor to mark the origin, front and both spot centres. Capture A and divide each spot distance by the front distance. Which unknown spots line up?',
+    'Switch solvent and measure both references again. Capture B. Which matches survive both tests?'
+  ],
+  controls:[choiceControl('solvent','Solvent',['Water','Second solvent']),rangeControl('front','Solvent-front distance',1,8,6,.1,'cm'),rangeControl('cursor','Ruler cursor above origin',0,8,3,.1,'cm'),choiceControl('mark','Position to mark',['Origin','Solvent front','Ref A centre','Ref B centre'])],
+  initial:()=>({marks:[null,null,null,null]}),
+  changed(s,key){if(key==='solvent'||key==='front')s.marks.fill(null);},
+  actions:[['Mark ruler position',s=>{s.marks[s.mark]=s.cursor;}]],
+  paint(ctx,s){
+    const bands=inkBands(s.solvent), y=d=>330-28*d;
+    apparatusPlate(ctx,'Paper chromatography','Compare three lanes on the same strip.');
+    roundBox(ctx,55,97,215,252,9,'#cbdad3','#819c9a',3);
+    roundBox(ctx,116,110,82,230,1,'#f7ebca');
+    roundBox(ctx,65,321,195,22,3,'#88b6b8');
+    const chamberY=d=>308-23*d;
+    line(ctx,117,chamberY(0),197,chamberY(0),'#685b52');
+    line(ctx,117,chamberY(s.front),197,chamberY(s.front),'#347e89',2);
+    for(const [i,rf] of bands.entries()) oval(ctx,157,chamberY(s.front*rf),17,4,0,i?'#397aaf':'#bc476a');
+    labText(ctx,'Developing chamber',164,382,17,pale,'center');
+    roundBox(ctx,352,63,345,326,9,'#f4ead3');
+    for(let cm=0;cm<=8;cm++){
+      line(ctx,366,y(cm),377,y(cm),'#586762',2);
+      labText(ctx,cm,385,y(cm),14,'#344846');
+    }
+    const lanes=[450,542,636];
+    line(ctx,413,y(0),676,y(0),'#665c57',2);
+    line(ctx,413,y(s.front),676,y(s.front),'#347e89',2);
+    lanes.forEach((x,i)=>{
+      labText(ctx,['Ref A','Ref B','Unknown'][i],x,355,15,'#283e40','center');
+      for(let j=0;j<2;j++)if(i===j||i===2)oval(ctx,x,y(s.front*bands[j]),12,5,0,j?'#397aaf':'#bc476a');
+    });
+    ctx.save();ctx.setLineDash([4,4]);line(ctx,409,y(s.cursor),678,y(s.cursor),'#52445c');ctx.restore();
+    labText(ctx,'Migration above origin (cm)',526,86,16,'#283e40','center');
+    for(const [i,mark] of s.marks.entries()){
+      if(mark!==null)circle(ctx,[417,675,450,542][i],y(mark),7,null,'#56455b',2);
+    }
+    const [origin,front,...spots]=s.marks;
+    const markedRf=spot=>{
+      if([origin,front,spot].includes(null))return '—';
+      if(front<=origin||spot<origin||spot>front)return 'Check marks';
+      return ((spot-origin)/(front-origin)).toFixed(2);
+    };
+    return [['Solvent front',fmt(s.front,1)+' cm'],['Ruler cursor',fmt(s.cursor,1)+' cm'],['Cursor Rf',s.cursor>s.front?'Above front':(s.cursor/s.front).toFixed(2)],['Marked Rf A / B',spots.map(markedRf).join(' / ')]];
+  }
+});
+
+// labs/investigations/mechanics.js
+function leverTrial(s) {
+  const left=s.leftForce*s.leftArm/100, right=s.rightForce*s.rightArm/100;
+  return {left,right,tilt:Math.sign(Math.round((left-right)*1000))};
+}
+
+registerStemLab({
+  id:'balance-a-lever',name:'Balance a lever',subject:SCIENCE,topic:'Turning forces',book:'physics',
+  summary:'Slide two loads along a beam until their turning effects balance.',
+  question:'Can unequal weights balance at equal distances?',
+  description:'Each hanging load turns the beam about its pivot. Compare force multiplied by perpendicular distance with the beam horizontal.',
+  model:'The beam is uniform and pivoted at its centre. The display shows the initial turning direction and a small stop-limited tilt.',
+  investigation:['Put 2 N at 30 cm on the left and 3 N at 30 cm on the right. Predict which side will fall and capture A.',
+    'Move just the right load until the beam balances. Capture B and calculate each moment in N m.',
+    'Double one force and halve its distance. Predict whether the balance changes, then check.'],
+  controls:[rangeControl('leftForce','Left load',1,6,2,1,'N'),rangeControl('leftArm','Left distance',5,40,30,5,'cm'),rangeControl('rightForce','Right load',1,6,3,1,'N'),rangeControl('rightArm','Right distance',5,40,20,5,'cm')],
+  paint(ctx,s){
+    const m=leverTrial(s), angle=-m.tilt*.09;
+    apparatusPlate(ctx,'Balance a lever','Distances are measured from the central pivot.');
+    poly(ctx,[[135,305],[168,215],[204,305]],'#879da0');
+    ctx.save();ctx.translate(168,213);ctx.rotate(angle);
+    roundBox(ctx,-151,-5,302,10,2,'#d6b078');
+    for(let cm=-40;cm<=40;cm+=5)line(ctx,cm*3.5,-7,cm*3.5,cm%10?0:5,'#514941',2);
+    for(const [x,f] of [[-s.leftArm*3.5,s.leftForce],[s.rightArm*3.5,s.rightForce]]){
+      line(ctx,x,6,x,29,pale);roundBox(ctx,x-14,28,28,8+5*f,4,gold);
+    }
+    ctx.restore();
+    labText(ctx,'Moments about the pivot',359,96,20);
+    stemBar(ctx,360,162,315,18,m.left/2.4,teal,'Left   '+fmt(m.left)+' N m');
+    stemBar(ctx,360,241,315,18,m.right/2.4,gold,'Right   '+fmt(m.right)+' N m');
+    const result=['Right side falls','Balanced','Left side falls'][m.tilt+1];
+    labText(ctx,result,360,318,22);
+    return [['Left moment',fmt(m.left)+' N m'],['Right moment',fmt(m.right)+' N m'],['Beam',result]];
+  }
+});
+
+function springTrial(s,force=s.force){
+  // A simple bilinear spring with elastic unloading and a permanent set.
+  const set=Math.max(0,Math.max(force,s.peak)-4)*.02;
+  return {set,extension:force/s.k+set};
+}
+registerStemLab({
+  id:'springs-and-elastic-limits',name:'Springs and elastic limits',subject:SCIENCE,topic:'Elasticity',book:'physics',
+  summary:'Load a spring, measure its extension and look for a permanent change after unloading.',
+  question:'How can a force–extension graph reveal a stretched spring?',
+  description:'Measure from the original unloaded length. On the plot, the slope of force against extension in metres gives stiffness in N/m.',
+  model:'The spring is elastic to 4 N. Beyond that point the model adds 2 cm of permanent extension for each extra newton of maximum load. It omits oscillations.',
+  investigation:['On a fresh 50 N/m spring, capture the extension at 2 N. Predict the extension at 4 N and capture B there.',
+    'Divide the change in force by the change in extension in metres. Compare your fitted slope with the selected stiffness.',
+    'Increase the load to 6 N and unload to 0 N. Measure the permanent extension, then use Reset for a fresh spring.'],
+  controls:[rangeControl('force','Applied load',0,8,2,.5,'N'),rangeControl('k','Fresh spring stiffness',40,100,50,5,'N/m')],
+  initial:()=>({peak:2}),changed(s,key){s.peak=key==='k'?s.force:Math.max(s.force,s.peak);},
+  paint(ctx,s){
+    const {extension,set}=springTrial(s),end=170+extension*460;
+    apparatusPlate(ctx,'Load and extension','Reference length is the length of the original unloaded spring.');
+    line(ctx,70,87,245,87,pale,7);
+    for(let i=0;i<26;i++)line(ctx,155+(i===0?0:i%2?14:-14),91+(end-91)*i/26,155+(i===25?0:i%2?-14:14),91+(end-91)*(i+1)/26,blue,3);
+    roundBox(ctx,137,end,36,15+s.force*2,4,gold);
+    labText(ctx,'Force (N)',365,94,16);
+    const x=v=>389+v*950,y=f=>328-f*25;
+    for(let f=0;f<=8;f+=2){line(ctx,389,y(f),670,y(f),'#49616e');labText(ctx,f,378,y(f),13,pale,'right');}
+    for(let i=0;i<=5;i++)labText(ctx,(i*.05).toFixed(2),x(i*.05),350,13,pale,'center');
+    for(let i=0;i<8;i++){
+      const fresh=f=>f/s.k+Math.max(0,f-4)*.02;
+      line(ctx,x(fresh(i)),y(i),x(fresh(i+1)),y(i+1),teal,3);
+    }
+    if(set>0)line(ctx,x(set),y(0),x(s.peak/s.k+set),y(s.peak),gold,2);
+    circle(ctx,x(extension),y(s.force),6,coral);
+    labText(ctx,'Extension (m)',521,378,16,pale,'center');
+    return [['Load',fmt(s.force)+' N'],['Extension',fmt(extension*100)+' cm'],['Permanent set',fmt(set*100)+' cm']];
+  }
+});
+
+function tubeResponse(length,frequency,speed){
+  const phase=2*Math.PI*frequency*length/speed;
+  return 1/(1+26*Math.cos(phase)**2);
+}
+registerStemLab({
+  id:'sound-in-a-resonance-tube',name:'Sound in a resonance tube',subject:SCIENCE,topic:'Standing waves',book:'physics',
+  summary:'Sweep a closed tube through two resonance peaks and use their separation to measure sound speed.',
+  question:'How far apart are neighbouring resonances at a fixed frequency?',
+  description:'The water closes one end of the air column. Resonance occurs when an odd number of quarter wavelengths fits between the water and the open end.',
+  model:'The scale ignores end correction. The response is a normalised resonance indicator, and the speed is uniform throughout the air column.',
+  investigation:['Set 400 Hz and 336 m/s. Move the air-column length slowly from 10 cm towards the first peak. Mark it.',
+    'Find and mark the next peak. Capture the two marks and double their separation in metres to estimate wavelength.',
+    'Multiply that wavelength by the frequency. Compare your result with the sound-speed setting.'],
+  controls:[rangeControl('length','Air-column length',10,120,21,.5,'cm'),rangeControl('frequency','Tone frequency',350,600,400,10,'Hz'),rangeControl('speed','Sound speed',320,360,336,2,'m/s')],
+  initial:()=>({marks:[]}),changed(s,key){if(key!=='length')s.marks=[];},
+  actions:[['Mark this length',s=>{s.marks=[...s.marks.slice(-1),s.length];}]],
+  paint(ctx,s){
+    const response=l=>tubeResponse(l/100,s.frequency,s.speed),x=l=>375+(l-10)*2.75,y=v=>326-176*v;
+    apparatusPlate(ctx,'Resonance tube','Measure the distance between two neighbouring response peaks.');
+    line(ctx,122,89,122,357,blue,4);line(ctx,122,357,194,357,blue,4);line(ctx,194,357,194,89,blue,4);
+    const surface=97+2*s.length;
+    roundBox(ctx,126,surface,64,353-surface,3,'#5399b3');
+    labText(ctx,'Open end',155,72,15,pale,'center');labText(ctx,'Water seal',155,377,15,pale,'center');
+    labText(ctx,'Relative response',367,99,18);
+    for(let i=10;i<120;i+=.5)line(ctx,x(i),y(response(i)),x(i+.5),y(response(i+.5)),teal,2);
+    line(ctx,x(10),326,x(120),326,pale);
+    for(const cm of [10,40,80,120])labText(ctx,cm,x(cm),345,14,pale,'center');
+    for(const mark of s.marks)line(ctx,x(mark),126,x(mark),327,gold);
+    circle(ctx,x(s.length),y(response(s.length)),6,coral);labText(ctx,'Air-column length (cm)',520,377,16,pale,'center');
+    return [['Response',fmt(100*response(s.length),1)+'%'],['Marked lengths',s.marks.length?s.marks.join(', ')+' cm':'—'],['Measured speed',s.marks.length===2?fmt(2*Math.abs(s.marks[1]-s.marks[0])*s.frequency/100)+' m/s':'—']];
+  }
+});
+
+// labs/investigations/water-and-shade.js
+function catchmentBudget(s,t=s.minutes){
+  // One millimetre falling on the one-square-metre plot supplies one litre.
+  const input=s.rain*t/60, infiltrated=Math.min(input,[2,14,28][s.cover]*t/60);
+  const stored=Math.min(input-infiltrated,[.5,2,4][s.cover]);
+  return {input,infiltrated,stored,runoff:input-infiltrated-stored};
+}
+registerStemLab({
+  id:'catchment-after-rain',name:'Catchment after rain',subject:SCIENCE,topic:'Water cycle',book:'biology',
+  summary:'Rain on a square metre of paving, lawn or woodland. Account for each litre at the outlet or in the plot.',
+  question:'For the same storm, which surface delays runoff longest?',
+  description:'Water infiltrates at a surface-dependent maximum rate. Water left above ground fills shallow depressions before it runs off.',
+  model:'This one-square-metre plot starts dry. Rainfall intensity and infiltration capacity stay constant. Evaporation and inflow from neighbouring plots are omitted.',
+  investigation:['Set rain to 30 mm/h for 30 minutes on paving. Capture A and add infiltration, storage and runoff.',
+    'Keep the storm fixed and select woodland. Capture B. Where did the difference in runoff go?',
+    'On woodland, raise the intensity to 40 mm/h. Move elapsed time from zero, estimate when runoff starts and explain the bend in the curve.'],
+  controls:[choiceControl('cover','Plot surface',['Paving','Lawn','Woodland']),rangeControl('rain','Rainfall intensity',5,60,30,1,'mm/h'),rangeControl('minutes','Minutes of rain',0,60,30,1,'min')],
+  paint(ctx,s){
+    const b=catchmentBudget(s);
+    plate(ctx,'Catchment water budget','Incoming rain · blue     Runoff · amber     Infiltration · green');
+    const plot=axes(ctx,0,60,0,s.rain,'Time (min)','Cumulative volume (L)');
+    for(const [key,colour] of [['input',blue],['infiltrated',teal],['runoff',gold]]){
+      graphCurve(ctx,plot,t=>catchmentBudget(s,t)[key],colour);circle(ctx,plot.x(s.minutes),plot.y(b[key]),5,colour);
+    }
+    return Object.entries({Rainfall:b.input,Infiltrated:b.infiltrated,'Surface storage':b.stored,Runoff:b.runoff}).map(([key,v])=>[key,fmt(v,2)+' L']);
+  }
+});
+
+function potometerTrial(s){
+  const rate=.8*(1-s.humidity/100), volume=rate*s.time;
+  return {rate,volume,distance:volume/2}; // 1 µL = 1 mm³, capillary area 2 mm²
+}
+registerStemLab({
+  id:'leaf-water-loss',name:'Leaf water loss',subject:SCIENCE,topic:'Transpiration',book:'biology',
+  summary:'Follow a bubble through a graduated capillary as a model shoot takes up water.',
+  question:'How does humid air change the movement of a potometer bubble?',
+  description:'A leafy shoot draws water through a sealed tube. Multiply bubble displacement by tube cross-sectional area to estimate uptake.',
+  model:'The capillary area is 2 mm². Temperature, leaf area and airflow are fixed. Water uptake estimates transpiration because some water can remain in the plant.',
+  investigation:['Set humidity to 25% and elapsed time to 20 min. Read bubble displacement from zero and capture A.',
+    'Repeat at 75% humidity for the same time. Capture B. Calculate both uptake rates in µL/min.',
+    'Explain why the air bubble measures water entering the shoot and why this can differ from water lost by the leaves.'],
+  controls:[rangeControl('humidity','Relative humidity',0,100,25,5,'%'),rangeControl('time','Elapsed time',0,30,20,1,'min')],
+  paint(ctx,s){
+    const p=potometerTrial(s),x=d=>665-25*d;
+    apparatusPlate(ctx,'Leaf water loss','Each millimetre of bubble travel represents 2 µL of uptake.');
+    line(ctx,215,281,215,133,teal,9);
+    for(let i=0;i<5;i++){const side=i%2?1:-1;oval(ctx,215+side*17,140+22*i,27,11,side*-.52,'#71a989');}
+    roundBox(ctx,122,267,165,55,18,'#628fa0',pale,2);
+    labText(ctx,'Sealed shoot',196,356,16,pale,'center');
+    labText(ctx,'Capillary scale (mm)',360,143,18);
+    roundBox(ctx,355,208,327,30,14,'#6fa5b6',pale,2);
+    oval(ctx,x(p.distance),223,9,11,0,'#e9f4ee','#3c6978');
+    for(let i=0;i<=12;i++){
+      line(ctx,x(i),242,x(i),i%2?251:260,pale);if(i%2===0)labText(ctx,i,x(i),278,14,pale,'center');
+    }
+    return [['Displacement',fmt(p.distance)+' mm'],['Water uptake',fmt(p.volume)+' µL'],['Uptake rate',fmt(p.rate)+' µL/min']];
+  }
+});
+
+function mixingTrial(s){
+  const c=4.18, vessel=s.vessel?105:0;
+  const final=(c*s.coldMass*s.cold+c*s.hotMass*s.hot+vessel*s.cold)/(c*(s.coldMass+s.hotMass)+vessel);
+  return {final,lost:c*s.hotMass*(s.hot-final),gained:c*s.coldMass*(final-s.cold),cup:vessel*(final-s.cold)};
+}
+registerStemLab({
+  id:'mix-hot-and-cold-water',name:'Mix hot and cold water',subject:SCIENCE,topic:'Thermal equilibrium',book:'physics',
+  summary:'Predict the temperature after mixing two water samples, then account for the energy exchanged.',
+  question:'When does the final temperature lie halfway between the starting temperatures?',
+  description:'Both samples have the same specific heat capacity. An optional cup begins at the cold-water temperature and absorbs some heat.',
+  model:'No energy escapes to the room. Water has a constant specific heat capacity of 4.18 J/(g °C). The optional cup has heat capacity 105 J/°C.',
+  investigation:['Choose 100 g at 20 °C and 100 g at 60 °C, with the ideal cup. Predict the result and mix. Capture A.',
+    'Double only the cold mass. Mix and capture B. Compare the energy lost by hot water with the energy gained by cold water.',
+    'Repeat with the heat-absorbing cup. Where does the remaining energy go?'],
+  controls:[rangeControl('coldMass','Cold-water mass',25,200,100,25,'g'),rangeControl('cold','Cold temperature',0,35,20,1,'°C'),rangeControl('hotMass','Hot-water mass',25,200,100,25,'g'),rangeControl('hot','Hot temperature',40,90,60,1,'°C'),choiceControl('vessel','Mixing cup',['Ideal insulated cup','Heat-absorbing cup'])],
+  initial:()=>({mixed:false}),changed(s){s.mixed=false;},actions:[['Mix samples',s=>{s.mixed=true;}]],
+  paint(ctx,s){
+    const m=mixingTrial(s);
+    apparatusPlate(ctx,'Mixing calorimeter','Predict the final temperature before mixing.');
+    for(const [i,mass] of [s.coldMass,s.hotMass].entries()){
+      const x=44+145*i;
+      roundBox(ctx,x,142,100,146,8,null,pale,3);
+      roundBox(ctx,x+3,284-mass*.6,94,mass*.6,3,i?coral:blue);
+      labText(ctx,fmt(mass)+' g',x+50,320,18,pale,'center');
+    }
+    labText(ctx,'Temperature (°C)',362,93,20);
+    const values=[['Cold',s.cold,blue],['Hot',s.hot,coral]];
+    if(s.mixed)values.push(['Mixture',m.final,teal]);
+    values.forEach(([label,t,c],i)=>stemBar(ctx,365,159+75*i,292,16,t/100,c,label+'   '+fmt(t,1)+' °C'));
+    return [['Equilibrium',s.mixed?fmt(m.final,1)+' °C':'Awaiting mix'],...Object.entries({'Hot water lost':m.lost,'Cold water gained':m.gained,'Cup gained':m.cup}).map(([k,v])=>[k,s.mixed?fmt(v/1000,2)+' kJ':'—'])];
+  }
+});
+
+function shadeLength(height,degrees){return height/Math.tan(degrees*Math.PI/180);}
+registerStemLab({
+  id:'school-shade-survey',name:'School shade survey',subject:SCIENCE,topic:'Sun and shadows',book:'physics',
+  summary:'Survey a known post and a flagpole using their shadows on level ground.',
+  question:'Can you find a flagpole’s height without climbing it?',
+  description:'Parallel rays form similar triangles for both objects. Use the measured post height and the ratio of shadow lengths to estimate flagpole height.',
+  model:'Both objects stand vertically on level ground. The Sun is treated as a distant point source, giving a sharp shadow tip.',
+  investigation:['Set a 2 m post and a Sun elevation of 45°. Capture A and compare post height with shadow length.',
+    'Lower the Sun to 30°. Capture B and estimate flagpole height using the two shadow lengths.',
+    'Check your estimate and change the Sun angle again. Why should the estimated height stay the same?'],
+  controls:[rangeControl('post','Reference post height',1,3,2,.25,'m'),rangeControl('sun','Solar elevation',20,75,45,1,'°')],
+  initial:()=>({revealed:false}),actions:[['Check flagpole height',s=>{s.revealed=true;}]],
+  paint(ctx,s){
+    apparatusPlate(ctx,'School shade survey','Both triangles are drawn to the same scale.');
+    const a=shadeLength(s.post,s.sun),b=shadeLength(4,s.sun),scale=26;
+    for(const [x,y,h,length,label] of [[60,224,s.post,a,'Reference post'],[370,304,4,b,'Flagpole']]){
+      poly(ctx,[[x,y],[x,y-h*scale],[x+length*scale,y]],'#89c2c52f','#9abcc0');
+      line(ctx,x,y,x,y-h*scale,gold,5);line(ctx,x,y,x+length*scale,y,teal,4);
+      labText(ctx,label,x,y-h*scale-23,16);labText(ctx,fmt(length)+' m shadow',x,y+27,16);
+    }
+    return [['Post shadow',fmt(a)+' m'],['Flagpole shadow',fmt(b)+' m'],['Flagpole height',s.revealed?'4 m':'Estimate from shadows']];
+  }
+});
+
+// labs/investigations/networks-and-counts.js
+const stationPoints=[[116,188],[314,109],[333,313],[575,213]];
+const stationLinks=[[0,1,30],[1,2,20],[2,3,25],[0,2,45],[1,3,50]];
+const stationName=i=>'ABCD'[i];
+const linkName=([a,b,w])=>stationName(a)+'–'+stationName(b)+' · '+w+' m';
+function cableSurvey(selected){
+  const reachable=new Set([0]);
+  for(let pass=0;pass<stationPoints.length;pass++){
+    for(const [i,[a,b]] of stationLinks.entries())if(selected[i]&&(reachable.has(a)||reachable.has(b))){
+      reachable.add(a);reachable.add(b);
+    }
+  }
+  const length=stationLinks.reduce((sum,link,i)=>sum+(selected[i]?link[2]:0),0);
+  return {count:reachable.size,length};
+}
+registerStemLab({
+  id:'connect-field-stations',name:'Connect the field stations',subject:MATHEMATICS,topic:'Networks',book:'algebra',
+  summary:'Lay cable between four field stations and find the shortest connected network.',
+  question:'What is the smallest total cable length that connects every station?',
+  description:'The labelled distances are surveyed cable routes. A working network needs a path from the base at A to every other station.',
+  model:'Routes have fixed lengths. The map is schematic. Flat installation costs and identical cable are assumed.',
+  investigation:['Lay A–B, B–C, C–D and A–C. Capture A and trace two paths from A to C.',
+    'Remove one link while keeping every station reachable. Capture B. Which removal saves the most cable?',
+    'Find a connected solution using the three shortest links. Why must any four-station network have at least three links?'],
+  controls:[choiceControl('edge','Cable route',stationLinks.map(linkName))],initial:()=>({laid:stationLinks.map(()=>false)}),
+  actions:[['Lay or remove selected cable',s=>{s.laid[s.edge]=!s.laid[s.edge];}]],
+  paint(ctx,s){
+    const survey=cableSurvey(s.laid);
+    plate(ctx,'Field station cable map','Solid teal = installed     Dashed = available     Amber ring = selected route');
+    stationLinks.forEach(([a,b,w],i)=>{
+      const [ax,ay]=stationPoints[a],[bx,by]=stationPoints[b];
+      ctx.save();if(!s.laid[i])ctx.setLineDash([8,6]);
+      line(ctx,ax,ay,bx,by,s.laid[i]?teal:'#8da2ad',s.laid[i]?5:2);ctx.restore();
+      const x=(ax+bx)/2,y=(ay+by)/2;
+      roundBox(ctx,x-29,y-13,58,26,8,'#233743',i===s.edge?gold:null,2);labText(ctx,w+' m',x,y,14,pale,'center');
+    });
+    stationPoints.forEach(([x,y],i)=>{circle(ctx,x,y,22,'#365761',teal,2);labText(ctx,stationName(i),x,y,20,pale,'center');});
+    return [['Reachable from A',survey.count+' / 4'],['Installed length',survey.length+' m'],['Selected cable',s.laid[s.edge]?'Installed':'Available']];
+  }
+});
+
+function decaySeries(s){
+  // A repeatable Poisson sample per equal counting interval. Changing the cursor never resamples.
+  let seed=(s.trial+1)*739;
+  function uniform(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return (seed+.5)/4294967296;}
+  return Array.from({length:25},(_,t)=>{
+    const mean=s.background+(s.source?0:160*2**(-t/s.half));
+    if(!s.noise)return mean;
+    const threshold=Math.exp(-mean);
+    let count=0,product=uniform();
+    while(product>threshold){count++;product*=uniform();}
+    return count;
+  });
+}
+registerStemLab({
+  id:'half-life-from-counts',name:'Half-life from counts',subject:SCIENCE,topic:'Decay and statistics',book:'physics',
+  summary:'Sample a model counter, measure background and estimate half-life from a noisy series.',
+  question:'How does background affect a half-life estimate from counts?',
+  description:'Each point is the number of events in an equal counting window. Subtract the expected background before comparing the signal at two times.',
+  model:'The expected source count halves every model half-life. The noisy mode samples an independent Poisson count at each time. Detector efficiency is constant.',
+  investigation:['Start with reference counts and a 6 min half-life. Compare the net count at 0, 6 and 12 min.',
+    'Enable counting noise. Switch the source off and take several repeat series to estimate background. Switch it on and capture a reading.',
+    'Find when the net signal first falls to half its initial value. Repeat the series and compare estimates. Why do late readings vary so much in relative terms?'],
+  controls:[choiceControl('source','Source',['On','Off']),choiceControl('noise','Count mode',['Noiseless reference','Counting noise']),rangeControl('half','Model half-life',3,12,6,1,'min'),rangeControl('background','Mean background per window',0,24,8,1,'counts'),rangeControl('time','Inspect time',0,24,0,1,'min')],
+  initial:()=>({trial:0}),actions:[['Repeat count series',s=>{s.trial++;}]],
+  paint(ctx,s){
+    const points=decaySeries(s),raw=points[s.time],max=Math.max(200,...points);
+    plate(ctx,'Half-life from counts','Total counts · teal     Mean background · amber');
+    const g=axes(ctx,0,24,0,max,'Time (min)','Counts per window');
+    line(ctx,g.x(0),g.y(s.background),g.x(24),g.y(s.background),gold,2);
+    points.forEach((v,t)=>{if(t)line(ctx,g.x(t-1),g.y(points[t-1]),g.x(t),g.y(v),teal,2);circle(ctx,g.x(t),g.y(v),3,teal);});
+    circle(ctx,g.x(s.time),g.y(raw),7,null,coral,3);
+    return [['Time',s.time+' min'],['Total count',fmt(raw,1)],['Background subtracted',fmt(raw-s.background,1)],['Series',String(s.trial+1)]];
   }
 });
 
@@ -7700,6 +8078,13 @@ registerPrimaryLab({
 // The original measurement view remains available for every spatial instrument.
 let galleryView=null;
 const galleryScenes={
+  'paper-chromatography':[335,420,inkChamber,'Developing chamber','Orbit the glass chamber and measure the three ink lanes on the scale.'],
+  'balance-a-lever':[335,420,leverStand,'Lever stand','Inspect the pivot and hanging loads. Compare their turning moments.'],
+  'springs-and-elastic-limits':[335,420,springStand,'Spring stand','Inspect the suspended spring while loading and unloading it.'],
+  'sound-in-a-resonance-tube':[335,420,resonanceColumn,'Resonance tube','Inspect the water surface that closes the air column.'],
+  'mix-hot-and-cold-water':[335,420,mixingBench,'Calorimetry bench','Inspect the starting samples and the receiving cup.'],
+  'leaf-water-loss':[335,420,shootPotometer,'Potometer','Follow the bubble in the capillary and measure displacement on the adjacent scale.'],
+  'school-shade-survey':[335,420,shadeSurveyRig,'Field survey','Inspect the two shadows from a limited range of viewpoints.'],
   'solar-panel-angle':[326,315,solarPanelRig,'Hinged solar panel','Drag the panel view or use the camera sliders to look around. The dashed line is perpendicular to the panel.',22,86],
   'float-or-sink':[360,304,buoyancyTank,'Density tank','Choose eye level to compare the block with the waterline, or turn the tank to inspect its sides.',24,86],
   'motion-graphs-track':[680,112,motionTrack,'Trolley track','Run the trolley or scrub Time to compare its position with both graph markers.',20,81],
@@ -7708,6 +8093,7 @@ const galleryScenes={
   'separate-a-mixture':[720,420,separationRig,'Filtration bench','Predict which solid the paper will retain. Drag to look around or choose a close-up. Compare the collected masses after evaporation.'],
   'seedling-light-trial':[720,420,nurseryRig,'Greenhouse bench','Drag to turn the bench or choose a plant close-up to inspect the leaves.'],
   'water-phase-window':[355,420,phaseBench,'Glass beaker','Inspect the beaker alongside the particle model as you change the energy.'],
+  'reaction-rates':[325,420,reactionBeaker,'Reaction beaker','Drag to look around the beaker. Compare the bubbles with the slope of the gas-volume graph.'],
   'prism-table':[720,420,opticsBench,'Optical bench','Drag the prism to vary incidence, the screen to intercept the light, or the surrounding bench to look around.'],
   'circuits-lab':[720,420,electricBench,'Circuit bench','Drag an empty part of the bench to turn it. Tap the brass contacts to place the probes or tap the switch to open or close it.'],
   'circuit-service':[720,420,electricBench,'Service bench','Drag an empty part of the bench to turn it. Tap a load to measure its voltage or tap the switch to test the fuse.'],
@@ -8188,6 +8574,72 @@ function beakerWater(r, parent) {
   };
 }
 
+function reactionBeaker(ui) {
+  const r = rigTools(ui);
+  const dispose = scenePanorama(r.scene, 'chemistry-lab', ui.redraw, {brightness:.72});
+  const orbit = benchOrbit(ui, r, 'reaction', {
+    target:[0,.59,0], radius:2.87, heading:14, minPitch:10, maxPitch:28, initialPitch:16
+  });
+  r.box(0,-.12,0,4.2,.18,2.7,0x92887a,{roughness:.72,bevel:.025});
+  r.cyl(0,-.003,0,.69,.69,.055,0x465e5e,r.rubber);
+  const vessel = labBeaker(r, {...r.glass,roughness:.045,envMapIntensity:1.65});
+  const floor = .08, surface = .79;
+  // The raised meniscus catches the room light where water meets the glass.
+  const waterProfile = [[0,floor],[.478,floor],[.483,surface+.012],[.472,surface],[0,surface]];
+  const section = points => new THREE.LatheGeometry(points.map(([x,y]) => new THREE.Vector2(x,y)),48);
+  const water = r.mesh(section(waterProfile),0xa1cfda,
+    {transparent:true,opacity:.28,roughness:.12,side:THREE.DoubleSide,depthWrite:false},vessel);
+  water.renderOrder = 1;
+
+  const tablet = r.mesh(section([[0,0],[.15,0],[.174,.013],[.174,.062],[.155,.078],[0,.078]]),
+    0xf2ead5,r.finishes.porous,vessel);
+  tablet.position.y = floor;
+  const fragments = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),tablet.material,20);
+  fragments.position.y = floor;
+  vessel.add(fragments);
+  const piece = new THREE.Object3D();
+  for(let i=0;i<fragments.count;i++){
+    const angle=i*2.4, radius=.27*Math.sqrt((i+.5)/fragments.count), size=.048+.016*(i%3);
+    piece.scale.set(size,.50*size,.78*size);
+    piece.rotation.y=angle;
+    piece.position.set(radius*Math.cos(angle),size*.425,radius*Math.sin(angle));
+    piece.updateMatrix();
+    fragments.setMatrixAt(i,piece.matrix);
+  }
+
+  const bubbles = new THREE.InstancedMesh(new THREE.SphereGeometry(1,12,8),
+    new THREE.MeshStandardMaterial({color:0xd0ebef,roughness:.08,transparent:true,opacity:.67,depthWrite:false}),48);
+  bubbles.renderOrder=2;
+  bubbles.frustumCulled=false;
+  vessel.add(bubbles);
+  const bubble = new THREE.Object3D();
+  return {dispose,pointer:orbit.pointer,paint(ctx,{crushed,rate,elapsed}){
+    orbit.aim();
+    const remaining=1-gasVolume(rate,elapsed)/reactionLimit;
+    const scale=Math.cbrt(remaining);
+    tablet.visible=!crushed;
+    tablet.scale.setScalar(scale);
+    fragments.visible=crushed;
+    fragments.scale.setScalar(scale);
+    // Visible bubbles follow the instantaneous gas production rate. Their
+    // positions depend only on trial time, so camera redraws never advance them.
+    bubbles.count=elapsed>0?Math.min(48,Math.round(220*rate*remaining)):0;
+    const start=floor+(crushed?.06:.08)*scale;
+    for(let i=0;i<bubbles.count;i++){
+      const rise=(elapsed*(.43+.037*(i%7))+i*.618)%1, angle=i*2.4;
+      const radius=(crushed?.26:.16)*scale*Math.sqrt((i*.7549+.31)%1)+.042*rise;
+      const size=(.009+.003*(i%4))*(.65+.55*rise);
+      bubble.position.set(radius*Math.cos(angle)+.014*Math.sin(8*rise+angle),
+        start+(surface-start-size)*rise,radius*Math.sin(angle));
+      bubble.scale.set(size,size*1.12,size);
+      bubble.updateMatrix();
+      bubbles.setMatrixAt(i,bubble.matrix);
+    }
+    bubbles.instanceMatrix.needsUpdate=true;
+    r.draw(ctx);
+  }};
+}
+
 function grainPile(r, parent, colour, extent, size) {
   const grains=new THREE.InstancedMesh(new THREE.BoxGeometry(size,size,size),
     new THREE.MeshStandardMaterial({color:colour,roughness:.82}),80);
@@ -8352,6 +8804,159 @@ function separationRig(ui) {
     }
     else if(hit===receiver.children[0])$('#mixture-evaporate').click();
     else if(hit)$('#mixture-filter').click();
+  }};
+}
+
+// spatial/classroom-apparatus.js
+// A fixed-width apparatus view leaves the independent measurement scale visible on the right.
+function classroomBench(ui,room,{target=[0,.95,0],radius=5,heading=12}={},assemble){
+  const r=rigTools(ui);
+  const dispose=setBenchEnvironment(ui,r,room,room==='chemistry-lab'?0x837e72:0x7d857f);
+  r.plinth(3.5,2.2);
+  const camera=benchOrbit(ui,r,'bench',{target,radius,heading,minPitch:5,maxPitch:24,initialPitch:12});
+  const update=assemble(r);
+  return {dispose,pointer:camera.pointer,paint(ctx,s){camera.aim();update(s);r.draw(ctx);}};
+}
+
+function inkChamber(ui){
+  return classroomBench(ui,'chemistry-lab',{radius:4.8,heading:12},r=>{
+    const jar=labBeaker(r);jar.scale.set(1.65,1.7,1.65);
+    beakerWater(r,jar)(waterCapacity*.10);
+    r.rod([-.84,1.96,0],[.84,1.96,0],.033,0xb6a078,r.brass);
+    r.box(0,1.08,0,.99,1.68,.02,0xf3e7ca,{roughness:.97});
+    r.box(0,1.90,0,.12,.18,.05,0x77827d,r.steel);
+    const origin=.40, scale=.16;
+    r.box(0,origin,.018,.93,.012,.009,0x786d5e);
+    const front=r.box(0,origin,.019,.93,.012,.009,0x4e8787);
+    const spots=[[0,0],[1,1],[2,0],[2,1]].map(([lane,dye])=>({
+      dye,spot:r.ell((lane-1)*.29,0,.025,.067,.027,.008,dye?0x397aaf:0xbc476a)
+    }));
+    return s=>{
+      front.position.y=origin+s.front*scale;
+      for(const {dye,spot} of spots)spot.position.y=origin+s.front*inkBands(s.solvent)[dye]*scale;
+    };
+  });
+}
+
+function leverStand(ui){
+  return classroomBench(ui,'workshop',{target:[0,.54,0],radius:7.1,heading:6},r=>{
+    r.box(0,.01,0,1.10,.13,.81,0x464f4d,r.rubber);
+    for(const z of [-.22,.22])r.rod([0,.03,z],[0,.92,z],.09,0xb1bdb8,r.steel);
+    r.rod([0,.91,-.33],[0,.91,.33],.085,0xbd9959,r.brass);
+    const beam=r.group();beam.position.y=.91;
+    r.box(0,0,0,3.18,.115,.26,0xc6a574,{roughness:.53,bevel:.012},beam);
+    for(let i=-8;i<=8;i++)r.box(i*.18,.033,.134,.012,i%2?.04:.07,.008,0x342f29,{},beam);
+    const weights=[-1,1].map(side=>{
+      const hanger=r.group();beam.add(hanger);
+      r.rod([0,0,0],[0,-.28,0],.017,0xa8b5b5,r.steel,hanger);
+      const weight=r.cyl(0,-.32,0,.12,.12,.09,0xaf874b,r.brass,hanger);
+      return {side,hanger,weight};
+    });
+    return s=>{
+      beam.rotation.z=leverTrial(s).tilt*.09;
+      for(const {side,hanger,weight} of weights){
+        const load=side<0?s.leftForce:s.rightForce;
+        hanger.position.x=side*(side<0?s.leftArm:s.rightArm)*.036;
+        hanger.rotation.z=-beam.rotation.z;
+        weight.scale.y=.5+load*.52;weight.position.y=-.28-.045*weight.scale.y;
+      }
+    };
+  });
+}
+
+function springStand(ui){
+  return classroomBench(ui,'workshop',{target:[0,1.26,0],radius:5.8},r=>{
+    r.box(-.21,.04,0,1.65,.17,1.03,0x445754,r.rubber);
+    r.rod([-.66,.12,0],[-.66,2.48,0],.048,0xb8c4bd,r.steel);
+    r.rod([-.66,2.42,0],[.33,2.42,0],.041,0xbc995b,r.brass);
+    const points=[];
+    for(let i=0;i<=180;i++){
+      const a=i*Math.PI/10;
+      points.push(new THREE.Vector3(.116*Math.cos(a),-i/180,.116*Math.sin(a)));
+    }
+    const coil=r.mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),200,.018,8,false),0xc7c8b9,r.steel);
+    coil.position.set(.18,2.39,0);
+    const load=r.cyl(.18,0,0,.17,.17,.21,0xb99150,r.brass);
+    r.box(.67,1.41,-.08,.17,1.96,.05,0xdcc89d);
+    for(let i=0;i<=18;i++)r.box(.64,.54+i*.1,-.047,i%5?.055:.11,.011,.011,0x463e36);
+    return s=>{coil.scale.y=.64+springTrial(s).extension*4;load.position.y=2.39-coil.scale.y-.105;load.visible=s.force>0;};
+  });
+}
+
+function resonanceColumn(ui){
+  return classroomBench(ui,'workshop',{target:[0,1.32,0],radius:6.1},r=>{
+    r.box(0,.04,0,1.34,.16,.9,0x3f514e,r.rubber);
+    r.rod([-.42,.1,0],[-.42,2.34,0],.034,0xc2c7c2,r.steel);
+    for(const h of [.37,1.90])r.rod([-.42,h,0],[.12,h,0],.032,0xb39c64,r.brass);
+    const glass=r.mesh(new THREE.CylinderGeometry(.19,.19,2.16,48,1,true),0xd5f2ec,{...r.glass,side:THREE.DoubleSide});
+    glass.position.set(.15,1.19,0);glass.renderOrder=3;
+    const water=r.cyl(.15,0,0,.177,.177,1,0x68acbd,{transparent:true,opacity:.71,roughness:.13});
+    for(let i=0;i<=12;i++)r.box(.255,2.27-i*.16,.14,.074,.012,.015,0x637a7c);
+    // Tuning fork held above the open mouth.
+    r.rod([-.42,2.32,0],[.53,2.32,0],.022,0xb39c64,r.brass);
+    r.rod([.53,2.25,0],[.53,2.39,0],.026,0xa9b6b5,r.steel);
+    r.rod([.41,2.39,0],[.65,2.39,0],.029,0xa9b6b5,r.steel);
+    for(const x of [.41,.65])r.rod([x,2.39,0],[x,2.68,0],.025,0xa9b6b5,r.steel);
+    return s=>{const h=2.16-s.length*.016;water.scale.y=h;water.position.y=.11+h/2;};
+  });
+}
+
+function mixingBench(ui){
+  return classroomBench(ui,'chemistry-lab',{radius:6.8,target:[0,.66,0],heading:7},r=>{
+    const cups=[-1.03,0,1.03].map((x,i)=>{
+      const cup=labBeaker(r);cup.position.set(x,0,i===1?.25:-.13);
+      cup.scale.setScalar(i===1?1.08:.85);
+      return beakerWater(r,cup);
+    });
+    r.rod([0,.13,.25],[0,1.64,.25],.037,0xbac9c4,r.steel);
+    r.box(0,1.63,.25,.29,.21,.10,0x414e50,{...r.plastic,bevel:.018});
+    return s=>{
+      cups[0](s.mixed?0:waterCapacity*s.coldMass/205);cups[2](s.mixed?0:waterCapacity*s.hotMass/205);
+      cups[1](s.mixed?waterCapacity*(s.coldMass+s.hotMass)/410:0);
+    };
+  });
+}
+
+function shootPotometer(ui){
+  return classroomBench(ui,'chemistry-lab',{target:[0,.89,0],radius:6.2,heading:6},r=>{
+    const jar=labBeaker(r);jar.position.x=-.81;jar.scale.setScalar(.90);
+    beakerWater(r,jar)(waterCapacity*.9);
+    r.cyl(-.81,.99,0,.47,.43,.09,0x474c49,r.rubber);
+    r.rod([-.81,.48,0],[-.72,2.13,0],.029,0x61774b);
+    for(let i=0;i<7;i++){
+      const side=i%2?1:-1,leaf=r.ell(-.76+side*.15,1.25+i*.12,0,.24,.083,.052,i%2?0x54784c:0x6c8950);
+      leaf.rotation.z=side*.47;
+    }
+    const path=[[-.56,.54,0],[-.56,1.08,0],[-.45,1.11,0],[-.28,.39,0],[-.10,.31,0],[1.38,.31,0]];
+    r.tube(path,.058,0xc4e2df,{...r.glass,opacity:.26});
+    r.tube(path,.031,0x6ea8b0,{roughness:.22});
+    r.box(.58,.17,0,1.66,.12,.27,0xd7c8a6);
+    for(let i=0;i<=12;i++)r.box(-.1+i*.12,.238,.02,.013,.013,i%2?.09:.16,0x514c44);
+    const bubble=r.ell(0,.31,.003,.055,.039,.039,0xe3ebe6,{roughness:.12});
+    return s=>{bubble.position.x=1.34-potometerTrial(s).distance*.12;};
+  });
+}
+
+function shadeSurveyRig(ui){
+  const r=rigTools(ui);
+  const dispose=scenePanorama(r.scene,'hillside',ui.redraw);
+  const orbit=benchOrbit(ui,r,'survey',{target:[1.4,1.1,0],radius:11.8,heading:10,minPitch:9,maxPitch:33,initialPitch:19});
+  r.box(1,-.08,0,30,.16,18,0x899677,{roughness:.97});
+  const post=r.cyl(-1.40,0,.69,.07,.07,1,0xb29874,{roughness:.69});
+  r.rod([-.5,0,-1],[-.5,2.8,-1],.045,0xb1bfbc,r.steel);
+  r.box(-.19,2.58,-1,.60,.32,.013,0xbb6f54,{roughness:.94});
+  const shadows=[[-1.4,.69],[-.5,-1]].map(([x,z])=>r.box(x,.009,z,1,.008,.095,0x4c5947,{roughness:1}));
+  return {dispose,pointer:orbit.pointer,paint(ctx,s){
+    const sun=s.sun*Math.PI/180;
+    const span=.9+.7*shadeLength(4,s.sun);
+    orbit.aim([-1.4+span/2,1.10,0],Math.max(9.3,(span+1.6)*2.3));
+    r.keyLight.position.set(-6*Math.cos(sun),6*Math.sin(sun),0);
+    post.scale.y=.7*s.post;post.position.y=post.scale.y/2;
+    for(const [i,object] of shadows.entries()){
+      const length=.7*shadeLength(i?4:s.post,s.sun);object.scale.x=length;
+      object.position.x=(i?-.5:-1.4)+length/2;
+    }
+    r.draw(ctx);
   }};
 }
 
@@ -10131,10 +10736,11 @@ function renderSimulation(experiment) {
   const stageNote = experiment.stage
     ? `<p>Suggested for Year ${experiment.year}. The NSW Science and Technology K–6 syllabus sets this outcome for Stage ${experiment.stage} (Years ${experiment.stage === 2 ? '3–4' : '5–6'}).</p>`
     : '';
-  const investigation = experiment.investigation
+  const steps = experiment.investigation || classroomGuides[experiment.id];
+  const investigation = steps
     ? `<details class="investigation-steps" open>
         <summary>Investigation steps</summary>
-        <ol>${experiment.investigation.map(step => `<li>${step}</li>`).join('')}</ol>
+        <ol>${steps.map(step => `<li>${step}</li>`).join('')}</ol>
       </details>`
     : '';
 
@@ -10164,6 +10770,336 @@ function renderSimulation(experiment) {
       <section class="info-box"><h2>Useful links</h2><div class="resources">${simulationResources(experiment)}</div></section>
     </div>`;
 }
+
+// labs/classroom-guides.js
+// Guided A/B investigations for catalogue entries whose simulations have separate setup functions.
+const classroomGuides = {
+  'seedling-light-trial': [
+    "On growing day 8 compare the test plant at full light with the reference. Capture A.",
+    "Keep day 8 and give the test plant 25% light. Capture B and subtract its leaf area from the reference area in cm².",
+    "Which growing conditions would you need to match in a real trial?"
+  ],
+  'water-phase-window': [
+    "Set energy to 10 kJ and capture the temperature and liquid mass during melting.",
+    "Increase to 25 kJ and capture again. How much more water has melted while the thermometer stayed at 0 °C?",
+    "Locate the end of the plateau. What changes after the last ice melts?"
+  ],
+  'seed-flight': [
+    "Choose a seed and finish its drop from 2 m in a 1.5 m/s wind. Record its time aloft and distance.",
+    "Repeat with another shape at the same height and wind. Which seed travels farther?",
+    "Use time aloft to explain the difference. How might a gust change the outcome?"
+  ],
+  'dissolving-bench': [
+    "Put 25 g of salt in 50 mL of water. Record the dissolved mass and the residue.",
+    "Keep the water volume fixed and increase the salt to 40 g. Account for every gram in each trial.",
+    "Which reading shows the solution has reached its model capacity?"
+  ],
+  'material-circuit-tester': [
+    "Close the switch and test a metal. Compare its lamp with the result for an insulating sample.",
+    "Restore the metal but open the switch. Record the lamp state again.",
+    "What extra check distinguishes a break in the circuit from an insulating test sample?"
+  ],
+  'pulse-recovery': [
+    "Choose jogging for 3 min. Record pulse and breathing at time zero and then at the end of exercise.",
+    "Keep the activity fixed. Inspect both curves two minutes into recovery and compare each with its own resting reading.",
+    "Describe recovery in beats/min and breaths/min. How might two people doing the same exercise differ?"
+  ],
+  'moon-phases': [
+    "Move the Moon to first quarter. Capture the view from Earth and record the lit fraction.",
+    "Repeat at last quarter. Sketch where the bright half appears in each view.",
+    "Why can the same illuminated fraction correspond to two phases?"
+  ],
+  'forces-and-motion': [
+    "Start at rest with 6 N right, 2 N left and a 2 kg trolley. Run the two-second trial and capture A.",
+    "Repeat with 4 kg. Capture B at the same time. Compare both acceleration and rightward displacement.",
+    "What force would you expect to affect a real trolley that the ideal track omits?"
+  ],
+  'virtual-microscope': [
+    "Hide labels, focus the plant specimen and sketch a cell boundary. Reveal the labels to check your sketch.",
+    "Inspect cheek cells at the same zoom. Compare their boundaries and identify a second visible feature that supports your identification.",
+    "What detail limits identification at this magnification?"
+  ],
+  'separate-a-mixture': [
+    "Predict where the 8 g of sand and 4 g of salt will be after filtration. Filter the supplied mixture of sand and salt water.",
+    "Capture the residue and filtrate. Evaporate the water and capture again. Account for the mass of each solid.",
+    "Which solid travelled through the paper? Where could material be lost in a real separation?"
+  ],
+  'pendulum-data-lab': [
+    "At 0.50 m, time five swings at least three times. Capture the mean and range of the period.",
+    "Repeat at 1.00 m with the same timing procedure. Compare the change in mean period with the spread of repeated trials.",
+    "Which variation comes from timing and which comes from changing the length?"
+  ],
+  'breathing-and-blood-flow': [
+    "At rest, step through the lungs-to-heart pathway and record where oxygen enters the blood. In the airway view, use Inspect air sac to see the exchange surface.",
+    "Follow the blood to the tissues. Trace carbon dioxide back towards the air sac and capture that exchange.",
+    "Use the different gas concentrations to explain the direction of each transfer."
+  ],
+  'first-18-elements': [
+    "Select carbon-12 and record its proton and neutron counts. Choose carbon-13 and capture the same readings.",
+    "Move to the next element and compare the proton count and symbol.",
+    "Which count defines an element? Which sum gives its isotope mass number?"
+  ],
+  'rock-cycle': [
+    "Start from sedimentary rock and use heat and pressure. Record the resulting material and your path.",
+    "Reset and reach metamorphic rock through an igneous intermediate. Record the processes in order.",
+    "Which state or process would a single rock-to-rock arrow leave out?"
+  ],
+  'circuits-lab': [
+    "At 5 V, close the switch with the lamps in series. Measure across lamp A and capture the supply current and lamp voltage.",
+    "Change only the wiring to parallel. Measure across lamp A again and capture B.",
+    "Use both readings to explain the change in power for one equal-resistance lamp."
+  ],
+  'circuit-builder': [
+    "Load two parallel branches. Identify the battery and trace each closed path.",
+    "Read both branch currents, add them and compare with the battery current. Record the units and allow for rounding.",
+    "Inspect the 12 Ω branch resistor and use Remove part to open that branch. Which branch still carries current? Use Undo to restore the resistor."
+  ],
+  'immune-memory': [
+    "Select first exposure and record the antibody level at one day on the rising portion of its curve.",
+    "Switch to repeat exposure at the same day. Compare the two relative levels and the timing of each rise.",
+    "How does this model represent immune memory? What can a relative reading tell you?"
+  ],
+  'materials-test-bench': [
+    "Predict how copper, plastic and table salt will respond to a conductivity test. Record the dry results.",
+    "Keep the same samples and apply a second available test. Record two observations for one sample.",
+    "Which pair of properties supports your classification? Could one test alone distinguish every sample?"
+  ],
+  'greenhouse-effect': [
+    "Set infrared absorption to 0%. Record surface temperature and the energy leaving for space.",
+    "Increase absorption to 77% with incoming sunlight fixed. Compare temperature and the final incoming and outgoing energy.",
+    "How can the surface be warmer while the planet is still in energy balance?"
+  ],
+  'rainfall-evidence': [
+    "Capture the trend over the full selected year range. Switch the vertical scale and read the trend again.",
+    "Keep that scale and shorten the year range. Capture the new trend with its units.",
+    "Which choice changes the calculated trend and which changes the visual impression?"
+  ],
+  'reaction-rates': [
+    "At 20 °C predict whether crushing changes the early rate, eventual gas volume or both. Run a whole tablet to 60 s and capture A.",
+    "Keep 20 °C, run the crushed tablet to 60 s and capture B. Compare the early slopes and the 60.4 and 64.8 mL readings.",
+    "Both curves approach 65 mL. Explain why a measurement at 60 s and eventual yield answer different questions."
+  ],
+  'ripple-tank': [
+    "Choose the overhead measuring view at 2.4 cm/s and 1 Hz. Measure crest spacing and capture A.",
+    "Keep speed fixed and repeat at 2 Hz. Compare each measurement with wave speed divided by frequency.",
+    "What uncertainty does choosing the centre of a crest introduce?"
+  ],
+  'natural-selection': [
+    "Use pale bark and record the starting proportions of pale and dark moths. Advance several generations and capture the proportions.",
+    "Restart from the same population on dark bark and advance the same number of generations. Compare the changes.",
+    "Explain the trend in terms of survival and reproduction across generations."
+  ],
+  'osmosis': [
+    "Start with equal internal and external concentrations. Predict net water flow, apply the solution and record cell volume.",
+    "Reset, increase outside concentration and repeat. Compare the direction of net water movement with the change in volume.",
+    "Why can individual water molecules still move when net flow is zero?"
+  ],
+  'trolley-collisions': [
+    "Record the starting masses and velocities. Run an elastic collision and capture total momentum and kinetic energy.",
+    "Keep those initial conditions, make the carts stick and capture the final totals.",
+    "Which quantity is conserved in both trials? Where does kinetic energy go in the sticking collision?"
+  ],
+  'limiting-reagent': [
+    "Use 40 mL calcium solution and 60 mL carbonate solution. Each is 0.10 mol/L. Predict the limiting ion in mmol.",
+    "Mix and record the solid yield. Repeat with 80 mL carbonate and the same calcium volume.",
+    "Explain why supplying more of the excess ion does or does not change the yield."
+  ],
+  'seismic-waves': [
+    "Choose a station with a direct arrival. Record P and S arrivals separately.",
+    "Move the station into a shadow region. Compare which signals still arrive.",
+    "Use the model layers and the paths of both wave types to explain a missing arrival."
+  ],
+  'cooling-models': [
+    "Inspect the two models fitted to the first five readings. Choose a later time and write down both predictions before revealing its measurement.",
+    "Reveal the withheld reading and calculate each absolute error in °C.",
+    "Would the smaller error at one time establish which model works at all later times?"
+  ],
+  'pea-inheritance': [
+    "Cross Rr with Rr and predict the fraction of round offspring. Draw a sample of 20 seeds and capture the observed fraction.",
+    "Repeat with 100 seeds and the same cross. Compare each result with the expected fraction.",
+    "Repeat once more. Why can even a larger sample miss the expected ratio?"
+  ],
+  'ac-generator': [
+    "At 2 rotations per second, compare flux and emf at 0° and 90°. Record which quantity peaks at each angle.",
+    "Keep turns and field fixed. Double the rotation rate and compare frequency and peak emf.",
+    "Explain the emf peak in terms of how quickly the flux is changing."
+  ],
+  'acid-base-titration': [
+    "Keep the initial acid concentration fixed. Predict the equivalence volume and note the starting burette reading.",
+    "Add base, then use small increments near the colour change. Capture the lower-meniscus reading at the first persistent endpoint.",
+    "Subtract the predicted equivalence volume from your delivered volume. How does the dispensing increment affect your result?"
+  ],
+  'tsunami-shoaling': [
+    "Choose one offshore depth and record wave speed, wavelength and period.",
+    "Move into shallower water with the same period. Capture B and compare speed and wavelength separately.",
+    "Divide wavelength in kilometres by speed in km/h, then multiply by 60. Does this recover the period in minutes at both depths?"
+  ],
+  'fair-trial': [
+    "Use zero treatment effect, random allocation and blinding. Record the apparent difference between groups.",
+    "Keep the same participants and change only allocation. Then restore allocation and change only blinding.",
+    "Which design choice could explain each apparent difference without a treatment effect?"
+  ],
+  'confidence-intervals': [
+    "Hold confidence at 95% and run a batch with samples of 5. Record interval width and the fraction covering the population mean.",
+    "Repeat at sample size 40. Compare the widths and observed coverage separately.",
+    "Run another batch. Why is the observed fraction different from a guarantee for one interval?"
+  ],
+  'fraction-bench': [
+    "Set strip A to 1 shaded part out of 2 and strip B to 2 out of 4. Capture the strips and compare the endpoints.",
+    "Keep the same whole and make half again using 6 parts. How many must you shade? Capture your result.",
+    "Would counting shaded pieces alone tell you which fraction was larger?"
+  ],
+  'depot-exchange': [
+    "Start with 302 items and an order for 47. Record the hundreds, tens and ones.",
+    "Unpack one hundred and then one ten. Show that the new bundles still total 302 before dispatching.",
+    "Dispatch the order and check the remaining stock by adding 47 back."
+  ],
+  'range-planner': [
+    "Choose the Coast route with 18 L and consumption of 8 L/100 km. Calculate litres used from the route distance.",
+    "Keep the starting fuel and consumption and repeat on the Ridge route. Compare the remaining fuel.",
+    "Which real driving conditions could change the consumption rate along a route?"
+  ],
+  'projection-workshop': [
+    "Build a short stack and capture its front, top and side views. Note the block count.",
+    "Add a block directly behind an occupied front column without raising its silhouette. Capture B.",
+    "Which second projection shows the hidden change? Can a front view alone determine the block count?"
+  ],
+  'expression-press': [
+    "Set 3 groups with 2 extra units each. Choose a proposed expression that matches at x = 0.",
+    "Keep both expressions and try x = 2. If the values now differ, adjust the coefficient and test again.",
+    "Expand 3(x + 2). Which two coefficients must match for agreement at every input?"
+  ],
+  'portion-counter': [
+    "Set four pieces per whole and start with 11 pieces. Record the whole trays and remaining pieces.",
+    "Keep the tray size fixed and add one piece. Compare the new quotient and remainder.",
+    "Explain why the remainder returns to zero as the number of whole trays increases."
+  ],
+  'dotplot-bench': [
+    "Identify the largest observation. Record the median, range and interquartile range.",
+    "Move only that extreme value farther from the centre, keeping it the largest. Capture the new summaries.",
+    "Which measures changed? Use the ordered positions to explain why the middle can stay fixed."
+  ],
+  'spinner-trials': [
+    "Choose 3 gold sectors out of 8. Predict success on one wheel and spin a batch of 100.",
+    "Keep the sectors fixed and switch to both wheels landing on gold. Predict the new probability and run another batch.",
+    "Compare theoretical probabilities with observed fractions across repeats. Why do the fractions vary?"
+  ],
+  'factor-frame': [
+    "Select the challenge x² + 5x + 6 and choose two extensions whose product is 6.",
+    "Record their sum and expand the two factors. Check the middle coefficient separately from the constant.",
+    "Try another pair with the same product. Why does the product alone fail to identify the factors?"
+  ],
+  'gradient-survey': [
+    "Place A at (0,0) and B at (4,4). Record rise, run and gradient.",
+    "Move B to (1,4) and then (0,4), keeping its height fixed. Compare the two gradients.",
+    "Why does zero horizontal run prevent a numerical gradient?"
+  ],
+  'square-surfaces': [
+    "Set the legs to 3 and 4. Record the hypotenuse length and the area of its square.",
+    "Double both legs to 6 and 8 and capture the new length and area.",
+    "Compare the two scale factors and explain the difference using the dimensions of a square."
+  ],
+  'scale-print': [
+    "Use a scale factor of +1.5 and record where a chosen vertex lands relative to the centre.",
+    "Keep the centre fixed and use −1.5. Compare that vertex and the image area.",
+    "Which part of the scale factor controls area, and which part reverses the direction from the centre?"
+  ],
+  'parabola-bench': [
+    "Use a = 1, b = 0 and c = 2. Record the vertical intercept and the vertex.",
+    "Change only b to 4. Capture the new graph and compare the same two points.",
+    "Substitute x = 0 to explain which point is fixed."
+  ],
+  'function-translator': [
+    "Choose the absolute-value graph with both multipliers at 1. Move the horizontal shift by one unit and follow the corner.",
+    "Keep the shift fixed and double the vertical multiplier. Track the corner and a second point on the right branch.",
+    "Which observation distinguishes a translation from a stretch?"
+  ],
+  'ellipse-string': [
+    "Keep the major radius and axis ratio fixed. Record the two pin-to-pencil distances at 0° and 90°.",
+    "Add each pair of distances and compare the sums. Now change the minor-to-major ratio while keeping the major radius fixed.",
+    "How does pin separation change the shape you can draw with the same string length?"
+  ],
+  'sampling-transect': [
+    "Hide the census. Draw three samples of size 15 from the same population and record their means.",
+    "Reveal the census mean. Calculate the absolute error for each sample. Repeat with a larger sample.",
+    "Does increasing sample size guarantee that every individual estimate gets closer?"
+  ],
+  'unit-crossing': [
+    "Choose speed and convert 36 km/h forward. Write the factors for metres per kilometre and seconds per hour.",
+    "Use 10 as the starting value in the reverse direction. Capture the recovered speed with units.",
+    "Explain which units cancel in each direction."
+  ],
+  'pond-watch': [
+    "Keep nutrient load and temperature fixed. Log dissolved oxygen at 4 h and capture the sample time and mg/L.",
+    "Repeat at 14 h. Compare the readings and use the oxygen curve to find the daily low.",
+    "Why could two samples from the same pond support different conclusions if their times were missing?"
+  ],
+  'shadow-alignment': [
+    "Choose a solar eclipse and centre both offsets. Set the relative Moon size below 1 and capture the observer view.",
+    "Keep alignment centred and increase Moon size above 1. Compare coverage and the visible solar rim.",
+    "Which view would an observer call annular, and why does centring alone not decide it?"
+  ],
+  'reserve-network': [
+    "Leave restoration off. Advance five seasons without relocation and record vegetation and grazer populations.",
+    "Reset, change only grazer relocation and advance the same five seasons, recording changes one season at a time.",
+    "Use two named seasons to explain whether a change in one population preceded a change in another."
+  ],
+  'orbit-release': [
+    "Choose Earth, note its circular speed and set a lower launch speed. Capture the path.",
+    "Set the nearest circular-speed value, then increase speed while staying below escape speed. Compare the three trajectories.",
+    "What does the model assume about air resistance at its fixed release altitude?"
+  ],
+  'quake-headstart': [
+    "Set town distance to 100 km and processing delay to 3 s. Put the detector 20 km away and record warning time.",
+    "Keep the town and delay fixed and move the detector to 60 km. Compare alert arrival with shaking arrival.",
+    "Account separately for wave travel to the detector and the time spent processing the alert."
+  ],
+  'padding-drop': [
+    "Set 4 kg, 3 m/s and 15 mm compression. Record stopping distance and average force.",
+    "Change only compression to 30 mm and capture the new average force. Compare the ratio with the distance ratio.",
+    "Why does an average force leave the peak force during the stop uncertain?"
+  ],
+  'habitat-gases': [
+    "Keep plant units, animal units and light fixed. Advance hour by hour through daylight and note one change in oxygen.",
+    "Repeat for an hour at night. Then advance through a complete day and compare the ending oxygen with the starting value.",
+    "Use units to distinguish an hourly rate from the accumulated daily change."
+  ],
+  'stellar-fingerprint': [
+    "Select hydrogen and set radial velocity to zero. Record one line wavelength and the continuum peak.",
+    "Change temperature. Then restore temperature and change receding velocity. Record the effect of each on the spectrum.",
+    "Which observation supports an inference about motion, and which supports an inference about temperature?"
+  ],
+  'seedling-window': [
+    "Choose one parent cross, grow a tray for a week and record expected colour proportions and plant height.",
+    "Keep the cross and growing day fixed and change the light index. Compare expected colour proportions and height.",
+    "Which result reflects inheritance and which also depends on the environment?"
+  ],
+  'parent-detective': [
+    "For one unknown parent, grow five offspring. Record your inference and the evidence so far.",
+    "Keep the same parent and grow three more batches of five. Record whether your inference changes.",
+    "What would one recessive offspring establish? Why do all dominant offspring leave more uncertainty?"
+  ],
+  'coastal-carbon': [
+    "Set alkalinity to 2.3 mmol eq/L and atmospheric CO₂ to 420 ppm. Record carbonate concentration and saturation.",
+    "Keep alkalinity fixed and double CO₂ to 840 ppm. Capture both readings again.",
+    "Which reading is a concentration and which is a ratio? Use both in your explanation."
+  ],
+  'circuit-service': [
+    "Use a 6 V supply, loads of 6 Ω and 12 Ω, and a 1 A fuse. Predict the series current, close the switch and record the result.",
+    "Open the switch, change to parallel and close it again. Measure voltage across the fuse and record its state.",
+    "If the current is zero, which observation distinguishes an open switch from a blown fuse?"
+  ],
+  'trait-plots': [
+    "Choose insect resistance and record both plots at zero insect pressure.",
+    "Keep other field settings fixed and raise insect pressure. Compare the paired yield difference with the first trial.",
+    "Under what field conditions does the difference appear? What else would need controlling in real plots?"
+  ],
+  'prism-table': [
+    "Select the single 550 nm wavelength. Keep prism angle and glass index fixed while changing incidence.",
+    "Record the second-face result and look for an emerging ray at two incidence angles. In the optical bench view, also move the screen without changing the prism.",
+    "How do you distinguish a transmitted ray that misses the screen from total internal reflection?"
+  ]
+};
 
 // app/router.js
 const catalogue = $('#catalogue');

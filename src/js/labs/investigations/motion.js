@@ -22,7 +22,7 @@ registerStemLab({
   investigation: [
     'Set initial velocity to 3 m/s and acceleration to 0 m/s². Pause or scrub to 2 s and capture A.',
     'Keep the initial velocity and time the same. Set acceleration to −1.5 m/s² and capture B.',
-    'Move past 2 s. Use the sign of the velocity and the slope of the position graph to explain the reversal.'
+    'At 2 s the velocity is zero. Find when the trolley next reaches position zero. Read its velocity there and use both graph slopes to explain the difference.'
   ],
   resource: ['OpenStax · Acceleration equations and graphs', 'https://openstax.org/books/physics/pages/3-2-representing-acceleration-with-equations-and-graphs'],
   controls: [

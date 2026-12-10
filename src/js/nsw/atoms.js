@@ -23,8 +23,8 @@ function shellCounts(number) {
   return [Math.min(number, 2), Math.min(Math.max(number - 2, 0), 8), Math.max(number - 10, 0)].filter(Boolean);
 }
 
-function drawAtom(ctx, number) {
-  const [, name, mass, , imageKey, sample] = elements[number - 1];
+function drawAtom(ctx, number, mass = elements[number - 1][2]) {
+  const [, name, , , imageKey, sample] = elements[number - 1];
   const shells = shellCounts(number);
   scenePanel(ctx, '#232035', '#ac99c32c');
   textAt(ctx, 'Neutral atom', 25, 32, '#f0e9f4', 20);
@@ -77,6 +77,7 @@ function setupAtoms() {
         return `<button type="button"${helium} data-element="${index + 1}" aria-label="${name}, ${index + 1}" aria-pressed="false"><span>${index + 1}</span>${symbol}</button>`;
       }).join('')}</div>
     </fieldset>
+    <div class="control"><label for="isotope-mass">Isotope</label><select id="isotope-mass"><option value="0"></option><option value="1"></option></select></div>
     <div class="control-rows"><button type="button" class="button" id="element-prev">Previous</button>
       <button type="button" class="button" id="element-next">Next</button></div>
     <p class="feedback" id="element-use" role="status"></p>`);
@@ -84,9 +85,13 @@ function setupAtoms() {
   const previous = $('#element-prev');
   const next = $('#element-next');
   const picker = $('.periodic-picker');
+  const isotope = $('#isotope-mass');
+  isotope.addEventListener('change', render);
 
   function render() {
-    const [, name, mass, use] = elements[element - 1];
+    const [, name, referenceMass, use] = elements[element - 1];
+    const mass = referenceMass + Number(isotope.value);
+    for (const option of isotope.options) option.textContent = name + '-' + (referenceMass + Number(option.value));
     previous.disabled = element === 1;
     next.disabled = element === elements.length;
     for (const button of picker.children) button.setAttribute('aria-pressed', String(+button.dataset.element === element));
@@ -95,7 +100,7 @@ function setupAtoms() {
       ['Neutrons', String(mass - element)], ['Electron shells', shellCounts(element).join(' · ')]
     ]);
     $('#element-use').textContent = use;
-    drawAtom(ctx, element);
+    drawAtom(ctx, element, mass);
   }
   picker.addEventListener('click', event => {
     const button = event.target.closest('button[data-element]');

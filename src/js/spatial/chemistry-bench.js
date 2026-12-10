@@ -61,6 +61,72 @@ function beakerWater(r, parent) {
   };
 }
 
+function reactionBeaker(ui) {
+  const r = rigTools(ui);
+  const dispose = scenePanorama(r.scene, 'chemistry-lab', ui.redraw, {brightness:.72});
+  const orbit = benchOrbit(ui, r, 'reaction', {
+    target:[0,.59,0], radius:2.87, heading:14, minPitch:10, maxPitch:28, initialPitch:16
+  });
+  r.box(0,-.12,0,4.2,.18,2.7,0x92887a,{roughness:.72,bevel:.025});
+  r.cyl(0,-.003,0,.69,.69,.055,0x465e5e,r.rubber);
+  const vessel = labBeaker(r, {...r.glass,roughness:.045,envMapIntensity:1.65});
+  const floor = .08, surface = .79;
+  // The raised meniscus catches the room light where water meets the glass.
+  const waterProfile = [[0,floor],[.478,floor],[.483,surface+.012],[.472,surface],[0,surface]];
+  const section = points => new THREE.LatheGeometry(points.map(([x,y]) => new THREE.Vector2(x,y)),48);
+  const water = r.mesh(section(waterProfile),0xa1cfda,
+    {transparent:true,opacity:.28,roughness:.12,side:THREE.DoubleSide,depthWrite:false},vessel);
+  water.renderOrder = 1;
+
+  const tablet = r.mesh(section([[0,0],[.15,0],[.174,.013],[.174,.062],[.155,.078],[0,.078]]),
+    0xf2ead5,r.finishes.porous,vessel);
+  tablet.position.y = floor;
+  const fragments = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),tablet.material,20);
+  fragments.position.y = floor;
+  vessel.add(fragments);
+  const piece = new THREE.Object3D();
+  for(let i=0;i<fragments.count;i++){
+    const angle=i*2.4, radius=.27*Math.sqrt((i+.5)/fragments.count), size=.048+.016*(i%3);
+    piece.scale.set(size,.50*size,.78*size);
+    piece.rotation.y=angle;
+    piece.position.set(radius*Math.cos(angle),size*.425,radius*Math.sin(angle));
+    piece.updateMatrix();
+    fragments.setMatrixAt(i,piece.matrix);
+  }
+
+  const bubbles = new THREE.InstancedMesh(new THREE.SphereGeometry(1,12,8),
+    new THREE.MeshStandardMaterial({color:0xd0ebef,roughness:.08,transparent:true,opacity:.67,depthWrite:false}),48);
+  bubbles.renderOrder=2;
+  bubbles.frustumCulled=false;
+  vessel.add(bubbles);
+  const bubble = new THREE.Object3D();
+  return {dispose,pointer:orbit.pointer,paint(ctx,{crushed,rate,elapsed}){
+    orbit.aim();
+    const remaining=1-gasVolume(rate,elapsed)/reactionLimit;
+    const scale=Math.cbrt(remaining);
+    tablet.visible=!crushed;
+    tablet.scale.setScalar(scale);
+    fragments.visible=crushed;
+    fragments.scale.setScalar(scale);
+    // Visible bubbles follow the instantaneous gas production rate. Their
+    // positions depend only on trial time, so camera redraws never advance them.
+    bubbles.count=elapsed>0?Math.min(48,Math.round(220*rate*remaining)):0;
+    const start=floor+(crushed?.06:.08)*scale;
+    for(let i=0;i<bubbles.count;i++){
+      const rise=(elapsed*(.43+.037*(i%7))+i*.618)%1, angle=i*2.4;
+      const radius=(crushed?.26:.16)*scale*Math.sqrt((i*.7549+.31)%1)+.042*rise;
+      const size=(.009+.003*(i%4))*(.65+.55*rise);
+      bubble.position.set(radius*Math.cos(angle)+.014*Math.sin(8*rise+angle),
+        start+(surface-start-size)*rise,radius*Math.sin(angle));
+      bubble.scale.set(size,size*1.12,size);
+      bubble.updateMatrix();
+      bubbles.setMatrixAt(i,bubble.matrix);
+    }
+    bubbles.instanceMatrix.needsUpdate=true;
+    r.draw(ctx);
+  }};
+}
+
 function grainPile(r, parent, colour, extent, size) {
   const grains=new THREE.InstancedMesh(new THREE.BoxGeometry(size,size,size),
     new THREE.MeshStandardMaterial({color:colour,roughness:.82}),80);

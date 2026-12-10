@@ -20,7 +20,7 @@ registerStemLab({
   investigation: [
     'Set Sun elevation to 25°. Start with a horizontal panel and capture A.',
     'Keep the same elevation and beam intensity. Adjust the tilt for maximum power and capture B.',
-    'Repeat with the Sun at 70°. Describe how the angle giving maximum power changes.'
+    'Repeat with the Sun at 70°. Record both optimum tilts and peak powers in watts. Where does the panel normal point in each case?'
   ],
   resource: ['U.S. Department of Energy · Solar photovoltaic system design basics', 'https://www.energy.gov/cmei/systems/solar-photovoltaic-system-design-basics'],
   controls: [

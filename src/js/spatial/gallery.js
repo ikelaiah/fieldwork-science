@@ -1,6 +1,13 @@
 // The original measurement view remains available for every spatial instrument.
 let galleryView=null;
 const galleryScenes={
+  'paper-chromatography':[335,420,inkChamber,'Developing chamber','Orbit the glass chamber and measure the three ink lanes on the scale.'],
+  'balance-a-lever':[335,420,leverStand,'Lever stand','Inspect the pivot and hanging loads. Compare their turning moments.'],
+  'springs-and-elastic-limits':[335,420,springStand,'Spring stand','Inspect the suspended spring while loading and unloading it.'],
+  'sound-in-a-resonance-tube':[335,420,resonanceColumn,'Resonance tube','Inspect the water surface that closes the air column.'],
+  'mix-hot-and-cold-water':[335,420,mixingBench,'Calorimetry bench','Inspect the starting samples and the receiving cup.'],
+  'leaf-water-loss':[335,420,shootPotometer,'Potometer','Follow the bubble in the capillary and measure displacement on the adjacent scale.'],
+  'school-shade-survey':[335,420,shadeSurveyRig,'Field survey','Inspect the two shadows from a limited range of viewpoints.'],
   'solar-panel-angle':[326,315,solarPanelRig,'Hinged solar panel','Drag the panel view or use the camera sliders to look around. The dashed line is perpendicular to the panel.',22,86],
   'float-or-sink':[360,304,buoyancyTank,'Density tank','Choose eye level to compare the block with the waterline, or turn the tank to inspect its sides.',24,86],
   'motion-graphs-track':[680,112,motionTrack,'Trolley track','Run the trolley or scrub Time to compare its position with both graph markers.',20,81],
@@ -9,6 +16,7 @@ const galleryScenes={
   'separate-a-mixture':[720,420,separationRig,'Filtration bench','Predict which solid the paper will retain. Drag to look around or choose a close-up. Compare the collected masses after evaporation.'],
   'seedling-light-trial':[720,420,nurseryRig,'Greenhouse bench','Drag to turn the bench or choose a plant close-up to inspect the leaves.'],
   'water-phase-window':[355,420,phaseBench,'Glass beaker','Inspect the beaker alongside the particle model as you change the energy.'],
+  'reaction-rates':[325,420,reactionBeaker,'Reaction beaker','Drag to look around the beaker. Compare the bubbles with the slope of the gas-volume graph.'],
   'prism-table':[720,420,opticsBench,'Optical bench','Drag the prism to vary incidence, the screen to intercept the light, or the surrounding bench to look around.'],
   'circuits-lab':[720,420,electricBench,'Circuit bench','Drag an empty part of the bench to turn it. Tap the brass contacts to place the probes or tap the switch to open or close it.'],
   'circuit-service':[720,420,electricBench,'Service bench','Drag an empty part of the bench to turn it. Tap a load to measure its voltage or tap the switch to test the fuse.'],

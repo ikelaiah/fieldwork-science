@@ -1,5 +1,13 @@
 # 3D lab rollout checklist
 
+## Classroom investigations
+
+- [x] Add guided A/B investigations to Reaction rates and Two strips, one whole.
+- [x] Revise the other 33 NSW lessons and 35 STEM explorations using the [catalogue revision plan](catalogue-revision-plan.md).
+- [x] Add the ten proposed STEM investigations, seven orbitable apparatus views and numerical reference checks.
+
+## Completed scenery rollout
+
 - [x] Deliver Separate a mixture first. Verify the full apparatus, both close-ups, drag-versus-tap behaviour and the 8 g sand / 4 g salt recovery.
 - [x] Checkpoint the offline build, tests, screenshots at orbit limits, touch and keyboard input, and WebGL fallback.
 - [x] Upgrade Ice, liquid and vapour and Acid–base titration. Verify phase boundaries, graduations and eye-level meniscus readings.

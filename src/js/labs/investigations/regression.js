@@ -14,7 +14,7 @@ registerStemLab({
   investigation: [
     'Use the regular readings. Adjust the slope and intercept by eye, then use Fit least-squares line and capture A.',
     'Switch to Last reading unusually low. Watch the residuals, then fit the line again and capture B.',
-    'Compare the fitted slopes and the predictions at 6 s. What would you check before deciding how to handle the unusual reading?'
+    'Compare root mean squared error and predicted volume at 6 s for both fits. Which volume would you report, and what would you check about the unusual reading first?'
   ],
   resource: ['OpenStax · The regression equation', 'https://openstax.org/books/introductory-statistics-2e/pages/12-3-the-regression-equation'],
   controls: [

@@ -46,10 +46,11 @@ function renderSimulation(experiment) {
   const stageNote = experiment.stage
     ? `<p>Suggested for Year ${experiment.year}. The NSW Science and Technology K–6 syllabus sets this outcome for Stage ${experiment.stage} (Years ${experiment.stage === 2 ? '3–4' : '5–6'}).</p>`
     : '';
-  const investigation = experiment.investigation
+  const steps = experiment.investigation || classroomGuides[experiment.id];
+  const investigation = steps
     ? `<details class="investigation-steps" open>
         <summary>Investigation steps</summary>
-        <ol>${experiment.investigation.map(step => `<li>${step}</li>`).join('')}</ol>
+        <ol>${steps.map(step => `<li>${step}</li>`).join('')}</ol>
       </details>`
     : '';
 
