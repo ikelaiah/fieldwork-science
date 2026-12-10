@@ -1,5 +1,55 @@
+// The same panorama supplies the distant view and the PBR reflections.
+// Load it only while its bench is open, including when entering from an offline deep link.
+function setBenchEnvironment(ui, r, panorama, surfaceColour) {
+  const image = loadImage('environments/' + panorama + '.webp');
+  const environment = new THREE.Texture(image);
+  environment.mapping = THREE.EquirectangularReflectionMapping;
+  environment.colorSpace = THREE.SRGBColorSpace;
+  function install() {
+    environment.needsUpdate = true;
+    r.scene.background = r.scene.environment = environment;
+    r.scene.backgroundBlurriness = .045;
+    r.scene.backgroundIntensity = .85;
+  }
+  function loaded() { install(); ui.redraw(); }
+  if (hasImage(image)) install();
+  else image.addEventListener('load', loaded, {once:true});
+
+  r.box(0, -.50, 0, 8.4, .18, 4.2, surfaceColour, {roughness:.76, bevel:.035});
+  const contact = r.shadow(0, 0, 5.4, 3.65);
+  contact.position.y = -.405;
+  return () => {
+    image.removeEventListener('load', loaded);
+    environment.dispose();
+  };
+}
+
+function solarCellFinish() {
+  const cell = document.createElement('canvas');
+  cell.width = cell.height = 128;
+  const ink = cell.getContext('2d');
+  ink.fillStyle = '#183658';
+  ink.fillRect(0,0,128,128);
+  ink.fillStyle = '#677e95';
+  for(let x=3; x<128; x+=7) ink.fillRect(x,0,1,128);
+  ink.fillStyle = '#b3bdc4';
+  for(const y of [32,96]) ink.fillRect(0,y,128,2);
+  const map = new THREE.CanvasTexture(cell);
+  map.colorSpace = THREE.SRGBColorSpace;
+  return {map, roughness:.13, metalness:.39, envMapIntensity:1.45};
+}
+
 function solarPanelRig(ui) {
   const r = rigTools(ui);
+  const dispose = setBenchEnvironment(ui, r, 'hillside', 0x958369);
+  const orbit = ui.range('solar-orbit', 'Camera orbit (°)', -22, 22, 0);
+  const height = ui.range('solar-height', 'Camera elevation (°)', 6, 24, 10);
+  ui.button('Reset camera', () => {
+    orbit.value = 0;
+    height.value = 10;
+    ui.redraw();
+  });
+  let drag;
   r.plinth(3.6, 2.6);
   r.box(0, .06, 0, 1.65, .16, 1.2, 0x707c79, r.steel);
   for (const z of [-.55, .55]) {
@@ -9,14 +59,18 @@ function solarPanelRig(ui) {
   panel.position.y = 1.32;
   r.rod([0, 1.32, -.76], [0, 1.32, .76], .105, 0xa48a5f, r.brass);
   r.box(0, .08, 0, 2.25, .13, 1.36, 0xb5c0c5, {...r.steel, bevel: .03}, panel);
+  const cellFinish = solarCellFinish();
   for (let row = 0; row < 3; row++) {
     for (let col = 0; col < 6; col++) {
       r.box((col - 2.5) * .36, .155, (row - 1) * .43, .347, .025, .414,
-        0x223c58, {roughness: .22, metalness: .24}, panel);
+        0xffffff, cellFinish, panel);
     }
   }
-  r.aim([-3.0, 3.65, 4.95], [0, 1.23, 0]);
   return {paint(ctx, s) {
+    const yaw = (-31 + Number(orbit.value)) * degreesToRadians;
+    const pitch = Number(height.value) * degreesToRadians;
+    const radius = 6.25, horizontal = radius * Math.cos(pitch);
+    r.aim([horizontal*Math.sin(yaw), 1.23+radius*Math.sin(pitch), horizontal*Math.cos(yaw)], [0,1.23,0]);
     panel.rotation.z = s.tilt * degreesToRadians;
     panel.updateMatrixWorld();
     const sunAngle = s.elevation * degreesToRadians;
@@ -24,6 +78,9 @@ function solarPanelRig(ui) {
     r.keyLight.position.copy(towardSun).multiplyScalar(6);
     r.keyLight.intensity = 2.5 * s.irradiance / 1000;
     r.draw(ctx);
+    ctx.save();
+    ctx.shadowColor='#18282d';
+    ctx.shadowBlur=3;
     for (const offset of [-.74, 0, .74]) {
       const end = panel.localToWorld(new THREE.Vector3(offset, .18, 0));
       const start = end.clone().addScaledVector(towardSun, .88);
@@ -33,12 +90,18 @@ function solarPanelRig(ui) {
     const centre = panel.localToWorld(new THREE.Vector3(0, .18, 0));
     ctx.setLineDash([4, 4]);
     line(ctx, ...r.project(centre.toArray()), ...r.project(normalEnd.toArray()), '#d2fff0', 1.8);
-    ctx.setLineDash([]);
-  }};
+    ctx.restore();
+  }, pointer(x,y,start) {
+    if(start){drag={x,y,yaw:Number(orbit.value),pitch:Number(height.value)};return;}
+    orbit.value = drag.yaw - (x-drag.x)*.19;
+    height.value = drag.pitch + (y-drag.y)*.11;
+    ui.redraw();
+  }, dispose};
 }
 
 function buoyancyTank(ui) {
   const r = rigTools(ui);
+  const dispose = setBenchEnvironment(ui, r, 'workshop', 0x7f8882);
   const view = ui.select('tank-camera', 'Tank camera', ['Eye level', 'Orbit']);
   const turn = ui.range('tank-turn', 'Orbit angle (°)', -35, 35, 15);
   const waterY = 1.62, side = .78;
@@ -49,8 +112,12 @@ function buoyancyTank(ui) {
     r.box(x, 1.18, 0, .025, 2.22, 1.64, 0xd4edec, r.glass);
     for (const z of [-.81, .81]) r.rod([x, .08, z], [x, 2.29, z], .014, 0xaccccb, r.steel);
   }
-  r.box(0, (.09 + waterY)/2, 0, 2.77, waterY - .09, 1.59, 0x5da8bf,
-    {transparent: true, opacity: .32, depthWrite: false, roughness: .15});
+  r.box(0, (.09 + waterY)/2, 0, 2.77, waterY - .09, 1.59, 0x418fae,
+    {transparent: true, opacity: .39, depthWrite: false, roughness: .15});
+  const surface = r.mesh(new THREE.PlaneGeometry(2.77,1.59),0xaed5dd,
+    {...r.glass, roughness:.09, opacity:.07});
+  surface.rotation.x = -Math.PI/2;
+  surface.position.y = waterY + .001;
   r.rod([-1.38, waterY, .8], [1.38, waterY, .8], .009, 0xaddfe4);
   const specimen = r.box(0, 0, 0, side, side, side, 0xc69357, {...r.plastic, bevel: .012});
   return {paint(ctx, s) {
@@ -60,10 +127,10 @@ function buoyancyTank(ui) {
     const orbit = view.value === 'Orbit';
     turn.disabled = !orbit;
     const angle = orbit ? Number(turn.value) * Math.PI / 180 : 0;
-    r.aim([4.9*Math.sin(angle), orbit ? 2.95 : waterY, 4.9*Math.cos(angle)], [0, orbit ? 1.25 : waterY, 0]);
+    r.aim([5.5*Math.sin(angle), orbit ? 2.95 : waterY, 5.5*Math.cos(angle)], [0, 1.18, 0]);
     r.draw(ctx);
     r.tag(ctx, [0, .19, .82], fmt(submerged * 100, 1) + '% submerged');
-  }};
+  }, dispose};
 }
 
 function motionTrack(ui) {

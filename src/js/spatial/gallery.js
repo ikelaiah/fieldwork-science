@@ -1,7 +1,7 @@
 // The original measurement view remains available for every spatial instrument.
 let galleryView=null;
 const galleryScenes={
-  'solar-panel-angle':[326,315,solarPanelRig,'Hinged solar panel','Adjust the Sun elevation and panel tilt. The dashed line is perpendicular to the panel.',22,86],
+  'solar-panel-angle':[326,315,solarPanelRig,'Hinged solar panel','Drag the panel view or use the camera sliders to look around. The dashed line is perpendicular to the panel.',22,86],
   'float-or-sink':[360,304,buoyancyTank,'Density tank','Choose eye level to compare the block with the waterline, or turn the tank to inspect its sides.',24,86],
   'motion-graphs-track':[680,112,motionTrack,'Trolley track','Run the trolley or scrub Time to compare its position with both graph markers.',20,81],
   'materials-test-bench':[393,295,materialsRig,'Specimen bench','Compare the probe tips on the solid with their position in the liquid.',16,59],
