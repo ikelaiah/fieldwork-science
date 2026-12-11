@@ -89,6 +89,7 @@ const scripts = [
   'app/nsw-library.js',
   'app/stem-library.js',
   'app/previews.js',
+  'app/landing-preview.js',
   'app/observations.js',
   'app/simulation-view.js',
   'labs/classroom-guides.js',

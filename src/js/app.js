@@ -14,9 +14,7 @@ watchImages([
   ...Object.values(galleryStills), ...Object.values(instrumentCards), cellImages.plant, labImage, trolleyImage
 ], queueCardArt);
 
-$('#hero-day').addEventListener('input', drawHero);
-$('#hero-open').addEventListener('click', () => { transferMoonDay = +$('#hero-day').value; });
-photo.addEventListener('load', () => { drawHero(); queueCardArt(); });
-drawHero();
+photo.addEventListener('load', queueCardArt);
+setupLandingPreview();
 drawCardArt();
 route();

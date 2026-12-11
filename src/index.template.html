@@ -13,28 +13,45 @@
 </head>
 <body>
 <div id="catalogue">
-  <a class="skip" href="#library">Skip to simulations</a>
-  <header class="wrap nav">
+  <a class="skip" href="#nsw-labs">Skip to simulations</a>
+  <header id="library" class="wrap nav">
     <a class="brand" href="#" aria-label="Fieldwork Science home"><span class="brand-mark" aria-hidden="true"></span> Fieldwork Science</a>
     <a class="nav-link" href="https://curriculum.nsw.edu.au/learning-areas/science" target="_blank" rel="noopener noreferrer">NSW syllabuses <span class="external-icon" aria-hidden="true"></span></a>
   </header>
   <main class="wrap">
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <p class="eyebrow">NSW Science · Years 4–12 · 2027</p>
-        <h1 id="hero-title">Science in motion.</h1>
-        <p>Explore real micrographs, test circuits and investigate motion. Every lab is free to use in class or at home. No account or payment required.</p>
-        <a class="hero-action" href="#library">Explore simulations <span aria-hidden="true">↓</span></a>
+    <section class="observatory" aria-labelledby="hero-title">
+      <div class="exhibit">
+        <div class="hero-copy">
+          <p class="exhibit-subject" id="hero-subject">Astronomy / Moon phases</p>
+          <h1 id="hero-title"><span>Where did the</span> <em>Moon go?</em></h1>
+          <p class="exhibit-intro" id="hero-intro">Slide through a lunar month and watch sunlight trace the Moon’s surface.</p>
+          <div class="exhibit-actions">
+            <a class="exhibit-open" href="#moon-phases" id="hero-open">Open full lab <span aria-hidden="true">↗</span></a>
+            <a class="exhibit-browse" href="#nsw-labs">Browse labs <span aria-hidden="true">↓</span></a>
+          </div>
+        </div>
+        <div class="instrument">
+          <div class="instrument-view">
+            <canvas id="hero-art" width="1080" height="540" aria-hidden="true"></canvas>
+            <span class="instrument-caption" id="hero-caption"></span>
+          </div>
+          <div class="instrument-control">
+            <button type="button" id="hero-play" aria-label="Play lunar cycle"></button>
+            <div class="instrument-scale">
+              <div><label id="hero-label" for="hero-range">Days since new Moon</label><output for="hero-range" id="hero-reading" aria-live="off"></output></div>
+              <input type="range" id="hero-range" min="0" max="29.5" step=".1" value="11">
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="hero-art">
-        <canvas id="hero-art" width="1040" height="440" aria-hidden="true"></canvas>
-        <div class="phase-console"><div><label for="hero-day">Days since new Moon</label><output for="hero-day" id="hero-reading"></output></div>
-        <input type="range" id="hero-day" min="0" max="29.5" step=".1" value="10.5">
-        <a href="#moon-phases" id="hero-open">Explore Moon phases <span aria-hidden="true">↗</span></a></div>
+      <div class="exhibit-picker" role="group" aria-label="Choose a live preview">
+        <button type="button" data-preview="moon" aria-pressed="true"><span class="preview-thumb"></span><span>Moon phases</span></button>
+        <button type="button" data-preview="cells" aria-pressed="false"><span class="preview-thumb"></span><span>Leaf microscope</span></button>
+        <button type="button" data-preview="pendulum" aria-pressed="false"><span class="preview-thumb"></span><span>Pendulum</span></button>
       </div>
     </section>
     <nav class="collection-switch" aria-label="Simulation collections">
-      <a id="nsw-nav" href="#library">NSW science</a><a id="stem-nav" href="#stem-library">STEM explorations</a>
+      <a id="nsw-nav" href="#nsw-labs">NSW science</a><a id="stem-nav" href="#stem-library">STEM explorations</a>
     </nav>
     <section class="library" id="stem-library" aria-labelledby="stem-title" tabindex="-1" hidden>
       <div class="library-heading"><div><h2 id="stem-title">STEM explorations</h2><p>Independent maths and science activities for classroom investigations.</p></div>
@@ -44,9 +61,9 @@
       <div class="cards" id="stem-cards"></div>
       <div class="no-results" id="stem-empty" hidden><p>No matching activities.</p><button id="stem-clear" class="button">Clear search and filter</button></div>
     </section>
-    <section class="library" id="library" aria-labelledby="library-title" tabindex="-1">
+    <section class="library" id="nsw-labs" aria-labelledby="library-title" tabindex="-1">
       <div class="library-heading">
-        <div><h2 id="library-title">Simulation library</h2><p>Find a simulation by year level, syllabus topic, or concept.</p></div>
+        <div><h2 id="library-title">Simulation library</h2><p>Free, hands-on investigations for NSW Years 4–12.</p></div>
         <p class="result-count" id="result-count" role="status"></p>
       </div>
       <div class="toolbar">

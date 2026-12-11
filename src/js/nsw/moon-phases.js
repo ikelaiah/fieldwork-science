@@ -67,40 +67,6 @@ function skyBackground(ctx, width, height) {
   ctx.drawImage(nightSky, 0, 0, width, height);
 }
 
-let transferMoonDay = null;
-function drawHero() {
-  const canvas = $('#hero-art');
-  const ctx = canvas.getContext('2d');
-  const day = +$('#hero-day').value;
-  const angle = moonAngle(day);
-  ctx.setTransform(2, 0, 0, 2, 0, 0);
-  ctx.clearRect(0, 0, 520, 220);
-  ctx.save();
-  // Feather the edge of the sky into the catalogue's masthead.
-  skyBackground(ctx, 520, 220);
-  ctx.globalCompositeOperation = 'destination-in';
-  const fade = ctx.createRadialGradient(260, 108, 50, 260, 108, 253);
-  fade.addColorStop(0, '#fff');
-  fade.addColorStop(1, '#ffffff00');
-  ctx.fillStyle = fade;
-  ctx.fillRect(0, 0, 520, 220);
-  ctx.restore();
-  const cx = 260, cy = 110;
-  const glow = ctx.createRadialGradient(cx, cy, 57, cx, cy, 153);
-  glow.addColorStop(0, '#9b96ba48');
-  glow.addColorStop(1, '#9996ba00');
-  circle(ctx, cx, cy, 153, glow);
-  for (let i = 0; i < 64; i++) {
-    const a = i * Math.PI / 32;
-    const r = i % 8 === 0 ? 101 : 96;
-    line(ctx, cx + Math.cos(a)*92, cy + Math.sin(a)*92, cx + Math.cos(a)*r, cy + Math.sin(a)*r, '#d5dbec72', 1);
-  }
-  moonDisc(ctx, cx, cy, 83, angle, '#292f41');
-  const phase = phaseNames[moonPhaseIndex(day)];
-  $('#hero-reading').textContent = day.toFixed(1) + ' d · ' + phase;
-  $('#hero-day').setAttribute('aria-valuetext', 'Day ' + day.toFixed(1) + ', ' + phase);
-}
-
 function earthDisc(ctx, x, y, radius) {
   const air = ctx.createRadialGradient(x, y, radius - 1, x, y, radius + 5);
   air.addColorStop(0, '#81c7ffb3');
@@ -176,7 +142,7 @@ function drawMoonScene(ctx, day) {
   textAt(ctx, 'Southern Hemisphere view', 570, 370, '#d6cbe0', 14, 'center', 500);
 }
 
-function setupMoon() {
+function setupMoon(previewDay = 0) {
   const ctx = sceneContext();
   const controls = $('#controls');
   controls.innerHTML = `
@@ -202,8 +168,7 @@ function setupMoon() {
   const select = $('#choose-phase');
   const play = $('#moon-play');
   const status = $('#moon-status');
-  let day = transferMoonDay ?? 0;
-  transferMoonDay = null;
+  let day = previewDay;
   let frame = 0;
   let startedAt = null;
   let initialDay = 0;

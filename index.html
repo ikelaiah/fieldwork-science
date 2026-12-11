@@ -35,6 +35,106 @@
   .skip { position: fixed; z-index: 10; top: 8px; left: 8px; padding: 10px 15px; background: white; transform: translateY(-150%); }
   .skip:focus { transform: none; }
   .nav { min-height: 75px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+  #catalogue {
+    --signal: #deef9d;
+    --panel: #151e2b;
+    --field-line: #ffffff2b;
+    --mono: 'Cascadia Mono', Consolas, monospace;
+  }
+  #catalogue .brand-mark { background: var(--signal); color: #263429; border-radius: 50%; }
+  .observatory {
+    --light: #f8f7ec;
+    overflow: hidden;
+    border-radius: 18px;
+    background: var(--panel);
+    color: var(--light);
+  }
+  .exhibit {
+    display: grid;
+    grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+    align-items: center;
+    gap: clamp(16px, 3vw, 60px);
+    padding: clamp(28px, 3.4vw, 56px) clamp(24px, 4.4vw, 76px);
+    background: radial-gradient(ellipse at 74% 40%, #304053, transparent 59%);
+  }
+  [data-mode=cells] .exhibit { background: radial-gradient(ellipse at 74% 40%, #384c40, transparent 59%); }
+  [data-mode=pendulum] .exhibit { background: radial-gradient(ellipse at 74% 40%, #4c403b, transparent 59%); }
+  .exhibit-subject, .instrument-caption {
+    font: 600 12px/1.45 var(--mono);
+    letter-spacing: .075em;
+    text-transform: uppercase;
+  }
+  .exhibit-subject { color: var(--signal); }
+  .exhibit h1 {
+    margin: 16px 0;
+    font: 550 clamp(46px, 5.5vw, 86px)/.99 var(--sans);
+    letter-spacing: -.065em;
+  }
+  .exhibit h1 em { display: block; font: italic 400 1.08em/.99 var(--display); letter-spacing: -.06em; }
+  .exhibit-intro { max-width: 34ch; color: #d1d9df; font-size: clamp(15px, 1.15vw, 18px); }
+  .exhibit-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px 22px; margin-top: 24px; }
+  .exhibit-actions a { display: inline-flex; gap: 12px; align-items: center; min-height: 44px; font-size: 14px; font-weight: 700; text-decoration: none; }
+  .exhibit-open { padding: 0 18px; border-radius: 6px; background: var(--signal); color: #192220; }
+  .exhibit-open:hover { background: #eeffb0; }
+  .exhibit-browse:hover { text-decoration: underline; text-underline-offset: 5px; }
+  .observatory :focus-visible { outline-color: #ecffa6; }
+  .instrument { width: 100%; max-width: 615px; justify-self: center; }
+  .instrument-view {
+    position: relative; display: grid; justify-items: center;
+    background-image: linear-gradient(#d8efef0b 1px, transparent 1px), linear-gradient(90deg, #d8efef0b 1px, transparent 1px);
+    background-size: 34px 34px;
+    border-inline: 1px solid #ffffff0b;
+  }
+  .instrument-view canvas { display: block; width: 100%; height: auto; }
+  .instrument-caption { color: #d7e1d0; font-size: 11px; padding: 3px 6px 12px; text-align: center; }
+  .instrument-control { display: flex; align-items: center; gap: 14px; border-top: 1px solid var(--field-line); padding: 12px 6px 0; }
+  #hero-play {
+    display: grid; place-items: center; flex: none; width: 42px; height: 42px;
+    border: 1px solid #839487; border-radius: 50%; background: transparent; color: var(--signal);
+  }
+  #hero-play:hover { background: #ffffff13; }
+  #hero-play::before { content: ''; border-block: 5px solid transparent; border-left: 8px solid currentColor; margin-left: 3px; }
+  #hero-play[data-playing=true]::before { width: 9px; height: 12px; border: 0; border-inline: 3px solid currentColor; margin: 0; }
+  .instrument-scale { flex: 1; min-width: 0; }
+  .instrument-scale > div { display: flex; justify-content: space-between; gap: 8px; font: 600 12px/1.5 var(--mono); }
+  .instrument-scale output { color: var(--signal); white-space: nowrap; }
+  .instrument-scale input { display: block; width: 100%; margin: 0; height: 26px; accent-color: var(--signal); cursor: pointer; }
+  .exhibit-picker { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--field-line); }
+  .exhibit-picker button {
+    position: relative; display: flex; justify-content: center; align-items: center; gap: 13px;
+    padding: 14px 8px; background: #101822; color: #c2ccd1; border: 0; font-weight: 650;
+  }
+  .exhibit-picker button + button { border-left: 1px solid var(--field-line); }
+  .exhibit-picker button:hover { background: #26323a; }
+  .exhibit-picker button[aria-pressed=true] { background: #273238; color: var(--light); box-shadow: inset 0 -3px var(--signal); }
+  .exhibit-picker button:focus-visible { z-index: 1; outline-offset: -5px; }
+  .preview-thumb { width: 34px; height: 34px; flex: none; background-size: cover; background-position: center; border-radius: 50%; }
+  .collection-switch { display: flex; align-items: center; gap: 24px; margin: 24px 0 0; border-bottom: 1px solid var(--line); }
+  .collection-switch a { padding: 10px 0; text-decoration: none; font-weight: 680; color: var(--muted); }
+  .collection-switch a[aria-current=page] { color: var(--ink); box-shadow: inset 0 -3px #364b3d; }
+  .collection-switch a:hover { color: #284b39; }
+  @media (max-width: 700px) {
+    .exhibit { grid-template-columns: 1fr; gap: 15px; padding: 24px 22px 16px; }
+    .exhibit h1 { font-size: clamp(38px, 7vw, 52px); margin: 9px 0; }
+    .exhibit h1 em { display: inline; }
+    .exhibit-intro { max-width: 46ch; }
+    .exhibit-actions { margin-top: 14px; }
+    .instrument { max-width: 450px; }
+    .exhibit-picker button { flex-direction: column; gap: 5px; font-size: 12px; padding: 10px 4px; }
+    .preview-thumb { width: 26px; height: 26px; }
+    .collection-switch { gap: 18px; font-size: 14px; }
+  }
+  @media (max-width: 380px) {
+    #library .brand { font-size: 15px; gap: 5px; white-space: nowrap; }
+    #library .brand-mark { width: 25px; height: 25px; }
+    #library .nav-link { font-size: 11px; gap: 4px; white-space: nowrap; }
+    .exhibit { padding-inline: 16px; }
+    .exhibit-actions { gap: 12px; }
+    .exhibit-actions a { gap: 6px; font-size: 13px; }
+    .exhibit-open { padding-inline: 12px; }
+    .instrument-control { gap: 8px; padding-inline: 0; }
+    .instrument-scale > div { font-size: 11px; }
+  }
   .brand { display: inline-flex; align-items: center; gap: 11px; text-decoration: none; font-size: 20px; font-weight: 750; letter-spacing: -.65px; }
   .brand-mark {
     position: relative; display: grid; place-items: center; width: 35px; height: 35px;
@@ -52,22 +152,7 @@
   }
   .nav-link { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 650; text-decoration: none; }
   .nav-link:hover, footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
-  .hero {
-    position: relative; isolation: isolate; display: grid; grid-template-columns: 1fr 1fr;
-    min-height: 335px; overflow: hidden; border-radius: 23px;
-    background: radial-gradient(ellipse at 77% 58%, #3b3253, #242035 54%, #201c30 72%); color: #fff8f0;
-  }
-  .hero-copy { z-index: 1; padding: 49px 0 43px 47px; align-self: center; }
   .eyebrow { font-size: 11px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
-  .hero .eyebrow { color: #f1ba9d; display: flex; align-items: center; gap: 9px; }
-  .hero .eyebrow::before { width: 7px; height: 7px; border-radius: 50%; background: #f2a280; content: ''; }
-  .hero h1 { margin: 12px 0 13px; font: 400 clamp(48px, 5.6vw, 79px)/.99 var(--display); letter-spacing: -.055em; white-space: nowrap; }
-  .hero p { max-width: 360px; color: #e2dce8; font-size: 15px; line-height: 1.65; }
-  .hero-action { display: inline-flex; align-items: center; gap: 16px; min-height: 44px; margin-top: 23px; padding: 0 15px; border-radius: 8px; background: #f3a987; color: #281d2d; font-weight: 740; font-size: 13px; text-decoration: none; }
-  .hero-action:hover { background: #ffc0a4; }
-  .hero-action:focus-visible { outline-color: #ffd0ae; }
-  .hero-art { position: relative; overflow: hidden; min-height: 100%; }
-  .hero-art canvas { position: absolute; width: 100%; height: 100%; object-fit: cover; }
   .library { padding-top: 39px; scroll-margin-top: 18px; }
   .library h2, .sim-more h2 { font: 400 clamp(33px, 4vw, 42px)/1.07 var(--display); letter-spacing: -.046em; }
   .library-heading { display: flex; justify-content: space-between; align-items: end; gap: 16px; }
@@ -204,15 +289,12 @@
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   @media (max-width: 970px) {
     .wrap { width: calc(100% - 48px); }
-    .hero-copy { padding-left: 33px; }
     .toolbar { flex-wrap: wrap; }
     .cards { gap: 12px; }
   }
   @media (max-width: 800px) {
     .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .sim-grid, .sim-more { grid-template-columns: minmax(0, 1fr); }
-    .hero h1 { font-size: clamp(44px, 7.7vw, 64px); }
-    .hero { min-height: 300px; }
   }
   @media (max-width: 540px) {
     .wrap { width: calc(100% - 30px); }
@@ -220,13 +302,6 @@
     .brand { font-size: 17px; gap: 7px; }
     .brand-mark { width: 30px; height: 30px; border-radius: 8px; }
     .nav-link { font-size: 12px; }
-    .hero { grid-template-columns: 1fr; min-height: auto; border-radius: 16px; }
-    .hero-copy { padding: 26px 20px 0; }
-    .hero h1 { font-size: clamp(35px, 10vw, 52px); white-space: normal; }
-    .hero p { font-size: 14px; }
-    .hero-action { margin-top: 14px; }
-    .hero-art { height: 182px; margin-top: -4px; }
-    .hero-art canvas { object-fit: contain; mask-image: linear-gradient(transparent, #000 20%); }
     .library { padding-top: 28px; }
     .library-heading { align-items: start; }
     .library-heading p { font-size: 13px; }
@@ -259,21 +334,11 @@
   @media (max-width: 340px) {
     .cards { grid-template-columns: 1fr; }
     .library-heading { display: block; }
-    .hero h1 { font-size: 35px; }
   }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     *, *::before, *::after { transition-duration: 0s !important; }
   }
-.hero { background: radial-gradient(ellipse at 80% 48%,#334357 0%,#202538 49%,#191c2d 80%); }
-.hero-art { display: grid; align-content: center; justify-items: center; padding: 12px 24px 18px; }
-.hero-art canvas { position: static; width: 100%; height: auto; max-height: 220px; object-fit: contain; }
-.phase-console { width: min(315px,100%); color: #f1f4f6; }
-.phase-console > div { display:flex; gap:8px; justify-content:space-between; align-items:baseline; font-size:12px; }
-.phase-console label {font-weight:650;}
-.phase-console output {color:#c6e8df; font-variant-numeric:tabular-nums;}
-.phase-console input {width:100%; accent-color:#a8e2d0; margin:4px 0; height:24px; cursor:pointer;}
-.phase-console a {display:block; width:fit-content; margin-left:auto; color:#f9c5ab; font-size:12px; font-weight:700; text-underline-offset:3px;}
 .card:hover {box-shadow:0 7px 24px #21273b20;}
 .stage {position:relative; background:#222738;}
 .gesture-area {position:absolute; touch-action:none; cursor:crosshair;}
@@ -302,8 +367,6 @@
 .capture-table th,.capture-table td {padding:7px; text-align:left; border-bottom:1px solid #bccdc4;}
 .capture-table .changed td:last-child {font-weight:750; color:#205647; background:#d8e9df;}
 @media(max-width:540px) {
-  .hero-art {height:auto; padding:0 18px 18px; margin:0;}
-  .hero-art canvas {height:160px; mask-image:none;}
   .comparison {padding:14px;}
   #sim-content:has(.investigation-steps) .readouts:has(.measure:nth-child(4)) {display:grid; grid-template-columns:repeat(2, minmax(0, 1fr));}
   #sim-content:has(.investigation-steps) .readouts:has(.measure:nth-child(4)) .measure:nth-child(3) {border-left:0;}
@@ -312,9 +375,6 @@
   .capture-table {font-size:12px;}
 }
 
-.collection-switch{display:flex;gap:8px;flex-wrap:wrap;margin:24px 0 0}
-.collection-switch a{padding:9px 16px;border:1px solid #bbc7c5;border-radius:24px;text-decoration:none;font-weight:680;color:#27483e}
-.collection-switch a[aria-current=page]{background:#294a41;border-color:#294a41;color:white}
 .stem-entry .card-art{background:#1d3442}.stem-entry .topic{color:#356458}.stem-entry .card-link span{background:#dcefe9}
  .gallery-tools{border:1px solid #c6c2ba;border-radius:10px;padding:.7rem .8rem;min-width:0}.gallery-options{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.5rem}.gallery-options[hidden]{display:none}.gallery-range{display:grid;gap:.2rem;flex:1 1 8rem;font-size:.85rem}.gallery-range input,.gallery-range select{width:100%}.gallery-tools select{max-width:100%}
 
@@ -329,28 +389,45 @@
 </head>
 <body>
 <div id="catalogue">
-  <a class="skip" href="#library">Skip to simulations</a>
-  <header class="wrap nav">
+  <a class="skip" href="#nsw-labs">Skip to simulations</a>
+  <header id="library" class="wrap nav">
     <a class="brand" href="#" aria-label="Fieldwork Science home"><span class="brand-mark" aria-hidden="true"></span> Fieldwork Science</a>
     <a class="nav-link" href="https://curriculum.nsw.edu.au/learning-areas/science" target="_blank" rel="noopener noreferrer">NSW syllabuses <span class="external-icon" aria-hidden="true"></span></a>
   </header>
   <main class="wrap">
-    <section class="hero" aria-labelledby="hero-title">
-      <div class="hero-copy">
-        <p class="eyebrow">NSW Science · Years 4–12 · 2027</p>
-        <h1 id="hero-title">Science in motion.</h1>
-        <p>Explore real micrographs, test circuits and investigate motion. Every lab is free to use in class or at home. No account or payment required.</p>
-        <a class="hero-action" href="#library">Explore simulations <span aria-hidden="true">↓</span></a>
+    <section class="observatory" aria-labelledby="hero-title">
+      <div class="exhibit">
+        <div class="hero-copy">
+          <p class="exhibit-subject" id="hero-subject">Astronomy / Moon phases</p>
+          <h1 id="hero-title"><span>Where did the</span> <em>Moon go?</em></h1>
+          <p class="exhibit-intro" id="hero-intro">Slide through a lunar month and watch sunlight trace the Moon’s surface.</p>
+          <div class="exhibit-actions">
+            <a class="exhibit-open" href="#moon-phases" id="hero-open">Open full lab <span aria-hidden="true">↗</span></a>
+            <a class="exhibit-browse" href="#nsw-labs">Browse labs <span aria-hidden="true">↓</span></a>
+          </div>
+        </div>
+        <div class="instrument">
+          <div class="instrument-view">
+            <canvas id="hero-art" width="1080" height="540" aria-hidden="true"></canvas>
+            <span class="instrument-caption" id="hero-caption"></span>
+          </div>
+          <div class="instrument-control">
+            <button type="button" id="hero-play" aria-label="Play lunar cycle"></button>
+            <div class="instrument-scale">
+              <div><label id="hero-label" for="hero-range">Days since new Moon</label><output for="hero-range" id="hero-reading" aria-live="off"></output></div>
+              <input type="range" id="hero-range" min="0" max="29.5" step=".1" value="11">
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="hero-art">
-        <canvas id="hero-art" width="1040" height="440" aria-hidden="true"></canvas>
-        <div class="phase-console"><div><label for="hero-day">Days since new Moon</label><output for="hero-day" id="hero-reading"></output></div>
-        <input type="range" id="hero-day" min="0" max="29.5" step=".1" value="10.5">
-        <a href="#moon-phases" id="hero-open">Explore Moon phases <span aria-hidden="true">↗</span></a></div>
+      <div class="exhibit-picker" role="group" aria-label="Choose a live preview">
+        <button type="button" data-preview="moon" aria-pressed="true"><span class="preview-thumb"></span><span>Moon phases</span></button>
+        <button type="button" data-preview="cells" aria-pressed="false"><span class="preview-thumb"></span><span>Leaf microscope</span></button>
+        <button type="button" data-preview="pendulum" aria-pressed="false"><span class="preview-thumb"></span><span>Pendulum</span></button>
       </div>
     </section>
     <nav class="collection-switch" aria-label="Simulation collections">
-      <a id="nsw-nav" href="#library">NSW science</a><a id="stem-nav" href="#stem-library">STEM explorations</a>
+      <a id="nsw-nav" href="#nsw-labs">NSW science</a><a id="stem-nav" href="#stem-library">STEM explorations</a>
     </nav>
     <section class="library" id="stem-library" aria-labelledby="stem-title" tabindex="-1" hidden>
       <div class="library-heading"><div><h2 id="stem-title">STEM explorations</h2><p>Independent maths and science activities for classroom investigations.</p></div>
@@ -360,9 +437,9 @@
       <div class="cards" id="stem-cards"></div>
       <div class="no-results" id="stem-empty" hidden><p>No matching activities.</p><button id="stem-clear" class="button">Clear search and filter</button></div>
     </section>
-    <section class="library" id="library" aria-labelledby="library-title" tabindex="-1">
+    <section class="library" id="nsw-labs" aria-labelledby="library-title" tabindex="-1">
       <div class="library-heading">
-        <div><h2 id="library-title">Simulation library</h2><p>Find a simulation by year level, syllabus topic, or concept.</p></div>
+        <div><h2 id="library-title">Simulation library</h2><p>Free, hands-on investigations for NSW Years 4–12.</p></div>
         <p class="result-count" id="result-count" role="status"></p>
       </div>
       <div class="toolbar">
@@ -1566,40 +1643,6 @@ function skyBackground(ctx, width, height) {
   ctx.drawImage(nightSky, 0, 0, width, height);
 }
 
-let transferMoonDay = null;
-function drawHero() {
-  const canvas = $('#hero-art');
-  const ctx = canvas.getContext('2d');
-  const day = +$('#hero-day').value;
-  const angle = moonAngle(day);
-  ctx.setTransform(2, 0, 0, 2, 0, 0);
-  ctx.clearRect(0, 0, 520, 220);
-  ctx.save();
-  // Feather the edge of the sky into the catalogue's masthead.
-  skyBackground(ctx, 520, 220);
-  ctx.globalCompositeOperation = 'destination-in';
-  const fade = ctx.createRadialGradient(260, 108, 50, 260, 108, 253);
-  fade.addColorStop(0, '#fff');
-  fade.addColorStop(1, '#ffffff00');
-  ctx.fillStyle = fade;
-  ctx.fillRect(0, 0, 520, 220);
-  ctx.restore();
-  const cx = 260, cy = 110;
-  const glow = ctx.createRadialGradient(cx, cy, 57, cx, cy, 153);
-  glow.addColorStop(0, '#9b96ba48');
-  glow.addColorStop(1, '#9996ba00');
-  circle(ctx, cx, cy, 153, glow);
-  for (let i = 0; i < 64; i++) {
-    const a = i * Math.PI / 32;
-    const r = i % 8 === 0 ? 101 : 96;
-    line(ctx, cx + Math.cos(a)*92, cy + Math.sin(a)*92, cx + Math.cos(a)*r, cy + Math.sin(a)*r, '#d5dbec72', 1);
-  }
-  moonDisc(ctx, cx, cy, 83, angle, '#292f41');
-  const phase = phaseNames[moonPhaseIndex(day)];
-  $('#hero-reading').textContent = day.toFixed(1) + ' d · ' + phase;
-  $('#hero-day').setAttribute('aria-valuetext', 'Day ' + day.toFixed(1) + ', ' + phase);
-}
-
 function earthDisc(ctx, x, y, radius) {
   const air = ctx.createRadialGradient(x, y, radius - 1, x, y, radius + 5);
   air.addColorStop(0, '#81c7ffb3');
@@ -1675,7 +1718,7 @@ function drawMoonScene(ctx, day) {
   textAt(ctx, 'Southern Hemisphere view', 570, 370, '#d6cbe0', 14, 'center', 500);
 }
 
-function setupMoon() {
+function setupMoon(previewDay = 0) {
   const ctx = sceneContext();
   const controls = $('#controls');
   controls.innerHTML = `
@@ -1701,8 +1744,7 @@ function setupMoon() {
   const select = $('#choose-phase');
   const play = $('#moon-play');
   const status = $('#moon-status');
-  let day = transferMoonDay ?? 0;
-  transferMoonDay = null;
+  let day = previewDay;
   let frame = 0;
   let startedAt = null;
   let initialDay = 0;
@@ -2071,7 +2113,7 @@ function drawCellsScene(ctx, specimen, magnification, labels, panX, panY,focus=0
   textAt(ctx, `${magnification.toFixed(1)}× zoom`, 695, 383, '#e3e9df', 18, 'right');
 }
 
-function setupCells() {
+function setupCells(initialZoom = 1) {
   const ctx = sceneContext();
   $('#controls').innerHTML = `
     <h2 id="controls-title">Controls</h2>
@@ -2092,6 +2134,7 @@ function setupCells() {
   const plantButton = $('#plant-cell');
   const animalButton = $('#animal-cell');
   const zoom = $('#cell-zoom');
+  zoom.value = initialZoom;
   const labels = $('#cell-labels');
   let specimen = 'plant';
   const slideX = $('#slide-x');
@@ -2620,7 +2663,7 @@ function drawPendulum(ctx, length, elapsed, trials) {
   textAt(ctx, 'Recorded trial', 480, 377, '#4a4054', 13);
 }
 
-function setupPendulum() {
+function setupPendulum(initialLength = .65) {
   const ctx = sceneContext();
   simulationControls(`
     <div class="control"><label for="pendulum-length">Pendulum length <output id="length-value" for="pendulum-length">0.65 m</output></label>
@@ -2630,6 +2673,7 @@ function setupPendulum() {
     <p id="pendulum-result" class="feedback" role="status">Repeat a trial at the same length to compare timings.</p>
     <div id="trial-list" class="trial-list" hidden></div>`);
   const lengthInput = $('#pendulum-length');
+  lengthInput.value = initialLength;
   const run = $('#pendulum-run');
   const feedback = $('#pendulum-result');
   const trialList = $('#trial-list');
@@ -11973,6 +12017,151 @@ function drawYear12Thumbnail(ctx, theme) {
   }
 }
 
+// app/landing-preview.js
+let pendingPreview = null;
+
+const landingPreviews = {
+  moon: {
+    id: 'moon-phases', subject: 'Astronomy / Moon phases', title: ['Where did the', 'Moon go?'],
+    intro: 'Slide through a lunar month and watch sunlight trace the Moon’s surface.',
+    label: 'Days since new Moon', min: 0, max: lunarMonth, step: .1, value: 11,
+    reading: value => value.toFixed(1) + ' days',
+    caption: value => phaseNames[moonPhaseIndex(value)] + ' · ' + Math.round(50 * (1 - Math.cos(moonAngle(value)))) + '% lit',
+    thumbnail: photo, play: 'lunar cycle'
+  },
+  cells: {
+    id: 'virtual-microscope', subject: 'Biology / Microscopy', title: ['Look inside', 'a leaf.'],
+    intro: 'Zoom into a real Elodea leaf. Look for the green chloroplasts tucked inside each cell.',
+    label: 'Digital zoom', min: 1, max: 2.5, step: .1, value: 1,
+    reading: value => value.toFixed(1) + '×', caption: () => 'Elodea leaf · Light micrograph',
+    thumbnail: cellImages.plant
+  },
+  pendulum: {
+    id: 'pendulum-data-lab', subject: 'Physics / Periodic motion', title: ['What slows', 'a swing?'],
+    intro: 'Lengthen the string, then press play. Watch how long the bob takes to come back.',
+    label: 'String length', min: .25, max: 1.25, step: .05, value: .65,
+    reading: value => value.toFixed(2) + ' m', caption: value => 'Swing period · ' + swingPeriod(value).toFixed(2) + ' s',
+    thumbnail: instrumentCards.pendulum, play: 'pendulum'
+  }
+};
+
+function drawLandingInstrument(ctx, mode, value, elapsed) {
+  const cx = 270, cy = 135, radius = 103;
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  ctx.clearRect(0, 0, 540, 270);
+  if (mode === 'moon') {
+    stars(ctx, 540, 270, 105);
+    oval(ctx, cx, cy, 232, 73, -.31, null, '#8fa4c55c');
+    oval(ctx, cx, cy, 237, 78, -.31, null, '#8294ba24');
+  }
+  if (mode === 'pendulum') {
+    const reach = 168 * value;
+    const angle = pendulumAngle(value, elapsed);
+    const x = cx + reach * Math.sin(angle), y = 32 + reach * Math.cos(angle);
+    ctx.beginPath();
+    ctx.arc(cx, 32, reach, Math.PI / 2 - .1745, Math.PI / 2 + .1745);
+    ctx.strokeStyle = '#e4cfa085';
+    ctx.stroke();
+    line(ctx, cx - 62, 27, cx + 62, 27, '#a2abae', 3);
+    line(ctx, cx, 32, x, y, '#eff0dd', 2);
+    circle(ctx, cx, 32, 5, '#ecd49c');
+    const brass = ctx.createRadialGradient(x - 6, y - 7, 1, x, y, 16);
+    brass.addColorStop(0, '#ffefcc');
+    brass.addColorStop(.45, '#e1b879');
+    brass.addColorStop(1, '#8c623d');
+    circle(ctx, x, y, 16, brass);
+    return;
+  }
+  for (let i = 0; i < 120; i++) {
+    const angle = i * Math.PI / 60;
+    const outer = i % 10 === 0 ? 125 : 120;
+    line(ctx, cx + Math.cos(angle)*117, cy + Math.sin(angle)*117,
+      cx + Math.cos(angle)*outer, cy + Math.sin(angle)*outer, '#c0cbb561');
+  }
+  if (mode === 'cells') drawMicrograph(ctx, 'plant', cx, cy, radius, value, false);
+  else moonDisc(ctx, cx, cy, radius, moonAngle(value), '#202838');
+}
+
+function setupLandingPreview() {
+  const range = $('#hero-range'), play = $('#hero-play'), open = $('#hero-open');
+  const ctx = $('#hero-art').getContext('2d');
+  const buttons = document.querySelectorAll('[data-preview]');
+  let mode = 'moon', elapsed = 0, frame = 0;
+  let preview = landingPreviews[mode];
+  const values = {};
+
+  function draw() {
+    const value = Number(range.value);
+    const reading = preview.reading(value), caption = preview.caption(value);
+    $('#hero-reading').textContent = reading;
+    $('#hero-caption').textContent = caption;
+    range.setAttribute('aria-valuetext', reading + ', ' + caption);
+    drawLandingInstrument(ctx, mode, value, elapsed);
+  }
+
+  function stop() {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    play.dataset.playing = 'false';
+    if (preview.play) play.setAttribute('aria-label', 'Play ' + preview.play);
+  }
+
+  function select(next) {
+    values[mode] = Number(range.value);
+    stop();
+    mode = next;
+    preview = landingPreviews[mode];
+    elapsed = 0;
+    $('.observatory').dataset.mode = mode;
+    for (const button of buttons) button.setAttribute('aria-pressed', String(button.dataset.preview === mode));
+    $('#hero-subject').textContent = preview.subject;
+    $('#hero-title span').textContent = preview.title[0];
+    $('#hero-title em').textContent = preview.title[1];
+    $('#hero-intro').textContent = preview.intro;
+    $('#hero-label').textContent = preview.label;
+    open.hash = preview.id;
+    open.setAttribute('aria-label', 'Open full lab: ' + preview.subject.split(' / ')[1]);
+    Object.assign(range, {min: preview.min, max: preview.max, step: preview.step, value: values[mode] ?? preview.value});
+    play.hidden = !preview.play;
+    if (preview.play) play.setAttribute('aria-label', 'Play ' + preview.play);
+    draw();
+  }
+
+  for (const button of buttons) {
+    $('.preview-thumb', button).style.backgroundImage = 'url("' + landingPreviews[button.dataset.preview].thumbnail.src + '")';
+    button.addEventListener('click', () => select(button.dataset.preview));
+  }
+  play.addEventListener('click', () => {
+    if (frame) { stop(); return; }
+    play.dataset.playing = 'true';
+    play.setAttribute('aria-label', 'Pause ' + preview.play);
+    const start = performance.now(), initialDay = Number(range.value), initialElapsed = elapsed;
+    function animate(now) {
+      const seconds = (now - start) / 1000;
+      if (mode === 'moon') {
+        const previous = range.value;
+        range.value = (initialDay + seconds * 2) % lunarMonth;
+        if (range.value !== previous) draw();
+      } else {
+        elapsed = initialElapsed + seconds;
+        drawLandingInstrument(ctx, mode, Number(range.value), elapsed);
+      }
+      frame = requestAnimationFrame(animate);
+    }
+    frame = requestAnimationFrame(animate);
+  });
+  range.addEventListener('input', () => { stop(); elapsed = 0; draw(); });
+  open.addEventListener('click', event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    stop();
+    pendingPreview = {id: preview.id, value: Number(range.value)};
+  });
+  new IntersectionObserver(([entry]) => { if (!entry.isIntersecting) stop(); }).observe($('.observatory'));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+  watchImages([photo, cellImages.plant], draw);
+  select('moon');
+}
+
 // app/observations.js
 function setupComparison() {
   const result = $('#comparison-result');
@@ -12507,9 +12696,10 @@ function route() {
   const id = location.hash.slice(1);
   const next = experiments.find(experiment => experiment.id === id) || stemLabs.find(lab => lab.id === id);
   const stem = Boolean(next?.stem || id === 'stem-library');
-  const libraryHash = stem ? '#stem-library' : '#library';
+  const libraryHash = stem ? '#stem-library' : '#nsw-labs';
   const library = $(libraryHash);
-  $('#library').hidden = stem;
+  $('#nsw-labs').hidden = stem;
+  $('.skip').href = libraryHash;
   $('#stem-library').hidden = !stem;
   $('#nsw-nav').setAttribute('aria-current', stem ? 'false' : 'page');
   $('#stem-nav').setAttribute('aria-current', stem ? 'page' : 'false');
@@ -12531,7 +12721,9 @@ function route() {
     $('#share-lab').addEventListener('click', () => shareLab(next));
     const creditButton = $('[data-image-credits]', simContent);
     if (creditButton) creditButton.addEventListener('click', showImageCredits);
-    cleanupSimulation = next.setup();
+    const previewValue = pendingPreview?.id === id ? pendingPreview.value : undefined;
+    pendingPreview = null;
+    cleanupSimulation = next.setup(previewValue);
     setupComparison();
     window.scrollTo({top: 0, behavior: 'instant'});
     $('#sim-title').focus({preventScroll: true});
@@ -12544,13 +12736,16 @@ function route() {
   simulation.hidden = true;
   catalogue.hidden = false;
   document.title = 'Fieldwork Science — NSW Years 4–12 simulations';
-  if (returned || focusLibraryAfterClose) {
+  if (returned && (id === 'library' || !id) && !focusLibraryAfterClose && !lastCard) {
+    $('#hero-open').focus({preventScroll: true});
+    window.scrollTo({top: 0, behavior: 'instant'});
+  } else if (returned || focusLibraryAfterClose) {
     const destination = lastCard && !lastCard.hidden && library.contains(lastCard) ? lastCard : library;
     destination.focus({preventScroll: true});
     library.scrollIntoView({behavior: 'instant'});
     lastCard = null;
     focusLibraryAfterClose = false;
-  } else if (id === 'library' || id === 'stem-library') {
+  } else if (id === 'nsw-labs' || id === 'stem-library') {
     library.scrollIntoView();
   }
 }
@@ -12646,10 +12841,8 @@ watchImages([
   ...Object.values(galleryStills), ...Object.values(instrumentCards), cellImages.plant, labImage, trolleyImage
 ], queueCardArt);
 
-$('#hero-day').addEventListener('input', drawHero);
-$('#hero-open').addEventListener('click', () => { transferMoonDay = +$('#hero-day').value; });
-photo.addEventListener('load', () => { drawHero(); queueCardArt(); });
-drawHero();
+photo.addEventListener('load', queueCardArt);
+setupLandingPreview();
 drawCardArt();
 route();
 

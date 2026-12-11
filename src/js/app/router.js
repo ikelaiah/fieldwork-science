@@ -10,9 +10,10 @@ function route() {
   const id = location.hash.slice(1);
   const next = experiments.find(experiment => experiment.id === id) || stemLabs.find(lab => lab.id === id);
   const stem = Boolean(next?.stem || id === 'stem-library');
-  const libraryHash = stem ? '#stem-library' : '#library';
+  const libraryHash = stem ? '#stem-library' : '#nsw-labs';
   const library = $(libraryHash);
-  $('#library').hidden = stem;
+  $('#nsw-labs').hidden = stem;
+  $('.skip').href = libraryHash;
   $('#stem-library').hidden = !stem;
   $('#nsw-nav').setAttribute('aria-current', stem ? 'false' : 'page');
   $('#stem-nav').setAttribute('aria-current', stem ? 'page' : 'false');
@@ -34,7 +35,9 @@ function route() {
     $('#share-lab').addEventListener('click', () => shareLab(next));
     const creditButton = $('[data-image-credits]', simContent);
     if (creditButton) creditButton.addEventListener('click', showImageCredits);
-    cleanupSimulation = next.setup();
+    const previewValue = pendingPreview?.id === id ? pendingPreview.value : undefined;
+    pendingPreview = null;
+    cleanupSimulation = next.setup(previewValue);
     setupComparison();
     window.scrollTo({top: 0, behavior: 'instant'});
     $('#sim-title').focus({preventScroll: true});
@@ -47,13 +50,16 @@ function route() {
   simulation.hidden = true;
   catalogue.hidden = false;
   document.title = 'Fieldwork Science — NSW Years 4–12 simulations';
-  if (returned || focusLibraryAfterClose) {
+  if (returned && (id === 'library' || !id) && !focusLibraryAfterClose && !lastCard) {
+    $('#hero-open').focus({preventScroll: true});
+    window.scrollTo({top: 0, behavior: 'instant'});
+  } else if (returned || focusLibraryAfterClose) {
     const destination = lastCard && !lastCard.hidden && library.contains(lastCard) ? lastCard : library;
     destination.focus({preventScroll: true});
     library.scrollIntoView({behavior: 'instant'});
     lastCard = null;
     focusLibraryAfterClose = false;
-  } else if (id === 'library' || id === 'stem-library') {
+  } else if (id === 'nsw-labs' || id === 'stem-library') {
     library.scrollIntoView();
   }
 }

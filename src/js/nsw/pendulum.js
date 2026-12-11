@@ -40,7 +40,7 @@ function drawPendulum(ctx, length, elapsed, trials) {
   textAt(ctx, 'Recorded trial', 480, 377, '#4a4054', 13);
 }
 
-function setupPendulum() {
+function setupPendulum(initialLength = .65) {
   const ctx = sceneContext();
   simulationControls(`
     <div class="control"><label for="pendulum-length">Pendulum length <output id="length-value" for="pendulum-length">0.65 m</output></label>
@@ -50,6 +50,7 @@ function setupPendulum() {
     <p id="pendulum-result" class="feedback" role="status">Repeat a trial at the same length to compare timings.</p>
     <div id="trial-list" class="trial-list" hidden></div>`);
   const lengthInput = $('#pendulum-length');
+  lengthInput.value = initialLength;
   const run = $('#pendulum-run');
   const feedback = $('#pendulum-result');
   const trialList = $('#trial-list');

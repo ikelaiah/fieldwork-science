@@ -78,7 +78,7 @@ function drawCellsScene(ctx, specimen, magnification, labels, panX, panY,focus=0
   textAt(ctx, `${magnification.toFixed(1)}× zoom`, 695, 383, '#e3e9df', 18, 'right');
 }
 
-function setupCells() {
+function setupCells(initialZoom = 1) {
   const ctx = sceneContext();
   $('#controls').innerHTML = `
     <h2 id="controls-title">Controls</h2>
@@ -99,6 +99,7 @@ function setupCells() {
   const plantButton = $('#plant-cell');
   const animalButton = $('#animal-cell');
   const zoom = $('#cell-zoom');
+  zoom.value = initialZoom;
   const labels = $('#cell-labels');
   let specimen = 'plant';
   const slideX = $('#slide-x');
