@@ -96,19 +96,9 @@ function drawHero() {
     line(ctx, cx + Math.cos(a)*92, cy + Math.sin(a)*92, cx + Math.cos(a)*r, cy + Math.sin(a)*r, '#d5dbec72', 1);
   }
   moonDisc(ctx, cx, cy, 83, angle, '#292f41');
-  const phase = phaseNames[Math.round(day / lunarMonth * 8) % 8];
+  const phase = phaseNames[moonPhaseIndex(day)];
   $('#hero-reading').textContent = day.toFixed(1) + ' d · ' + phase;
   $('#hero-day').setAttribute('aria-valuetext', 'Day ' + day.toFixed(1) + ', ' + phase);
-}
-
-const phaseNames = [
-  'New Moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous',
-  'Full Moon', 'Waning gibbous', 'Last quarter', 'Waning crescent'
-];
-const lunarMonth = 29.5;
-
-function moonAngle(day) {
-  return (day % lunarMonth) / lunarMonth * Math.PI * 2;
 }
 
 function earthDisc(ctx, x, y, radius) {
@@ -180,7 +170,7 @@ function drawMoonScene(ctx, day) {
   circle(ctx, moonX, moonY, 21, null, '#f2cbad', 1);
   textAt(ctx, 'Moon', moonX, moonY + (moonY > 300 ? -34 : 34), '#fbdec8', 15, 'center');
 
-  const phase = phaseNames[Math.round((day % lunarMonth) / lunarMonth * 8) % 8];
+  const phase = phaseNames[moonPhaseIndex(day)];
   moonDisc(ctx, 570, 206, 94, angle, '#0a1018');
   textAt(ctx, phase, 570, 339, '#fff1e9', 22, 'center');
   textAt(ctx, 'Southern Hemisphere view', 570, 370, '#d6cbe0', 14, 'center', 500);
@@ -220,12 +210,12 @@ function setupMoon() {
 
   function render() {
     const angle = moonAngle(day);
-    const nearest = Math.round(day / lunarMonth * 8) % 8;
-    const phase = phaseNames[nearest];
+    const index = moonPhaseIndex(day);
+    const phase = phaseNames[index];
     const illuminated = `${Math.round(50 * (1 - Math.cos(angle)))}%`;
     slider.value = day.toFixed(1);
     slider.setAttribute('aria-valuetext', `Day ${day.toFixed(1)} of ${lunarMonth}, ${phase}`);
-    select.value = String(nearest);
+    select.value = String(index);
     writeMeasures([['Moon phase', phase], ['Lit portion seen from Earth', illuminated], ['Cycle day', day.toFixed(1)]]);
     drawMoonScene(ctx, day);
     return `${phase}. ${illuminated} illuminated.`;
@@ -265,7 +255,7 @@ function setupMoon() {
   });
   play.addEventListener('click', () => {
     if (reducedMotion.matches) {
-      const nextPhase = (Math.round(day / lunarMonth * 8) + 1) % 8;
+      const nextPhase = (moonPhaseIndex(day) + 1) % 8;
       day = nextPhase * lunarMonth / 8;
       status.textContent = render();
     } else if (frame) {

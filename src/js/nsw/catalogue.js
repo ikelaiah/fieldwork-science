@@ -100,7 +100,7 @@ const year8To10Experiments = [
   {
     id: 'circuits-lab', year: 9, theme: 'circuits', name: 'Circuits on a lab bench', topic: 'Energy',
     code: 'SC5-EGY-01', syllabus: 'fab404b99e',
-    summary: 'Wire lamps in series or parallel and compare live meter readings.',
+    summary: 'Compare current and voltage in series and parallel lamp circuits, then use the readings to explain lamp power.',
     question: 'Across the same lamp, how does the voltage change between series and parallel wiring?',
     keywords: 'circuit electrical electricity voltage current battery lamp resistor resistance ohm series parallel power energy voltmeter ammeter',
     description: 'A series circuit has one current path, so the same current passes through both lamps. A parallel circuit gives each lamp its own branch. Each parallel lamp has the full battery voltage across it, and the currents from both branches add together.',
@@ -111,7 +111,7 @@ const year8To10Experiments = [
   {
     id: 'circuit-builder', year: 9, theme: 'circuits', name: 'Circuit construction bench', topic: 'Energy',
     code: 'SC5-EGY-01', syllabus: 'fab404b99e',
-    summary: 'Build your own DC circuit, close the switch and measure what changes at each branch.',
+    summary: 'Construct a DC circuit and compare the current in each branch with the total current at the battery.',
     keywords: 'circuit builder construction free wiring electrical current voltage resistance battery lamp fuse ammeter voltmeter ohmmeter electron flow series parallel',
     question: 'What happens to the current from the battery when you add a second branch?',
     description: 'Each brass socket joins the ends of all parts touching it. Each closed loop gives current a path. Put an ammeter in a branch to measure its current, or touch the voltmeter probes to two sockets to measure their potential difference. Remove the battery to measure resistance with the ohmmeter.',

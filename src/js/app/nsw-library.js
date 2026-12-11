@@ -2,6 +2,15 @@ const search = $('#search');
 const filterBox = $('#filters');
 const cardBox = $('#cards');
 
+function secondaryStage(year) {
+  if (year >= 7 && year <= 8) return 4;
+  if (year >= 9 && year <= 10) return 5;
+}
+
+function catalogueYearLabel(year) {
+  return secondaryStage(year) ? `Suggested Year ${year}` : `Year ${year}`;
+}
+
 let selectedYear = 'all';
 let selectedTopic = '';
 let selectedCourse = '';
@@ -40,9 +49,9 @@ function setUpCatalogue() {
   ).join('');
   cardBox.innerHTML = experiments.map(({id, theme, name, topic, summary, year, course, edition, alternate}) => `
     <a class="card" href="#${id}" data-id="${id}" data-theme="${theme}" aria-labelledby="title-${id}" aria-describedby="summary-${id}">
-      <div class="card-art"><canvas width="520" height="288" aria-hidden="true"></canvas><span class="year-chip" aria-hidden="true">Year ${year}</span></div>
+      <div class="card-art"><canvas width="520" height="288" aria-hidden="true"></canvas><span class="year-chip" aria-hidden="true">${catalogueYearLabel(year)}</span></div>
       <div class="card-body">
-        <span class="topic"><span class="sr-only">Year ${year} · </span>${course ? `${course} (${alternate ? '2017 / 2025' : edition})` : topic}</span>
+        <span class="topic"><span class="sr-only">${catalogueYearLabel(year)} · </span>${course ? `${course} (${alternate ? '2017 / 2025' : edition})` : topic}</span>
         <h3 id="title-${id}">${name}</h3><p id="summary-${id}">${summary}</p>
         <div class="card-link" aria-hidden="true">Open simulation <span>→</span></div>
       </div>

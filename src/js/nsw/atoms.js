@@ -1,29 +1,31 @@
 const elements = [
-  ['H', 'Hydrogen', 1, 'Used as a fuel in some fuel cells.'],
-  ['He', 'Helium', 4, 'Its low density is useful in weather balloons.'],
-  ['Li', 'Lithium', 7, 'Lithium compounds are used in rechargeable batteries.'],
-  ['Be', 'Beryllium', 9, 'Its low-density alloys are used in some aerospace parts.'],
-  ['B', 'Boron', 11, 'Boron compounds help make heat-resistant glass.'],
-  ['C', 'Carbon', 12, 'Graphite is a form of carbon used in pencil cores.', 'graphite', 'Graphite'],
-  ['N', 'Nitrogen', 14, 'Nitrogen makes up most of the air.'],
-  ['O', 'Oxygen', 16, 'Oxygen supports cellular respiration.'],
-  ['F', 'Fluorine', 19, 'Fluorine compounds are used in non-stick coatings.'],
-  ['Ne', 'Neon', 20, 'Neon gas can glow red-orange in an illuminated sign.'],
-  ['Na', 'Sodium', 23, 'Sodium is one of the elements in table salt.'],
-  ['Mg', 'Magnesium', 24, 'Magnesium alloys can make lightweight parts.'],
-  ['Al', 'Aluminium', 27, 'Its low density and protective oxide layer make it useful in cans.'],
-  ['Si', 'Silicon', 28, 'Silicon is used in solar cells and computer chips.', 'silicon', 'Polycrystalline silicon'],
-  ['P', 'Phosphorus', 31, 'Phosphates supply a plant nutrient in fertilisers.'],
-  ['S', 'Sulfur', 32, 'Sulfur is used to make sulfuric acid for industry.', 'sulfur', 'Elemental sulfur'],
-  ['Cl', 'Chlorine', 35, 'Chlorine compounds are used to disinfect swimming pools.'],
-  ['Ar', 'Argon', 40, 'Argon provides a protective atmosphere for some welding.']
+  ['H', 'Hydrogen', [1, 2], 'Used as a fuel in some fuel cells.'],
+  ['He', 'Helium', [4, 3], 'Its low density is useful in weather balloons.'],
+  ['Li', 'Lithium', [7, 6], 'Lithium compounds are used in rechargeable batteries.'],
+  ['Be', 'Beryllium', [9, 10], 'Its low-density alloys are used in some aerospace parts.'],
+  ['B', 'Boron', [11, 10], 'Boron compounds help make heat-resistant glass.'],
+  ['C', 'Carbon', [12, 13], 'Graphite is a form of carbon used in pencil cores.', 'graphite', 'Graphite'],
+  ['N', 'Nitrogen', [14, 15], 'Nitrogen makes up most of the air.'],
+  ['O', 'Oxygen', [16, 18], 'Oxygen supports cellular respiration.'],
+  ['F', 'Fluorine', [19, 18], 'Fluorine compounds are used in non-stick coatings.'],
+  ['Ne', 'Neon', [20, 22], 'Neon gas can glow red-orange in an illuminated sign.'],
+  ['Na', 'Sodium', [23, 22], 'Sodium is one of the elements in table salt.'],
+  ['Mg', 'Magnesium', [24, 26], 'Magnesium alloys can make lightweight parts.'],
+  ['Al', 'Aluminium', [27, 26], 'Its low density and protective oxide layer make it useful in cans.'],
+  ['Si', 'Silicon', [28, 30], 'Silicon is used in solar cells and computer chips.', 'silicon', 'Polycrystalline silicon'],
+  ['P', 'Phosphorus', [31, 32], 'Phosphates supply a plant nutrient in fertilisers.'],
+  ['S', 'Sulfur', [32, 34], 'Sulfur is used to make sulfuric acid for industry.', 'sulfur', 'Elemental sulfur'],
+  ['Cl', 'Chlorine', [35, 37], 'Chlorine compounds are used to disinfect swimming pools.'],
+  ['Ar', 'Argon', [40, 36], 'Argon provides a protective atmosphere for some welding.']
 ];
+
+const radioactiveExamples = new Set(['Be-10', 'F-18', 'Na-22', 'Al-26', 'P-32']);
 
 function shellCounts(number) {
   return [Math.min(number, 2), Math.min(Math.max(number - 2, 0), 8), Math.max(number - 10, 0)].filter(Boolean);
 }
 
-function drawAtom(ctx, number, mass = elements[number - 1][2]) {
+function drawAtom(ctx, number, mass = elements[number - 1][2][0]) {
   const [, name, , , imageKey, sample] = elements[number - 1];
   const shells = shellCounts(number);
   scenePanel(ctx, '#232035', '#ac99c32c');
@@ -89,9 +91,12 @@ function setupAtoms() {
   isotope.addEventListener('change', render);
 
   function render() {
-    const [, name, referenceMass, use] = elements[element - 1];
-    const mass = referenceMass + Number(isotope.value);
-    for (const option of isotope.options) option.textContent = name + '-' + (referenceMass + Number(option.value));
+    const [symbol, name, masses, use] = elements[element - 1];
+    const mass = masses[isotope.selectedIndex];
+    for (const [index, option] of Array.from(isotope.options).entries()) {
+      const stability = radioactiveExamples.has(symbol + '-' + masses[index]) ? 'radioactive' : 'stable';
+      option.textContent = name + '-' + masses[index] + ' · ' + stability;
+    }
     previous.disabled = element === 1;
     next.disabled = element === elements.length;
     for (const button of picker.children) button.setAttribute('aria-pressed', String(+button.dataset.element === element));
@@ -99,7 +104,7 @@ function setupAtoms() {
       ['Isotope', `${name}-${mass}`], ['Protons', String(element)],
       ['Neutrons', String(mass - element)], ['Electron shells', shellCounts(element).join(' · ')]
     ]);
-    $('#element-use').textContent = use;
+    $('#element-use').textContent = 'Element use: ' + use;
     drawAtom(ctx, element, mass);
   }
   picker.addEventListener('click', event => {

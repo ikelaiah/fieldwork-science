@@ -64,7 +64,7 @@ registerPrimaryLab({
   topic: 'Energy and matter',
   summary: 'Add or remove heat and inspect how water particles are arranged.',
   question: 'While ice is melting, what happens to the thermometer as you add heat?',
-  description: 'Heat can change the temperature of water or change its state. During melting and boiling, energy separates particles while the temperature stays steady.',
+  description: 'Ice has an open lattice of water molecules. As ice melts, the molecules leave their fixed positions, move past one another and are closer together on average. When water boils, molecules entering the gas move much farther apart. The temperature stays steady during each change of state.',
   model: 'This is a 100 g sample of pure water at ordinary atmospheric pressure. The model tracks vapour after it leaves the beaker. Water vapour is invisible. Heat loss is ignored. Particle spacing and the vessel are schematic.',
   resource: ['Science Learning Hub · Water as a solid, liquid and gas','https://www.sciencelearn.org.nz/resources/611-looking-at-water-solid-liquid-or-gas'],
   controls: [rangeControl('heat','Energy added',0,305,16,1,'kJ')],

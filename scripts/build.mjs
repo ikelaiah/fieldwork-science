@@ -12,6 +12,7 @@ const scripts = [
   'shared/simulation.js',
   'spatial/renderer.js',
   'nsw/catalogue.js',
+  'nsw/lunar-cycle.js',
   'nsw/moon-phases.js',
   'nsw/forces-and-motion.js',
   'nsw/microscope.js',

@@ -73,7 +73,8 @@ const classroomGuides = {
   'circuits-lab': [
     "At 5 V, close the switch with the lamps in series. Measure across lamp A and capture the supply current and lamp voltage.",
     "Change only the wiring to parallel. Measure across lamp A again and capture B.",
-    "Use both readings to explain the change in power for one equal-resistance lamp."
+    "Use both readings to explain the change in power for one equal-resistance lamp.",
+    "For a school lighting decision, calculate the energy the two lamps use in one hour in each arrangement. What evidence about adequate light, cost and environmental impact would you need before recommending one?"
   ],
   'circuit-builder': [
     "Load two parallel branches. Identify the battery and trace each closed path.",

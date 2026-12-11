@@ -9,8 +9,9 @@ function externalLink(label, url) {
 function simulationTopic(experiment) {
   if (experiment.stem) return `${experiment.subject} · ${experiment.topic}`;
 
-  const parts = [`Year ${experiment.year}`];
-  if (experiment.stage) parts.push(`Stage ${experiment.stage}`);
+  const parts = [catalogueYearLabel(experiment.year)];
+  const stage = experiment.stage || secondaryStage(experiment.year);
+  if (stage) parts.push(`Stage ${stage}`);
   if (experiment.course) parts.push(`${experiment.course} (${experiment.edition})`);
   parts.push(experiment.topic, experiment.code);
   return parts.join(' · ');
@@ -43,9 +44,12 @@ function simulationResources(experiment) {
 }
 
 function renderSimulation(experiment) {
-  const stageNote = experiment.stage
-    ? `<p>Suggested for Year ${experiment.year}. The NSW Science and Technology K–6 syllabus sets this outcome for Stage ${experiment.stage} (Years ${experiment.stage === 2 ? '3–4' : '5–6'}).</p>`
-    : '';
+  let stageNote = '';
+  if (experiment.stage) {
+    stageNote = `<p>Suggested for Year ${experiment.year}. The NSW Science and Technology K–6 syllabus sets this outcome for Stage ${experiment.stage} (Years ${experiment.stage === 2 ? '3–4' : '5–6'}).</p>`;
+  } else if (!experiment.stem && secondaryStage(experiment.year)) {
+    stageNote = `<p>The NSW Science 7–10 syllabus sets this outcome for Stage ${secondaryStage(experiment.year)} (Years ${experiment.year < 9 ? '7–8' : '9–10'}). Schools choose the teaching sequence within the stage.</p>`;
+  }
   const steps = experiment.investigation || classroomGuides[experiment.id];
   const investigation = steps
     ? `<details class="investigation-steps" open>

@@ -1210,7 +1210,7 @@ const year8To10Experiments = [
   {
     id: 'circuits-lab', year: 9, theme: 'circuits', name: 'Circuits on a lab bench', topic: 'Energy',
     code: 'SC5-EGY-01', syllabus: 'fab404b99e',
-    summary: 'Wire lamps in series or parallel and compare live meter readings.',
+    summary: 'Compare current and voltage in series and parallel lamp circuits, then use the readings to explain lamp power.',
     question: 'Across the same lamp, how does the voltage change between series and parallel wiring?',
     keywords: 'circuit electrical electricity voltage current battery lamp resistor resistance ohm series parallel power energy voltmeter ammeter',
     description: 'A series circuit has one current path, so the same current passes through both lamps. A parallel circuit gives each lamp its own branch. Each parallel lamp has the full battery voltage across it, and the currents from both branches add together.',
@@ -1221,7 +1221,7 @@ const year8To10Experiments = [
   {
     id: 'circuit-builder', year: 9, theme: 'circuits', name: 'Circuit construction bench', topic: 'Energy',
     code: 'SC5-EGY-01', syllabus: 'fab404b99e',
-    summary: 'Build your own DC circuit, close the switch and measure what changes at each branch.',
+    summary: 'Construct a DC circuit and compare the current in each branch with the total current at the battery.',
     keywords: 'circuit builder construction free wiring electrical current voltage resistance battery lamp fuse ammeter voltmeter ohmmeter electron flow series parallel',
     question: 'What happens to the current from the battery when you add a second branch?',
     description: 'Each brass socket joins the ends of all parts touching it. Each closed loop gives current a path. Put an ammeter in a branch to measure its current, or touch the voltmeter probes to two sockets to measure their potential difference. Remove the battery to measure resistance with the ohmmeter.',
@@ -1452,6 +1452,28 @@ const year12Experiments = [
   }
 ];
 
+// nsw/lunar-cycle.js
+const phaseNames = [
+  'New Moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous',
+  'Full Moon', 'Waning gibbous', 'Last quarter', 'Waning crescent'
+];
+const lunarMonth = 29.5;
+
+function moonAngle(day) {
+  return (day % lunarMonth) / lunarMonth * Math.PI * 2;
+}
+
+function moonPhaseIndex(day) {
+  // Identify the four phase events at the same tenth-of-a-day precision as the slider.
+  const tick = Math.round(day * 10) % (lunarMonth * 10);
+  for (let quarter = 0; quarter < 4; quarter++) {
+    const eventTick = Math.round(quarter * lunarMonth * 10 / 4);
+    if (tick === eventTick) return 2 * quarter;
+    if (tick < eventTick) return 2 * quarter - 1;
+  }
+  return 7;
+}
+
 // nsw/moon-phases.js
 function moonDisc(ctx, x, y, radius, angle, base = '#29273c') {
   circle(ctx, x, y, radius, base);
@@ -1551,19 +1573,9 @@ function drawHero() {
     line(ctx, cx + Math.cos(a)*92, cy + Math.sin(a)*92, cx + Math.cos(a)*r, cy + Math.sin(a)*r, '#d5dbec72', 1);
   }
   moonDisc(ctx, cx, cy, 83, angle, '#292f41');
-  const phase = phaseNames[Math.round(day / lunarMonth * 8) % 8];
+  const phase = phaseNames[moonPhaseIndex(day)];
   $('#hero-reading').textContent = day.toFixed(1) + ' d · ' + phase;
   $('#hero-day').setAttribute('aria-valuetext', 'Day ' + day.toFixed(1) + ', ' + phase);
-}
-
-const phaseNames = [
-  'New Moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous',
-  'Full Moon', 'Waning gibbous', 'Last quarter', 'Waning crescent'
-];
-const lunarMonth = 29.5;
-
-function moonAngle(day) {
-  return (day % lunarMonth) / lunarMonth * Math.PI * 2;
 }
 
 function earthDisc(ctx, x, y, radius) {
@@ -1635,7 +1647,7 @@ function drawMoonScene(ctx, day) {
   circle(ctx, moonX, moonY, 21, null, '#f2cbad', 1);
   textAt(ctx, 'Moon', moonX, moonY + (moonY > 300 ? -34 : 34), '#fbdec8', 15, 'center');
 
-  const phase = phaseNames[Math.round((day % lunarMonth) / lunarMonth * 8) % 8];
+  const phase = phaseNames[moonPhaseIndex(day)];
   moonDisc(ctx, 570, 206, 94, angle, '#0a1018');
   textAt(ctx, phase, 570, 339, '#fff1e9', 22, 'center');
   textAt(ctx, 'Southern Hemisphere view', 570, 370, '#d6cbe0', 14, 'center', 500);
@@ -1675,12 +1687,12 @@ function setupMoon() {
 
   function render() {
     const angle = moonAngle(day);
-    const nearest = Math.round(day / lunarMonth * 8) % 8;
-    const phase = phaseNames[nearest];
+    const index = moonPhaseIndex(day);
+    const phase = phaseNames[index];
     const illuminated = `${Math.round(50 * (1 - Math.cos(angle)))}%`;
     slider.value = day.toFixed(1);
     slider.setAttribute('aria-valuetext', `Day ${day.toFixed(1)} of ${lunarMonth}, ${phase}`);
-    select.value = String(nearest);
+    select.value = String(index);
     writeMeasures([['Moon phase', phase], ['Lit portion seen from Earth', illuminated], ['Cycle day', day.toFixed(1)]]);
     drawMoonScene(ctx, day);
     return `${phase}. ${illuminated} illuminated.`;
@@ -1720,7 +1732,7 @@ function setupMoon() {
   });
   play.addEventListener('click', () => {
     if (reducedMotion.matches) {
-      const nextPhase = (Math.round(day / lunarMonth * 8) + 1) % 8;
+      const nextPhase = (moonPhaseIndex(day) + 1) % 8;
       day = nextPhase * lunarMonth / 8;
       status.textContent = render();
     } else if (frame) {
@@ -2842,31 +2854,33 @@ function setupBreathing() {
 
 // nsw/atoms.js
 const elements = [
-  ['H', 'Hydrogen', 1, 'Used as a fuel in some fuel cells.'],
-  ['He', 'Helium', 4, 'Its low density is useful in weather balloons.'],
-  ['Li', 'Lithium', 7, 'Lithium compounds are used in rechargeable batteries.'],
-  ['Be', 'Beryllium', 9, 'Its low-density alloys are used in some aerospace parts.'],
-  ['B', 'Boron', 11, 'Boron compounds help make heat-resistant glass.'],
-  ['C', 'Carbon', 12, 'Graphite is a form of carbon used in pencil cores.', 'graphite', 'Graphite'],
-  ['N', 'Nitrogen', 14, 'Nitrogen makes up most of the air.'],
-  ['O', 'Oxygen', 16, 'Oxygen supports cellular respiration.'],
-  ['F', 'Fluorine', 19, 'Fluorine compounds are used in non-stick coatings.'],
-  ['Ne', 'Neon', 20, 'Neon gas can glow red-orange in an illuminated sign.'],
-  ['Na', 'Sodium', 23, 'Sodium is one of the elements in table salt.'],
-  ['Mg', 'Magnesium', 24, 'Magnesium alloys can make lightweight parts.'],
-  ['Al', 'Aluminium', 27, 'Its low density and protective oxide layer make it useful in cans.'],
-  ['Si', 'Silicon', 28, 'Silicon is used in solar cells and computer chips.', 'silicon', 'Polycrystalline silicon'],
-  ['P', 'Phosphorus', 31, 'Phosphates supply a plant nutrient in fertilisers.'],
-  ['S', 'Sulfur', 32, 'Sulfur is used to make sulfuric acid for industry.', 'sulfur', 'Elemental sulfur'],
-  ['Cl', 'Chlorine', 35, 'Chlorine compounds are used to disinfect swimming pools.'],
-  ['Ar', 'Argon', 40, 'Argon provides a protective atmosphere for some welding.']
+  ['H', 'Hydrogen', [1, 2], 'Used as a fuel in some fuel cells.'],
+  ['He', 'Helium', [4, 3], 'Its low density is useful in weather balloons.'],
+  ['Li', 'Lithium', [7, 6], 'Lithium compounds are used in rechargeable batteries.'],
+  ['Be', 'Beryllium', [9, 10], 'Its low-density alloys are used in some aerospace parts.'],
+  ['B', 'Boron', [11, 10], 'Boron compounds help make heat-resistant glass.'],
+  ['C', 'Carbon', [12, 13], 'Graphite is a form of carbon used in pencil cores.', 'graphite', 'Graphite'],
+  ['N', 'Nitrogen', [14, 15], 'Nitrogen makes up most of the air.'],
+  ['O', 'Oxygen', [16, 18], 'Oxygen supports cellular respiration.'],
+  ['F', 'Fluorine', [19, 18], 'Fluorine compounds are used in non-stick coatings.'],
+  ['Ne', 'Neon', [20, 22], 'Neon gas can glow red-orange in an illuminated sign.'],
+  ['Na', 'Sodium', [23, 22], 'Sodium is one of the elements in table salt.'],
+  ['Mg', 'Magnesium', [24, 26], 'Magnesium alloys can make lightweight parts.'],
+  ['Al', 'Aluminium', [27, 26], 'Its low density and protective oxide layer make it useful in cans.'],
+  ['Si', 'Silicon', [28, 30], 'Silicon is used in solar cells and computer chips.', 'silicon', 'Polycrystalline silicon'],
+  ['P', 'Phosphorus', [31, 32], 'Phosphates supply a plant nutrient in fertilisers.'],
+  ['S', 'Sulfur', [32, 34], 'Sulfur is used to make sulfuric acid for industry.', 'sulfur', 'Elemental sulfur'],
+  ['Cl', 'Chlorine', [35, 37], 'Chlorine compounds are used to disinfect swimming pools.'],
+  ['Ar', 'Argon', [40, 36], 'Argon provides a protective atmosphere for some welding.']
 ];
+
+const radioactiveExamples = new Set(['Be-10', 'F-18', 'Na-22', 'Al-26', 'P-32']);
 
 function shellCounts(number) {
   return [Math.min(number, 2), Math.min(Math.max(number - 2, 0), 8), Math.max(number - 10, 0)].filter(Boolean);
 }
 
-function drawAtom(ctx, number, mass = elements[number - 1][2]) {
+function drawAtom(ctx, number, mass = elements[number - 1][2][0]) {
   const [, name, , , imageKey, sample] = elements[number - 1];
   const shells = shellCounts(number);
   scenePanel(ctx, '#232035', '#ac99c32c');
@@ -2932,9 +2946,12 @@ function setupAtoms() {
   isotope.addEventListener('change', render);
 
   function render() {
-    const [, name, referenceMass, use] = elements[element - 1];
-    const mass = referenceMass + Number(isotope.value);
-    for (const option of isotope.options) option.textContent = name + '-' + (referenceMass + Number(option.value));
+    const [symbol, name, masses, use] = elements[element - 1];
+    const mass = masses[isotope.selectedIndex];
+    for (const [index, option] of Array.from(isotope.options).entries()) {
+      const stability = radioactiveExamples.has(symbol + '-' + masses[index]) ? 'radioactive' : 'stable';
+      option.textContent = name + '-' + masses[index] + ' · ' + stability;
+    }
     previous.disabled = element === 1;
     next.disabled = element === elements.length;
     for (const button of picker.children) button.setAttribute('aria-pressed', String(+button.dataset.element === element));
@@ -2942,7 +2959,7 @@ function setupAtoms() {
       ['Isotope', `${name}-${mass}`], ['Protons', String(element)],
       ['Neutrons', String(mass - element)], ['Electron shells', shellCounts(element).join(' · ')]
     ]);
-    $('#element-use').textContent = use;
+    $('#element-use').textContent = 'Element use: ' + use;
     drawAtom(ctx, element, mass);
   }
   picker.addEventListener('click', event => {
@@ -8851,7 +8868,7 @@ registerPrimaryLab({
   topic: 'Energy and matter',
   summary: 'Add or remove heat and inspect how water particles are arranged.',
   question: 'While ice is melting, what happens to the thermometer as you add heat?',
-  description: 'Heat can change the temperature of water or change its state. During melting and boiling, energy separates particles while the temperature stays steady.',
+  description: 'Ice has an open lattice of water molecules. As ice melts, the molecules leave their fixed positions, move past one another and are closer together on average. When water boils, molecules entering the gas move much farther apart. The temperature stays steady during each change of state.',
   model: 'This is a 100 g sample of pure water at ordinary atmospheric pressure. The model tracks vapour after it leaves the beaker. Water vapour is invisible. Heat loss is ignored. Particle spacing and the vessel are schematic.',
   resource: ['Science Learning Hub · Water as a solid, liquid and gas','https://www.sciencelearn.org.nz/resources/611-looking-at-water-solid-liquid-or-gas'],
   controls: [rangeControl('heat','Energy added',0,305,16,1,'kJ')],
@@ -11465,6 +11482,15 @@ const search = $('#search');
 const filterBox = $('#filters');
 const cardBox = $('#cards');
 
+function secondaryStage(year) {
+  if (year >= 7 && year <= 8) return 4;
+  if (year >= 9 && year <= 10) return 5;
+}
+
+function catalogueYearLabel(year) {
+  return secondaryStage(year) ? `Suggested Year ${year}` : `Year ${year}`;
+}
+
 let selectedYear = 'all';
 let selectedTopic = '';
 let selectedCourse = '';
@@ -11503,9 +11529,9 @@ function setUpCatalogue() {
   ).join('');
   cardBox.innerHTML = experiments.map(({id, theme, name, topic, summary, year, course, edition, alternate}) => `
     <a class="card" href="#${id}" data-id="${id}" data-theme="${theme}" aria-labelledby="title-${id}" aria-describedby="summary-${id}">
-      <div class="card-art"><canvas width="520" height="288" aria-hidden="true"></canvas><span class="year-chip" aria-hidden="true">Year ${year}</span></div>
+      <div class="card-art"><canvas width="520" height="288" aria-hidden="true"></canvas><span class="year-chip" aria-hidden="true">${catalogueYearLabel(year)}</span></div>
       <div class="card-body">
-        <span class="topic"><span class="sr-only">Year ${year} · </span>${course ? `${course} (${alternate ? '2017 / 2025' : edition})` : topic}</span>
+        <span class="topic"><span class="sr-only">${catalogueYearLabel(year)} · </span>${course ? `${course} (${alternate ? '2017 / 2025' : edition})` : topic}</span>
         <h3 id="title-${id}">${name}</h3><p id="summary-${id}">${summary}</p>
         <div class="card-link" aria-hidden="true">Open simulation <span>→</span></div>
       </div>
@@ -12005,8 +12031,9 @@ function externalLink(label, url) {
 function simulationTopic(experiment) {
   if (experiment.stem) return `${experiment.subject} · ${experiment.topic}`;
 
-  const parts = [`Year ${experiment.year}`];
-  if (experiment.stage) parts.push(`Stage ${experiment.stage}`);
+  const parts = [catalogueYearLabel(experiment.year)];
+  const stage = experiment.stage || secondaryStage(experiment.year);
+  if (stage) parts.push(`Stage ${stage}`);
   if (experiment.course) parts.push(`${experiment.course} (${experiment.edition})`);
   parts.push(experiment.topic, experiment.code);
   return parts.join(' · ');
@@ -12039,9 +12066,12 @@ function simulationResources(experiment) {
 }
 
 function renderSimulation(experiment) {
-  const stageNote = experiment.stage
-    ? `<p>Suggested for Year ${experiment.year}. The NSW Science and Technology K–6 syllabus sets this outcome for Stage ${experiment.stage} (Years ${experiment.stage === 2 ? '3–4' : '5–6'}).</p>`
-    : '';
+  let stageNote = '';
+  if (experiment.stage) {
+    stageNote = `<p>Suggested for Year ${experiment.year}. The NSW Science and Technology K–6 syllabus sets this outcome for Stage ${experiment.stage} (Years ${experiment.stage === 2 ? '3–4' : '5–6'}).</p>`;
+  } else if (!experiment.stem && secondaryStage(experiment.year)) {
+    stageNote = `<p>The NSW Science 7–10 syllabus sets this outcome for Stage ${secondaryStage(experiment.year)} (Years ${experiment.year < 9 ? '7–8' : '9–10'}). Schools choose the teaching sequence within the stage.</p>`;
+  }
   const steps = experiment.investigation || classroomGuides[experiment.id];
   const investigation = steps
     ? `<details class="investigation-steps" open>
@@ -12153,7 +12183,8 @@ const classroomGuides = {
   'circuits-lab': [
     "At 5 V, close the switch with the lamps in series. Measure across lamp A and capture the supply current and lamp voltage.",
     "Change only the wiring to parallel. Measure across lamp A again and capture B.",
-    "Use both readings to explain the change in power for one equal-resistance lamp."
+    "Use both readings to explain the change in power for one equal-resistance lamp.",
+    "For a school lighting decision, calculate the energy the two lamps use in one hour in each arrangement. What evidence about adequate light, cost and environmental impact would you need before recommending one?"
   ],
   'circuit-builder': [
     "Load two parallel branches. Identify the battery and trace each closed path.",
