@@ -69,6 +69,8 @@ function discOverlap(r,R,d) {
   const angle=(x,a,b)=>Math.acos(Math.max(-1,Math.min(1,(x*x+a*a-b*b)/(2*x*a))));
   return r*r*angle(d,r,R)+R*R*angle(d,R,r)-.5*Math.sqrt((-d+r+R)*(d+r-R)*(d-r+R)*(d+r+R));
 }
+// Earth's umbra is about 4,600 km in radius at the Moon's mean distance; the Moon's radius is 1,737 km.
+const umbraToMoon=2.65;
 registerStemLab({
   id: 'shadow-alignment',
   name: 'Eclipse alignment',
@@ -77,16 +79,16 @@ registerStemLab({
   sourceTopic: "Eclipse",
   summary: 'Sweep one disc past another and test the alignment needed for an eclipse.',
   description: 'A solar eclipse occurs when the Moon blocks part of the Sun as seen from Earth. A lunar eclipse occurs when the Moon passes through Earth’s shadow.',
-  model: 'The observer view uses apparent disc sizes. Lunar measurements cover the umbra only. Distances and timing are schematic.',
+  model: 'The observer view uses apparent disc sizes. Lunar measurements cover the umbra only, which is about 2.65 times the Moon’s radius at the Moon’s distance. Distances and timing are schematic.',
   question: 'Can a perfectly centred solar eclipse leave a ring of sunlight?',
   book: 'astronomy',
-  controls: [choiceControl('mode','Alignment',['Solar eclipse','Lunar eclipse']),rangeControl('offset','Horizontal passage',-2.8,2.8,-.45,.05),rangeControl('miss','Vertical miss',-1.5,1.5,.12,.05),rangeControl('size','Relative Moon size',.85,1.12,1.02,.01)],
+  controls: [choiceControl('mode','Alignment',['Solar eclipse','Lunar eclipse']),rangeControl('offset','Horizontal passage',-4,4,-.45,.05),rangeControl('miss','Vertical miss',-1.5,1.5,.12,.05),rangeControl('size','Relative Moon size',.85,1.12,1.02,.01)],
   paint: (ctx,s)=>{skyBackground(ctx,720,420);labText(ctx,s.mode?'Moon crossing Earth’s umbra':'Moon crossing the Sun',24,32,23);
-    const x=360,y=221,r=70,R=s.mode?107:r*s.size,dx=s.offset*r,dy=s.miss*r;
+    const x=360,y=221,r=70,R=s.mode?r*umbraToMoon:r*s.size,dx=s.offset*r,dy=s.miss*r;
     eclipseObserver(ctx,x,y,r,s);
     const f=discOverlap(r,R,Math.hypot(dx,dy))/(Math.PI*r*r),state=f>=.99999?'Total':f===0?'Clear':!s.mode&&Math.hypot(dx,dy)+R<r?'Annular':'Partial';
     return [['Alignment',state],['Disc area covered',fmt(f*100,1)+'%'],['Obscured object',s.mode?'Moon':'Sun']];},
-  gesture:{bounds:[90,95,540,244],hint:'Drag the Moon across the scene to change its passage and vertical offset.',move:(s,x,y)=>{s.offset=Math.max(-2.8,Math.min(2.8,Math.round((x-360)/70*20)/20));s.miss=Math.max(-1.5,Math.min(1.5,Math.round((y-221)/70*20)/20));}}
+  gesture:{bounds:[90,95,540,244],hint:'Drag the Moon across the scene to change its passage and vertical offset.',move:(s,x,y)=>{s.offset=Math.max(-4,Math.min(4,Math.round((x-360)/70*20)/20));s.miss=Math.max(-1.5,Math.min(1.5,Math.round((y-221)/70*20)/20));}}
 });
 
 function reserveSeason(s) {

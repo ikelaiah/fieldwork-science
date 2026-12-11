@@ -122,7 +122,7 @@ function alignmentRig(ui){
     moon.position.set(s.mode?2.32:-.66,-s.miss*.39,s.offset*.37);
     centre.value.set(moon.position.y,moon.position.z);radius.value=.11*s.size;enabled.value=s.mode?0:1;
     moon.scale.setScalar(.19*(s.mode?1:s.size));
-    const covered=s.mode?discOverlap(1,107/70,Math.hypot(s.offset,s.miss))/Math.PI:0;
+    const covered=s.mode?discOverlap(1,umbraToMoon,Math.hypot(s.offset,s.miss))/Math.PI:0;
     moon.material.color.setRGB(1-.49*covered,1-.84*covered,1-.89*covered);
     const body=s.mode?earth:moon,length=s.mode?2.22:1.9;
     shadow.position.copy(body.position);shadow.position.x+=length/2;shadow.visible=guide.selectedIndex===0;

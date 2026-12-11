@@ -1,5 +1,10 @@
 # Fieldwork Science changelog
 
+## v1.2.1
+
+- In Eclipse alignment, Earth’s umbra is now 2.65 times the Moon’s radius, its size at the Moon’s distance. It was previously 1.53. A lunar eclipse now stays total up to about 1.65 Moon radii off-centre.
+- The horizontal passage now spans ±4 Moon radii, so the Moon can clear the umbra in lunar mode.
+
 ## v1.2.0
 
 - When you drag to turn a 3D lab, the near side of the apparatus follows your mouse or finger. The circuit bench, service bench and seedling light trial now turn in the same direction as the other orbit views, including when you inspect a probe or plant close up.

@@ -179,7 +179,7 @@ function earthSectionArt(){
   g.putImageData(im,0,0);cachedSection=tile;return tile;
 }
 function eclipseObserver(ctx,x,y,r,s){
-  const dx=s.offset*r,dy=s.miss*r,R=s.mode?r*107/70:r*s.size,mx=x+dx,my=y+dy;
+  const dx=s.offset*r,dy=s.miss*r,R=s.mode?r*umbraToMoon:r*s.size,mx=x+dx,my=y+dy;
   ctx.save();
   if(s.mode){
     moonDisc(ctx,mx,my,r,Math.PI);
