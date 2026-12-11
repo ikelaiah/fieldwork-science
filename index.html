@@ -846,6 +846,25 @@ function seniorPlot(ctx, box, xMin, xMax, yMin, yMax, xLabel, yLabel, config = {
 }
 
 // shared/simulation.js
+// Moving the camera left around its target makes the near face follow a rightward drag.
+function draggedCameraYaw(startYaw, deltaX, degreesPerUnit) {
+  return startYaw - deltaX * degreesPerUnit;
+}
+
+function horizontalOrbitDrag(control, degreesPerUnit, redraw) {
+  let startX, startYaw;
+  return (x, y, start) => {
+    if (control.disabled) return false;
+    if (start) {
+      startX = x;
+      startYaw = Number(control.value);
+      return;
+    }
+    control.value = draggedCameraYaw(startYaw, x - startX, degreesPerUnit);
+    redraw();
+  };
+}
+
 // The overlay occupies only the instrument's working area. The rest of the scene
 // stays available for page scrolling on touch screens. Coordinates use the canvas model.
 function sceneGesture(bounds, hint, update) {
@@ -876,6 +895,7 @@ function sceneGesture(bounds, hint, update) {
   guidance.className = 'scene-hint';
   guidance.textContent = hint;
   stage.after(guidance);
+  return {setVisible(visible) { area.hidden = guidance.hidden = !visible; }};
 }
 
 function sceneContext() {
@@ -4267,7 +4287,8 @@ function setupRipples() {
   });
   tilt.addEventListener('input',draw);
   turn.addEventListener('input',draw);
-  sceneGesture([143, 162, 537, 93], 'Select “Measure crests myself”, then drag markers A and B onto neighbouring crests along the horizontal line.', (x, y, start) => {
+  const surfaceDrag=tank && sceneGesture([0,0,720,420], 'Drag the water surface to turn the tank.', horizontalOrbitDrag(turn, .19, draw));
+  const markerDrag=sceneGesture([143, 162, 537, 93], 'Select “Measure crests myself”, then drag markers A and B onto neighbouring crests along the horizontal line.', (x, y, start) => {
     if (!measure.checked) return false;
     const pos = (x - 154) / rippleScale;
     if (start) activeMarker = Math.abs(pos - markerA.value) <= Math.abs(pos - markerB.value) ? markerA : markerB;
@@ -4283,6 +4304,9 @@ function setupRipples() {
   for (const marker of [markerA, markerB]) marker.addEventListener('input', render);
 
   function render() {
+    const surface=view.value==='surface';
+    if(surfaceDrag)surfaceDrag.setVisible(surface);
+    markerDrag.setVisible(!surface);
     const f = +frequency.value;
     const v = +speed.value;
     $('#ripple-frequency-value').textContent = `${f.toFixed(1)} Hz`;
@@ -5583,8 +5607,12 @@ function setupGenerator() {
     render();
   });
   reducedMotion.addEventListener('change', stop);
-  let dragX, originalAngle;
-  sceneGesture([9,55,340,293],'Drag the coil to turn it by hand. The graph tracks the same angle.',(x,y,start)=>{
+  const orbitDrag=horizontalOrbitDrag(view, .19, render);
+  let dragX, originalAngle, turningCoil;
+  const hint=generator ? 'Drag the coil to turn it by hand. Drag the surrounding bench to turn the view.' : 'Drag the coil to turn it by hand. The graph tracks the same angle.';
+  sceneGesture([8,55,352,318],hint,(x,y,start)=>{
+    if(start)turningCoil=!generator || generator.overRotor(x-8,y-55);
+    if(!turningCoil){orbitDrag(x,y,start);return;}
     if(start){stop();dragX=x;originalAngle=phase;}
     phase=(originalAngle+(x-dragX)*1.6+720)%360;
     render();
@@ -5644,7 +5672,12 @@ function makeGenerator(redraw) {
     scene.add(arrow);
     fieldArrows.push(arrow);
   }
-  return {...model,dispose(){disposeRoom();model.dispose();},paint(ctx,state,view) {
+  const ray=new THREE.Raycaster(),rotorBounds=new THREE.Box3();
+  return {...model,overRotor(x,y){
+    ray.setFromCamera(new THREE.Vector2(2*x/352-1,1-2*y/318),camera);
+    // Include the space inside the windings so the coil is easy to grab with a finger.
+    return ray.ray.intersectsBox(rotorBounds.setFromObject(rotor).expandByScalar(.10));
+  },dispose(){disposeRoom();model.dispose();},paint(ctx,state,view) {
     rotor.rotation.y=state.angle*Math.PI/180;
     const angle=view*Math.PI/180;
     camera.position.set(5.55*Math.sin(angle),2.1,5.55*Math.cos(angle));
@@ -9082,12 +9115,12 @@ const galleryScenes={
   'projection-workshop':[376,420,blockStudio,'Construction table','Tap a block or tile to build. Drag to turn the model, then compare its top, front and side projections.'],
   'pond-watch':[720,420,pondInstrument,'Sampling station','Lower the sensor into the water and log a reading when it settles.'],
   'padding-drop':[720,420,impactRig,'Compression test','Tap to release the headform or drag to inspect the liner. Scrub the stopping interval to compare compression and speed.'],
-  'shadow-alignment':[365,420,alignmentRig,'Orbital view','Drag the Moon to change alignment. Sizes and separations are exaggerated.'],
+  'shadow-alignment':[365,420,alignmentRig,'Orbital view','Drag the Moon to change alignment. Drag the sky to turn the view. Sizes and separations are exaggerated.'],
   'rock-cycle':[440,420,geologySection,'Landscape section','Follow the marked parcel as you apply a geological process. Rotate the section to inspect its position.'],
   'breathing-and-blood-flow':[334,420,airwayModel,'Airway model','Move the magnifier towards the marked air sac. Gas exchange is enlarged for inspection.'],
   'trolley-collisions':[720,420,collisionTrack,'Dynamics track','Run a collision and use Replay position to inspect the instant of contact.'],
   'acid-base-titration':[320,420,buretteStand,'Titration bench','Tap the stopcock to dispense. Use the eye-level view to read the lower meniscus.'],
-  'tsunami-shoaling':[720,420,coastalShelf,'Shelf transect','Move the two gauges along the shelf to compare wave arrival and height.']
+  'tsunami-shoaling':[720,420,coastalShelf,'Shelf transect','Drag to turn the shelf. Tap a station to move gauge B and compare its readings with the reference gauge.']
 };
 function gallerySet(id,value){
   const el=document.getElementById(id);
@@ -9112,6 +9145,7 @@ function mountGalleryView(id,redraw){
   let state,frame=0,repaint=false,disposed=false;
   const ui={
     id,w,h,model,redraw,get state(){return state;},
+    enablePointer(enabled){area.style.pointerEvents=enabled?'':'none';},
     range(key,label,min,max,value,step=1,changed=redraw){
       const wrap=document.createElement('label');wrap.className='gallery-range';wrap.textContent=label;
       const input=document.createElement('input');input.type='range';input.id='gallery-'+key;
@@ -9223,7 +9257,7 @@ function benchOrbit(ui, r, key, {target, radius, heading, minPitch, maxPitch, in
         drag = {x,y,yaw:Number(orbit.value),pitch:Number(height.value)};
         return;
       }
-      orbit.value = drag.yaw - (x-drag.x)*.19;
+      orbit.value = draggedCameraYaw(drag.yaw, x-drag.x, .19);
       height.value = drag.pitch + (y-drag.y)*.11;
       ui.redraw();
     }
@@ -9355,7 +9389,11 @@ function solarPanelRig(ui) {
 function buoyancyTank(ui) {
   const r = rigTools(ui);
   const dispose = setBenchEnvironment(ui, r, 'workshop', 0x7f8882);
-  const view = ui.select('tank-camera', 'Tank camera', ['Eye level', 'Orbit']);
+  const view = ui.select('tank-camera', 'Tank camera', ['Eye level', 'Orbit'], () => {
+    ui.enablePointer(view.value === 'Orbit');
+    ui.redraw();
+  });
+  ui.enablePointer(false);
   const turn = ui.range('tank-turn', 'Orbit angle (°)', -35, 35, 15);
   const waterY = 1.62, side = .78;
   r.plinth(3.6, 2.35);
@@ -9383,7 +9421,7 @@ function buoyancyTank(ui) {
     r.aim([5.5*Math.sin(angle), orbit ? 2.95 : waterY, 5.5*Math.cos(angle)], [0, 1.18, 0]);
     r.draw(ctx);
     r.tag(ctx, [0, .19, .82], fmt(submerged * 100, 1) + '% submerged');
-  }, dispose};
+  }, pointer:horizontalOrbitDrag(turn, .19, ui.redraw), dispose};
 }
 
 function motionTrack(ui) {
@@ -9477,7 +9515,7 @@ function pendulumRig(ui) {
       return;
     }
     if(cameraDrag){
-      orbit.value = cameraDrag.yaw-(x-cameraDrag.x)*.20;
+      orbit.value = draggedCameraYaw(cameraDrag.yaw, x-cameraDrag.x, .20);
       elevation.value = cameraDrag.pitch+(y-cameraDrag.y)*.12;
       ui.redraw();
       return;
@@ -10689,7 +10727,7 @@ function electricBench(ui){
   },pointer(x,y,start){
     if (!start) {
       if (dragStart) {
-        turn.value = dragStart.angle + (x - dragStart.x) * .18;
+        turn.value = draggedCameraYaw(dragStart.angle, x - dragStart.x, .18);
         ui.redraw();
       }
       return;
@@ -10721,7 +10759,7 @@ function blockStudio(ui){
   const view=ui.select('direction','Viewpoint',['Orbit','Top','Front','Side']);
   const turn=ui.range('orbit','Turn table',-180,180,32);
   const ortho=new THREE.OrthographicCamera(-2.25,2.25,2.25*ui.h/ui.w,-2.25*ui.h/ui.w,.05,40);
-  let viewCamera=r.camera,drag;
+  let viewCamera=r.camera;
   ui.button('Reset camera',()=>{view.value='Orbit';turn.value=32;ui.redraw();});
   return {paint(ctx,s){const a=+turn.value*Math.PI/180;
     turn.disabled=view.value!=='Orbit';
@@ -10733,11 +10771,7 @@ function blockStudio(ui){
     tiles.forEach((o,i)=>o.material.color.set(i===s.row*3+s.col?0xd1954b:0x455e68));r.draw(ctx,0,0,viewCamera);
     const n=s.h[s.row*3+s.col],marks=[[s.col,s.row],[s.col,4-n],[s.row,4-n]];
     marks.forEach(([x,y],i)=>{if(y>3)return;const left=391+i*102+x*23;ctx.strokeStyle='#ffcb70';ctx.lineWidth=2;ctx.strokeRect(left,170+y*23,22,22);});
-  },dispose,pointer(x,y,start){
-    if(turn.disabled)return;
-    if(start){drag={x,angle:+turn.value};return;}
-    turn.value=drag.angle-(x-drag.x)*.32;ui.redraw();
-  },tap(x,y){const hit=r.pick(x,y,[...tiles,...blocks.filter(o=>o.visible)],viewCamera);if(!hit)return;const s=ui.state,n=hit.userData.index;s.row=Math.floor(n/3);s.col=n%3;blockEdit(s,1);ui.redraw();}};
+  },dispose,pointer:horizontalOrbitDrag(turn, .32, ui.redraw),tap(x,y){const hit=r.pick(x,y,[...tiles,...blocks.filter(o=>o.visible)],viewCamera);if(!hit)return;const s=ui.state,n=hit.userData.index;s.row=Math.floor(n/3);s.col=n%3;blockEdit(s,1);ui.redraw();}};
 }
 function pondInstrument(ui){
   let immersion=0,settling=0,lastState,history=[];
@@ -10829,7 +10863,8 @@ function alignmentRig(ui){
   const guide=ui.select('shadow-guide','Shadow guide',['Show shadow cone','Hide shadow cone']);
   const refresh=()=>{if(ui.state)ui.redraw();};
   for(const tex of [earthTex,moonTex])tex.image.addEventListener('load',refresh);
-  let sx,sy,off,miss;
+  const orbitDrag=horizontalOrbitDrag(cam, .19, ui.redraw);
+  let sx,sy,off,miss,dragMoon;
   return {paint(ctx,s){
     ctx.save();ctx.beginPath();ctx.rect(365,0,355,420);ctx.clip();
     ctx.fillStyle='#0b1420';ctx.fillRect(365,0,355,420);eclipseObserver(ctx,541,217,64,s);ctx.restore();
@@ -10850,7 +10885,17 @@ function alignmentRig(ui){
     r.tag(ctx,[moon.position.x,moon.position.y+.48,moon.position.z],'Moon');
     ctx.fillStyle='#182737';ctx.fillRect(365,0,355,51);textAt(ctx,'Observer view',383,28,'#eff4f0',18);
     textAt(ctx,'Positions and sizes illustrative',15,397,'#dbe4e5',13);
-  },pointer(x,y,start){if(start){sx=x;sy=y;off=ui.state.offset;miss=ui.state.miss;}gallerySet('stem-offset',(off+(x-sx)/57).toFixed(2));gallerySet('stem-miss',(miss+(y-sy)/67).toFixed(2));},
+  },pointer(x,y,start){
+    if(start){
+      const [mx,my]=r.project(moon.position.toArray());
+      dragMoon=Boolean(r.pick(x,y,[moon])) || Math.hypot(x-mx,y-my)<14;
+      sx=x;sy=y;off=ui.state.offset;miss=ui.state.miss;
+    }
+    if(!dragMoon){orbitDrag(x,y,start);return;}
+    if(start)return;
+    gallerySet('stem-offset',(off+(x-sx)/57).toFixed(2));
+    gallerySet('stem-miss',(miss+(y-sy)/67).toFixed(2));
+  },
   dispose(){backdrop.dispose();for(const tex of [earthTex,moonTex])tex.image.removeEventListener('load',refresh);}};
 }
 
@@ -10973,7 +11018,7 @@ function geologySection(ui){
     textAt(ctx,place==='outcrop'?'Exposed outcrop':position[s.state],18,394,'#d6e4dc',16);
   },pointer(x,y,start){
     if(start){drag={x,angle:+turn.value};return;}
-    turn.value=drag.angle-(x-drag.x)*.22;ui.redraw();
+    turn.value=draggedCameraYaw(drag.angle, x-drag.x, .22);ui.redraw();
   },dispose(){cancelAnimationFrame(anim);disposeRoom();}};
 }
 
@@ -11037,13 +11082,16 @@ function coastalShelf(ui){
     r.cyl(0,.12,0,.043,.065,.045,0xf3e8d3,{roughness:.5},g);
     r.cyl(0,.193,0,.012,.014,.116,0x393f3f,r.steel,g);return g;
   });
-  r.aim([.48,3.15,9.75],[.24,-.42,0]);
+  const turn=ui.range('shelf-turn','Camera orbit (°)',-20,20,0);
+  const heading=Math.atan2(.24,9.75),radius=Math.hypot(.24,9.75);
   function surface(u,minutes){
     const i=Math.min(7,Math.floor(u)),f=u-i,depth=hr[i]+(hr[i+1]-hr[i])*f;
     const time=arrival[i]+100000*f/(Math.sqrt(9.81)*(Math.sqrt(hr[i])+Math.sqrt(depth)))/60;
     return shoalingReadings(depth,minutes).height*.077*Math.cos(2*Math.PI*(+clock.value-time)/minutes);
   }
   return {paint(ctx,s){
+    const yaw=heading+Number(turn.value)*degreesToRadians;
+    r.aim([.24+radius*Math.sin(yaw),3.15,radius*Math.cos(yaw)],[.24,-.42,0]);
     const v=water.geometry.attributes.position;
     const wall=faceGeo.attributes.position;
     for(let i=0;i<=segments;i++){
@@ -11063,8 +11111,8 @@ function coastalShelf(ui){
     roundBox(ctx,16,367,687,46,5,'#243d48');textAt(ctx,'A  '+A.height.toFixed(2)+' m   ·   '+A.wavelength.toFixed(0)+' km',28,382,'#ffe3ab',13);
     textAt(ctx,'B  '+B.height.toFixed(2)+' m   ·   '+B.wavelength.toFixed(0)+' km',28,400,'#d9f1f1',13);
     textAt(ctx,'Arrival difference  '+(arrival[b]-arrival[a]).toFixed(1)+' min',686,390,'#e3eae7',15,'right');
-  },pointer(x,y,start){
-    if(!start)return;let nearest=0,distance=Infinity;
+  },pointer:horizontalOrbitDrag(turn, .19, ui.redraw),tap(x,y){
+    let nearest=0,distance=Infinity;
     for(let i=0;i<hr.length;i++){const [gx,gy]=r.project([i-4,surface(i,ui.state.minutes),.32]);const d=Math.hypot(x-gx,y-gy);if(d<distance){distance=d;nearest=i;}}
     if(distance<60)gallerySet('shoal-depth',hr[nearest]);
   },dispose(){skyTex.dispose();}};
@@ -11200,7 +11248,7 @@ function airwayModel(ui){
     if(start){drag={x,y,k:+zoom.value,angle:+turn.value,axis:null};return;}
     const dx=x-drag.x,dy=y-drag.y;
     if(!drag.axis && Math.max(Math.abs(dx),Math.abs(dy))>3)drag.axis=Math.abs(dx)>Math.abs(dy)?'turn':'zoom';
-    if(drag.axis==='turn'&&!turn.disabled)turn.value=drag.angle-dx*.19;
+    if(drag.axis==='turn'&&!turn.disabled)turn.value=draggedCameraYaw(drag.angle, dx, .19);
     if(drag.axis==='zoom')zoom.value=drag.k-dy*.6;
     ui.redraw();
   },dispose(){releaseRoom();room.dispose();}};
@@ -11378,7 +11426,6 @@ function nurseryRig(ui){
   r.box(xs[1],2.60,-.76,2.21,.05,.055,0x6d756b,r.steel);
   const turn=ui.range('nursery-angle','View angle',-15,15,0);
   const view=ui.select('nursery-view','Plant view',['Both plants','Reference close-up','Test close-up']);
-  let dragX,initialAngle;
   return {paint(ctx,s){
     const f=[.25,.5,1][s.shade],areas=[leafAreaAt(s.day,1),leafAreaAt(s.day,f)];
     screen.visible=f<1;screen.material.opacity=f===.25?.90:.53;
@@ -11400,7 +11447,7 @@ function nurseryRig(ui){
       const [px]=r.project([xs[i],.1,0]);fieldTag(ctx,Math.max(10,Math.min(507,px-101)),355,202,i?'Test plant':'Reference plant',Math.round(100*(i?f:1))+'% light · '+areas[i].toFixed(1)+' cm²');
     }
     roundBox(ctx,17,14,101,29,6,'#223c35e8');textAt(ctx,'Day '+s.day+' of 10',29,28,'#f7eed6',14);
-  },pointer(x,y,start){if(start){dragX=x;initialAngle=+turn.value;}turn.value=initialAngle+(x-dragX)*.11;ui.redraw();},
+  },pointer:horizontalOrbitDrag(turn, .11, ui.redraw),
   dispose(){stemPhotos.seedling.removeEventListener('load',refresh);back.dispose();}};
 }
 

@@ -127,7 +127,7 @@ function airwayModel(ui){
     if(start){drag={x,y,k:+zoom.value,angle:+turn.value,axis:null};return;}
     const dx=x-drag.x,dy=y-drag.y;
     if(!drag.axis && Math.max(Math.abs(dx),Math.abs(dy))>3)drag.axis=Math.abs(dx)>Math.abs(dy)?'turn':'zoom';
-    if(drag.axis==='turn'&&!turn.disabled)turn.value=drag.angle-dx*.19;
+    if(drag.axis==='turn'&&!turn.disabled)turn.value=draggedCameraYaw(drag.angle, dx, .19);
     if(drag.axis==='zoom')zoom.value=drag.k-dy*.6;
     ui.redraw();
   },dispose(){releaseRoom();room.dispose();}};

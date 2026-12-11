@@ -167,7 +167,7 @@ function electricBench(ui){
   },pointer(x,y,start){
     if (!start) {
       if (dragStart) {
-        turn.value = dragStart.angle + (x - dragStart.x) * .18;
+        turn.value = draggedCameraYaw(dragStart.angle, x - dragStart.x, .18);
         ui.redraw();
       }
       return;

@@ -149,8 +149,12 @@ function setupGenerator() {
     render();
   });
   reducedMotion.addEventListener('change', stop);
-  let dragX, originalAngle;
-  sceneGesture([9,55,340,293],'Drag the coil to turn it by hand. The graph tracks the same angle.',(x,y,start)=>{
+  const orbitDrag=horizontalOrbitDrag(view, .19, render);
+  let dragX, originalAngle, turningCoil;
+  const hint=generator ? 'Drag the coil to turn it by hand. Drag the surrounding bench to turn the view.' : 'Drag the coil to turn it by hand. The graph tracks the same angle.';
+  sceneGesture([8,55,352,318],hint,(x,y,start)=>{
+    if(start)turningCoil=!generator || generator.overRotor(x-8,y-55);
+    if(!turningCoil){orbitDrag(x,y,start);return;}
     if(start){stop();dragX=x;originalAngle=phase;}
     phase=(originalAngle+(x-dragX)*1.6+720)%360;
     render();
@@ -210,7 +214,12 @@ function makeGenerator(redraw) {
     scene.add(arrow);
     fieldArrows.push(arrow);
   }
-  return {...model,dispose(){disposeRoom();model.dispose();},paint(ctx,state,view) {
+  const ray=new THREE.Raycaster(),rotorBounds=new THREE.Box3();
+  return {...model,overRotor(x,y){
+    ray.setFromCamera(new THREE.Vector2(2*x/352-1,1-2*y/318),camera);
+    // Include the space inside the windings so the coil is easy to grab with a finger.
+    return ray.ray.intersectsBox(rotorBounds.setFromObject(rotor).expandByScalar(.10));
+  },dispose(){disposeRoom();model.dispose();},paint(ctx,state,view) {
     rotor.rotation.y=state.angle*Math.PI/180;
     const angle=view*Math.PI/180;
     camera.position.set(5.55*Math.sin(angle),2.1,5.55*Math.cos(angle));

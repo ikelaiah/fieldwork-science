@@ -6,6 +6,7 @@ Fieldwork Science has 100 free, open-source virtual labs. Teachers can project a
 
 - **NSW science** has 34 lessons for Years 4–12. Filter by year, syllabus focus area or senior course. Each lab links to the relevant syllabus. Years 7–10 show suggested placements within Stages 4 and 5. [Browse NSW science](https://ikelaiah.github.io/fieldwork-science/#library)
 - **STEM explorations** has 66 independent maths and science investigations. Filter by subject or search for a topic such as friction, linear regression or double-slit interference. [Browse STEM explorations](https://ikelaiah.github.io/fieldwork-science/#stem-library)
+- **Turn a 3D view.** Drag across the apparatus or its background. The near side follows your mouse or finger. In labs with movable parts, drag the part itself to operate it. Use the camera sliders for precise angles.
 - **Compare trials.** Follow the investigation steps, adjust a control and select **Capture A**. Change one variable and select **Capture B** to compare the readings side by side.
 - **Share a lab.** Select **Share lab** next to its introduction to open your device’s share menu or copy a direct link. The link opens a fresh lab. Your control settings and captured observations stay in your session.
 - **Use it offline.** Select **Download HTML** in the catalogue footer and open the saved `index.html` in your browser. It contains both collections, including images and 3D models. From a saved copy, **Share lab** gives you the public link to that lab.
@@ -27,6 +28,8 @@ node --test
 ```
 
 Open the generated `index.html` in a browser to preview your changes. Commit it with the source changes so the hosted page and offline download include the same updates. The `--check` command verifies that the checked-in HTML matches the source.
+
+For a GitHub release, put the version heading in the release title. Start the body directly with the changes and attach the verified `index.html`.
 
 | To edit | Go to |
 | --- | --- |

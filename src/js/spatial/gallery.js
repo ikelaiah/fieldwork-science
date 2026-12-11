@@ -34,12 +34,12 @@ const galleryScenes={
   'projection-workshop':[376,420,blockStudio,'Construction table','Tap a block or tile to build. Drag to turn the model, then compare its top, front and side projections.'],
   'pond-watch':[720,420,pondInstrument,'Sampling station','Lower the sensor into the water and log a reading when it settles.'],
   'padding-drop':[720,420,impactRig,'Compression test','Tap to release the headform or drag to inspect the liner. Scrub the stopping interval to compare compression and speed.'],
-  'shadow-alignment':[365,420,alignmentRig,'Orbital view','Drag the Moon to change alignment. Sizes and separations are exaggerated.'],
+  'shadow-alignment':[365,420,alignmentRig,'Orbital view','Drag the Moon to change alignment. Drag the sky to turn the view. Sizes and separations are exaggerated.'],
   'rock-cycle':[440,420,geologySection,'Landscape section','Follow the marked parcel as you apply a geological process. Rotate the section to inspect its position.'],
   'breathing-and-blood-flow':[334,420,airwayModel,'Airway model','Move the magnifier towards the marked air sac. Gas exchange is enlarged for inspection.'],
   'trolley-collisions':[720,420,collisionTrack,'Dynamics track','Run a collision and use Replay position to inspect the instant of contact.'],
   'acid-base-titration':[320,420,buretteStand,'Titration bench','Tap the stopcock to dispense. Use the eye-level view to read the lower meniscus.'],
-  'tsunami-shoaling':[720,420,coastalShelf,'Shelf transect','Move the two gauges along the shelf to compare wave arrival and height.']
+  'tsunami-shoaling':[720,420,coastalShelf,'Shelf transect','Drag to turn the shelf. Tap a station to move gauge B and compare its readings with the reference gauge.']
 };
 function gallerySet(id,value){
   const el=document.getElementById(id);
@@ -64,6 +64,7 @@ function mountGalleryView(id,redraw){
   let state,frame=0,repaint=false,disposed=false;
   const ui={
     id,w,h,model,redraw,get state(){return state;},
+    enablePointer(enabled){area.style.pointerEvents=enabled?'':'none';},
     range(key,label,min,max,value,step=1,changed=redraw){
       const wrap=document.createElement('label');wrap.className='gallery-range';wrap.textContent=label;
       const input=document.createElement('input');input.type='range';input.id='gallery-'+key;
@@ -175,7 +176,7 @@ function benchOrbit(ui, r, key, {target, radius, heading, minPitch, maxPitch, in
         drag = {x,y,yaw:Number(orbit.value),pitch:Number(height.value)};
         return;
       }
-      orbit.value = drag.yaw - (x-drag.x)*.19;
+      orbit.value = draggedCameraYaw(drag.yaw, x-drag.x, .19);
       height.value = drag.pitch + (y-drag.y)*.11;
       ui.redraw();
     }

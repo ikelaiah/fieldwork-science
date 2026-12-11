@@ -90,7 +90,6 @@ function nurseryRig(ui){
   r.box(xs[1],2.60,-.76,2.21,.05,.055,0x6d756b,r.steel);
   const turn=ui.range('nursery-angle','View angle',-15,15,0);
   const view=ui.select('nursery-view','Plant view',['Both plants','Reference close-up','Test close-up']);
-  let dragX,initialAngle;
   return {paint(ctx,s){
     const f=[.25,.5,1][s.shade],areas=[leafAreaAt(s.day,1),leafAreaAt(s.day,f)];
     screen.visible=f<1;screen.material.opacity=f===.25?.90:.53;
@@ -112,7 +111,7 @@ function nurseryRig(ui){
       const [px]=r.project([xs[i],.1,0]);fieldTag(ctx,Math.max(10,Math.min(507,px-101)),355,202,i?'Test plant':'Reference plant',Math.round(100*(i?f:1))+'% light · '+areas[i].toFixed(1)+' cm²');
     }
     roundBox(ctx,17,14,101,29,6,'#223c35e8');textAt(ctx,'Day '+s.day+' of 10',29,28,'#f7eed6',14);
-  },pointer(x,y,start){if(start){dragX=x;initialAngle=+turn.value;}turn.value=initialAngle+(x-dragX)*.11;ui.redraw();},
+  },pointer:horizontalOrbitDrag(turn, .11, ui.redraw),
   dispose(){stemPhotos.seedling.removeEventListener('load',refresh);back.dispose();}};
 }
 

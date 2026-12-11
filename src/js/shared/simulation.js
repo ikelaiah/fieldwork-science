@@ -1,3 +1,22 @@
+// Moving the camera left around its target makes the near face follow a rightward drag.
+function draggedCameraYaw(startYaw, deltaX, degreesPerUnit) {
+  return startYaw - deltaX * degreesPerUnit;
+}
+
+function horizontalOrbitDrag(control, degreesPerUnit, redraw) {
+  let startX, startYaw;
+  return (x, y, start) => {
+    if (control.disabled) return false;
+    if (start) {
+      startX = x;
+      startYaw = Number(control.value);
+      return;
+    }
+    control.value = draggedCameraYaw(startYaw, x - startX, degreesPerUnit);
+    redraw();
+  };
+}
+
 // The overlay occupies only the instrument's working area. The rest of the scene
 // stays available for page scrolling on touch screens. Coordinates use the canvas model.
 function sceneGesture(bounds, hint, update) {
@@ -28,6 +47,7 @@ function sceneGesture(bounds, hint, update) {
   guidance.className = 'scene-hint';
   guidance.textContent = hint;
   stage.after(guidance);
+  return {setVisible(visible) { area.hidden = guidance.hidden = !visible; }};
 }
 
 function sceneContext() {

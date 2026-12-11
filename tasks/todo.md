@@ -48,3 +48,9 @@ Use the ranked proposals and reference cases in [the classroom plan](plan.md).
 - [x] Checkpoint the bench labs against the route-specific acceptance checks in [the plan](plan.md).
 - [x] Apply the hillside, anatomy and space settings to Rock cycle explorer, Breathing and blood flow, and Seismic waves through Earth.
 - [x] Verify all 14 routes offline on desktop and phone layouts, including captures, reset, repeated navigation and fallback. Rebuild and check the standalone HTML.
+
+## Horizontal drag in Three.js labs
+
+- [x] Compare horizontal camera drags with a shared bench using the [near-face landmark test](plan.md#horizontal-drag-in-threejs-labs).
+- [x] Align the circuit bench, service bench and seedling light trial. Enable background dragging in the five remaining 3D scenes with slider-only or fixed cameras.
+- [x] Check mouse and touch direction in 41 offline WebGL scenes and six probe and plant close-ups. Verify slider limits, locked views, instrument controls, automated regressions and the standalone build.
