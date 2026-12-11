@@ -31,6 +31,7 @@ function route() {
     simulation.dataset.theme = next.theme;
     document.title = `${next.name} — Fieldwork Science`;
     simContent.innerHTML = renderSimulation(next);
+    $('#share-lab').addEventListener('click', () => shareLab(next));
     const creditButton = $('[data-image-credits]', simContent);
     if (creditButton) creditButton.addEventListener('click', showImageCredits);
     cleanupSimulation = next.setup();
@@ -57,6 +58,37 @@ function route() {
   }
 }
 
+async function shareLab(experiment) {
+  const url = new URL(/^https?:$/.test(location.protocol) ? location.href : 'https://ikelaiah.github.io/fieldwork-science/');
+  url.search = '';
+  url.hash = experiment.id;
+  const title = document.title;
+  const status = $('#share-status');
+  const manual = $('#manual-share');
+  status.textContent = '';
+  manual.hidden = true;
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({title, url: url.href});
+      return;
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+    }
+  }
+  if (activeExperiment !== experiment || !status.isConnected) return;
+  try {
+    await navigator.clipboard.writeText(url.href);
+    status.textContent = 'Link copied';
+  } catch {
+    if (activeExperiment !== experiment || !manual.isConnected) return;
+    manual.hidden = false;
+    const input = $('input', manual);
+    input.value = url.href;
+    input.focus();
+    input.select();
+  }
+}
+
 function showImageCredits() {
   const dialog = $('#credits');
   const priorParent = dialog.parentElement;
@@ -72,6 +104,7 @@ function showImageCredits() {
 
 function setupSiteControls() {
   const fullScreenControl = $('#fullscreen');
+  $('#download').href = location.href.split('#')[0];
   $('#open-credits').addEventListener('click', () => $('#credits').showModal());
   $('#credits').addEventListener('click', event => {
     if (event.target !== event.currentTarget) return;

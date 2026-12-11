@@ -143,7 +143,6 @@
   .footer-inner a, .footer-inner button { text-underline-offset: 4px; }
   .footer-links { display: flex; flex-wrap: wrap; gap: 12px 19px; }
   .link-button { background: none; border: 0; color: inherit; padding: 0; font-size: inherit; text-decoration: underline; }
-  .link-button:disabled { opacity: .65; text-decoration: none; }
   dialog { width: min(540px, calc(100% - 32px)); max-height: calc(100% - 32px); border-radius: 16px; border: 1px solid var(--line); padding: 25px; background: var(--white); color: var(--ink); }
   dialog::backdrop { background: #1e182ab0; }
   dialog h2 { font: 400 32px/1.1 var(--display); }
@@ -165,6 +164,9 @@
   .sim-heading .topic { padding: 5px 9px; border-radius: 5px; background: var(--tint); }
   .sim-heading h1 { font: 400 clamp(37px, 5.2vw, 62px)/1.05 var(--display); letter-spacing: -.05em; margin-top: 7px; }
   .sim-heading p { margin-top: 7px; color: var(--muted); }
+  .lab-share { display: grid; justify-items: start; flex: none; font-size: 13px; }
+  .lab-share input { display: block; max-width: 100%; }
+  .lab-share label, .lab-share [role=status]:not(:empty) { margin-top: 4px; }
   .sim-grid { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(270px, 1fr); gap: 16px; align-items: start; }
   .scene { border: 1px solid var(--line); border-radius: 15px; overflow: hidden; background: var(--white); }
   .scene canvas { display: block; width: 100%; height: auto; aspect-ratio: 720/420; }
@@ -246,7 +248,7 @@
     .controls .button, .controls select { min-height: 44px; }
     .controls input[type=range] { height: 30px; }
     .sim-inner { padding-top: 17px; }
-    .sim-heading { margin-bottom: 12px; }
+    .sim-heading { margin-bottom: 12px; flex-direction: column; align-items: start; }
     .measure { min-width: 84px; padding: 8px 8px; }
     .measure strong { font-size: 13px; }
     .readouts:has(.measure:nth-child(5)) { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
@@ -383,7 +385,7 @@
     <div class="wrap footer-inner">
       <p>Free, open-source simulations for NSW classrooms. Student observations stay in the open page.</p>
       <div class="footer-links">
-        <button type="button" class="link-button" id="download" disabled title="Temporarily unavailable">Download HTML</button>
+        <a href="./index.html" download="index.html" id="download">Download HTML</a>
         <button type="button" class="link-button" id="open-credits">Credits and licences</button>
       </div>
     </div>
@@ -12082,7 +12084,12 @@ function renderSimulation(experiment) {
 
   return `
     <div class="sim-heading"><div><span class="topic">${simulationTopic(experiment)}</span>
-    <h1 tabindex="-1" id="sim-title">${experiment.name}</h1><p>${experiment.summary}</p></div></div>
+    <h1 tabindex="-1" id="sim-title">${experiment.name}</h1><p>${experiment.summary}</p></div>
+    <div class="lab-share">
+      <button type="button" class="button" id="share-lab">Share lab</button>
+      <span role="status" id="share-status"></span>
+      <label id="manual-share" hidden>Copy this lab link <input type="url" readonly></label>
+    </div></div>
     <div class="sim-grid">
       <div class="scene">
         <div class="stage"><canvas id="scene" width="1440" height="840" aria-hidden="true"></canvas></div>
@@ -12472,6 +12479,7 @@ function route() {
     simulation.dataset.theme = next.theme;
     document.title = `${next.name} — Fieldwork Science`;
     simContent.innerHTML = renderSimulation(next);
+    $('#share-lab').addEventListener('click', () => shareLab(next));
     const creditButton = $('[data-image-credits]', simContent);
     if (creditButton) creditButton.addEventListener('click', showImageCredits);
     cleanupSimulation = next.setup();
@@ -12498,6 +12506,37 @@ function route() {
   }
 }
 
+async function shareLab(experiment) {
+  const url = new URL(/^https?:$/.test(location.protocol) ? location.href : 'https://ikelaiah.github.io/fieldwork-science/');
+  url.search = '';
+  url.hash = experiment.id;
+  const title = document.title;
+  const status = $('#share-status');
+  const manual = $('#manual-share');
+  status.textContent = '';
+  manual.hidden = true;
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({title, url: url.href});
+      return;
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+    }
+  }
+  if (activeExperiment !== experiment || !status.isConnected) return;
+  try {
+    await navigator.clipboard.writeText(url.href);
+    status.textContent = 'Link copied';
+  } catch {
+    if (activeExperiment !== experiment || !manual.isConnected) return;
+    manual.hidden = false;
+    const input = $('input', manual);
+    input.value = url.href;
+    input.focus();
+    input.select();
+  }
+}
+
 function showImageCredits() {
   const dialog = $('#credits');
   const priorParent = dialog.parentElement;
@@ -12513,6 +12552,7 @@ function showImageCredits() {
 
 function setupSiteControls() {
   const fullScreenControl = $('#fullscreen');
+  $('#download').href = location.href.split('#')[0];
   $('#open-credits').addEventListener('click', () => $('#credits').showModal());
   $('#credits').addEventListener('click', event => {
     if (event.target !== event.currentTarget) return;

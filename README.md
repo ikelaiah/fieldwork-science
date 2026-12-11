@@ -1,14 +1,14 @@
 # Fieldwork Science
 
-Fieldwork Science is a free, open-source library of interactive simulations for NSW science classes in Years 4–12, with a separate STEM collection. Teachers can use it for demonstrations, and students can explore a model, change a variable, and see the result.
-
-**Anyone can use it for free, with no payment, account, or registration required.**
+Fieldwork Science has 100 free, open-source virtual labs. Teachers can project a lab for a demonstration or share a direct link so students can run their own trials. All labs work in a browser without an account. [Open Fieldwork Science](https://ikelaiah.github.io/fieldwork-science/)
 
 ## Start learning
 
-- **Online.** Open the site link from your teacher. Browse by year, topic, or senior course, then open a simulation. Each simulation includes a short explanation and links to further resources.
-- **Offline.** Download [index.html](./index.html) from this repository and open the saved file in your browser. The simulations, images, and readings work offline.
-- **STEM explorations.** Try motion graphs, buoyancy, solar panel tilt, line fitting, and pH dilution. Follow **Investigation steps** in a lab and use **Capture A** and **Capture B** to compare two sets of readings.
+- **NSW science** has 34 lessons for Years 4–12. Filter by year, syllabus focus area or senior course. Each lab links to the relevant syllabus. Years 7–10 show suggested placements within Stages 4 and 5. [Browse NSW science](https://ikelaiah.github.io/fieldwork-science/#library)
+- **STEM explorations** has 66 independent maths and science investigations. Filter by subject or search for a topic such as friction, linear regression or double-slit interference. [Browse STEM explorations](https://ikelaiah.github.io/fieldwork-science/#stem-library)
+- **Compare trials.** Follow the investigation steps, adjust a control and select **Capture A**. Change one variable and select **Capture B** to compare the readings side by side.
+- **Share a lab.** Select **Share lab** next to its introduction to open your device’s share menu or copy a direct link. The link opens a fresh lab. Your control settings and captured observations stay in your session.
+- **Use it offline.** Select **Download HTML** in the catalogue footer and open the saved `index.html` in your browser. It contains both collections, including images and 3D models. From a saved copy, **Share lab** gives you the public link to that lab.
 
 ## Privacy and school IT
 
@@ -32,7 +32,7 @@ Open the generated `index.html` in a browser to preview your changes. Commit it 
 | --- | --- |
 | Page layout and styles | [`src/index.template.html`](./src/index.template.html) and [`src/styles.css`](./src/styles.css) |
 | NSW Years 7–12 lesson text and models | [NSW catalogue](./src/js/nsw/catalogue.js) and the corresponding file under [`src/js/nsw/`](./src/js/nsw/) |
-| Primary and STEM lessons | [`src/js/labs/`](./src/js/labs/) and [`src/js/labs/investigations/`](./src/js/labs/investigations/) |
+| Primary and STEM lessons, models and investigation steps | [`src/js/labs/`](./src/js/labs/) and [`src/js/labs/investigations/`](./src/js/labs/investigations/) |
 | 3D instruments and rendering | [`src/js/spatial/`](./src/js/spatial/) |
 | Navigation, filters, previews and observations | [`src/js/app/`](./src/js/app/) |
 | Images and catalogue previews | [`src/images/`](./src/images/) |

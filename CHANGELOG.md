@@ -1,8 +1,16 @@
-# Fieldwork Science v1.0.0
+# Fieldwork Science changelog
+
+## v1.1.0
+
+- **Download HTML** is available again in the catalogue footer. The file includes all 100 labs for offline use.
+- Every NSW and STEM lab now has a **Share lab** button. It shares a direct link through the device’s share menu or lets the teacher or student copy it. Downloaded copies share the public lab address.
+- The README now links to both collections and explains how to compare trials, share a lab and teach offline.
+
+## v1.0.0
 
 The first release brings together 34 NSW science lessons and 66 independent STEM explorations. Open the attached `index.html` in a browser to use the full catalogue offline. No account is required.
 
-## Teaching accuracy
+### Teaching accuracy
 
 - The Moon lab and homepage distinguish the four phase events from the intervening crescent and gibbous phases at the slider’s 0.1-day resolution.
 - The water lab explains how ice’s open lattice changes on melting and how molecular spacing increases on vaporisation.

@@ -60,7 +60,12 @@ function renderSimulation(experiment) {
 
   return `
     <div class="sim-heading"><div><span class="topic">${simulationTopic(experiment)}</span>
-    <h1 tabindex="-1" id="sim-title">${experiment.name}</h1><p>${experiment.summary}</p></div></div>
+    <h1 tabindex="-1" id="sim-title">${experiment.name}</h1><p>${experiment.summary}</p></div>
+    <div class="lab-share">
+      <button type="button" class="button" id="share-lab">Share lab</button>
+      <span role="status" id="share-status"></span>
+      <label id="manual-share" hidden>Copy this lab link <input type="url" readonly></label>
+    </div></div>
     <div class="sim-grid">
       <div class="scene">
         <div class="stage"><canvas id="scene" width="1440" height="840" aria-hidden="true"></canvas></div>
