@@ -1,5 +1,10 @@
 # Fieldwork Science changelog
 
+## v1.2.0
+
+- When you drag to turn a 3D lab, the near side of the apparatus follows your mouse or finger. The circuit bench, service bench and seedling light trial now turn in the same direction as the other orbit views, including when you inspect a probe or plant close up.
+- Drag to inspect the buoyancy tank in Orbit view, the ripple tank’s water surface, the generator bench, the shadow-alignment sky and the coastal shelf. You can still turn the coil, move the Moon or choose a gauge station directly.
+
 ## v1.1.0
 
 - **Download HTML** is available again in the catalogue footer. The file includes all 100 labs for offline use.

@@ -116,7 +116,7 @@ function geologySection(ui){
     textAt(ctx,place==='outcrop'?'Exposed outcrop':position[s.state],18,394,'#d6e4dc',16);
   },pointer(x,y,start){
     if(start){drag={x,angle:+turn.value};return;}
-    turn.value=drag.angle-(x-drag.x)*.22;ui.redraw();
+    turn.value=draggedCameraYaw(drag.angle, x-drag.x, .22);ui.redraw();
   },dispose(){cancelAnimationFrame(anim);disposeRoom();}};
 }
 
@@ -180,13 +180,16 @@ function coastalShelf(ui){
     r.cyl(0,.12,0,.043,.065,.045,0xf3e8d3,{roughness:.5},g);
     r.cyl(0,.193,0,.012,.014,.116,0x393f3f,r.steel,g);return g;
   });
-  r.aim([.48,3.15,9.75],[.24,-.42,0]);
+  const turn=ui.range('shelf-turn','Camera orbit (°)',-20,20,0);
+  const heading=Math.atan2(.24,9.75),radius=Math.hypot(.24,9.75);
   function surface(u,minutes){
     const i=Math.min(7,Math.floor(u)),f=u-i,depth=hr[i]+(hr[i+1]-hr[i])*f;
     const time=arrival[i]+100000*f/(Math.sqrt(9.81)*(Math.sqrt(hr[i])+Math.sqrt(depth)))/60;
     return shoalingReadings(depth,minutes).height*.077*Math.cos(2*Math.PI*(+clock.value-time)/minutes);
   }
   return {paint(ctx,s){
+    const yaw=heading+Number(turn.value)*degreesToRadians;
+    r.aim([.24+radius*Math.sin(yaw),3.15,radius*Math.cos(yaw)],[.24,-.42,0]);
     const v=water.geometry.attributes.position;
     const wall=faceGeo.attributes.position;
     for(let i=0;i<=segments;i++){
@@ -206,8 +209,8 @@ function coastalShelf(ui){
     roundBox(ctx,16,367,687,46,5,'#243d48');textAt(ctx,'A  '+A.height.toFixed(2)+' m   ·   '+A.wavelength.toFixed(0)+' km',28,382,'#ffe3ab',13);
     textAt(ctx,'B  '+B.height.toFixed(2)+' m   ·   '+B.wavelength.toFixed(0)+' km',28,400,'#d9f1f1',13);
     textAt(ctx,'Arrival difference  '+(arrival[b]-arrival[a]).toFixed(1)+' min',686,390,'#e3eae7',15,'right');
-  },pointer(x,y,start){
-    if(!start)return;let nearest=0,distance=Infinity;
+  },pointer:horizontalOrbitDrag(turn, .19, ui.redraw),tap(x,y){
+    let nearest=0,distance=Infinity;
     for(let i=0;i<hr.length;i++){const [gx,gy]=r.project([i-4,surface(i,ui.state.minutes),.32]);const d=Math.hypot(x-gx,y-gy);if(d<distance){distance=d;nearest=i;}}
     if(distance<60)gallerySet('shoal-depth',hr[nearest]);
   },dispose(){skyTex.dispose();}};

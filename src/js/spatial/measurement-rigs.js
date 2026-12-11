@@ -63,7 +63,11 @@ function solarPanelRig(ui) {
 function buoyancyTank(ui) {
   const r = rigTools(ui);
   const dispose = setBenchEnvironment(ui, r, 'workshop', 0x7f8882);
-  const view = ui.select('tank-camera', 'Tank camera', ['Eye level', 'Orbit']);
+  const view = ui.select('tank-camera', 'Tank camera', ['Eye level', 'Orbit'], () => {
+    ui.enablePointer(view.value === 'Orbit');
+    ui.redraw();
+  });
+  ui.enablePointer(false);
   const turn = ui.range('tank-turn', 'Orbit angle (°)', -35, 35, 15);
   const waterY = 1.62, side = .78;
   r.plinth(3.6, 2.35);
@@ -91,7 +95,7 @@ function buoyancyTank(ui) {
     r.aim([5.5*Math.sin(angle), orbit ? 2.95 : waterY, 5.5*Math.cos(angle)], [0, 1.18, 0]);
     r.draw(ctx);
     r.tag(ctx, [0, .19, .82], fmt(submerged * 100, 1) + '% submerged');
-  }, dispose};
+  }, pointer:horizontalOrbitDrag(turn, .19, ui.redraw), dispose};
 }
 
 function motionTrack(ui) {
@@ -185,7 +189,7 @@ function pendulumRig(ui) {
       return;
     }
     if(cameraDrag){
-      orbit.value = cameraDrag.yaw-(x-cameraDrag.x)*.20;
+      orbit.value = draggedCameraYaw(cameraDrag.yaw, x-cameraDrag.x, .20);
       elevation.value = cameraDrag.pitch+(y-cameraDrag.y)*.12;
       ui.redraw();
       return;

@@ -8,7 +8,7 @@ function blockStudio(ui){
   const view=ui.select('direction','Viewpoint',['Orbit','Top','Front','Side']);
   const turn=ui.range('orbit','Turn table',-180,180,32);
   const ortho=new THREE.OrthographicCamera(-2.25,2.25,2.25*ui.h/ui.w,-2.25*ui.h/ui.w,.05,40);
-  let viewCamera=r.camera,drag;
+  let viewCamera=r.camera;
   ui.button('Reset camera',()=>{view.value='Orbit';turn.value=32;ui.redraw();});
   return {paint(ctx,s){const a=+turn.value*Math.PI/180;
     turn.disabled=view.value!=='Orbit';
@@ -20,11 +20,7 @@ function blockStudio(ui){
     tiles.forEach((o,i)=>o.material.color.set(i===s.row*3+s.col?0xd1954b:0x455e68));r.draw(ctx,0,0,viewCamera);
     const n=s.h[s.row*3+s.col],marks=[[s.col,s.row],[s.col,4-n],[s.row,4-n]];
     marks.forEach(([x,y],i)=>{if(y>3)return;const left=391+i*102+x*23;ctx.strokeStyle='#ffcb70';ctx.lineWidth=2;ctx.strokeRect(left,170+y*23,22,22);});
-  },dispose,pointer(x,y,start){
-    if(turn.disabled)return;
-    if(start){drag={x,angle:+turn.value};return;}
-    turn.value=drag.angle-(x-drag.x)*.32;ui.redraw();
-  },tap(x,y){const hit=r.pick(x,y,[...tiles,...blocks.filter(o=>o.visible)],viewCamera);if(!hit)return;const s=ui.state,n=hit.userData.index;s.row=Math.floor(n/3);s.col=n%3;blockEdit(s,1);ui.redraw();}};
+  },dispose,pointer:horizontalOrbitDrag(turn, .32, ui.redraw),tap(x,y){const hit=r.pick(x,y,[...tiles,...blocks.filter(o=>o.visible)],viewCamera);if(!hit)return;const s=ui.state,n=hit.userData.index;s.row=Math.floor(n/3);s.col=n%3;blockEdit(s,1);ui.redraw();}};
 }
 function pondInstrument(ui){
   let immersion=0,settling=0,lastState,history=[];
@@ -116,7 +112,8 @@ function alignmentRig(ui){
   const guide=ui.select('shadow-guide','Shadow guide',['Show shadow cone','Hide shadow cone']);
   const refresh=()=>{if(ui.state)ui.redraw();};
   for(const tex of [earthTex,moonTex])tex.image.addEventListener('load',refresh);
-  let sx,sy,off,miss;
+  const orbitDrag=horizontalOrbitDrag(cam, .19, ui.redraw);
+  let sx,sy,off,miss,dragMoon;
   return {paint(ctx,s){
     ctx.save();ctx.beginPath();ctx.rect(365,0,355,420);ctx.clip();
     ctx.fillStyle='#0b1420';ctx.fillRect(365,0,355,420);eclipseObserver(ctx,541,217,64,s);ctx.restore();
@@ -137,6 +134,16 @@ function alignmentRig(ui){
     r.tag(ctx,[moon.position.x,moon.position.y+.48,moon.position.z],'Moon');
     ctx.fillStyle='#182737';ctx.fillRect(365,0,355,51);textAt(ctx,'Observer view',383,28,'#eff4f0',18);
     textAt(ctx,'Positions and sizes illustrative',15,397,'#dbe4e5',13);
-  },pointer(x,y,start){if(start){sx=x;sy=y;off=ui.state.offset;miss=ui.state.miss;}gallerySet('stem-offset',(off+(x-sx)/57).toFixed(2));gallerySet('stem-miss',(miss+(y-sy)/67).toFixed(2));},
+  },pointer(x,y,start){
+    if(start){
+      const [mx,my]=r.project(moon.position.toArray());
+      dragMoon=Boolean(r.pick(x,y,[moon])) || Math.hypot(x-mx,y-my)<14;
+      sx=x;sy=y;off=ui.state.offset;miss=ui.state.miss;
+    }
+    if(!dragMoon){orbitDrag(x,y,start);return;}
+    if(start)return;
+    gallerySet('stem-offset',(off+(x-sx)/57).toFixed(2));
+    gallerySet('stem-miss',(miss+(y-sy)/67).toFixed(2));
+  },
   dispose(){backdrop.dispose();for(const tex of [earthTex,moonTex])tex.image.removeEventListener('load',refresh);}};
 }

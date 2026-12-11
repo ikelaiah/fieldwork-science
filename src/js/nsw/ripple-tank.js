@@ -103,7 +103,8 @@ function setupRipples() {
   });
   tilt.addEventListener('input',draw);
   turn.addEventListener('input',draw);
-  sceneGesture([143, 162, 537, 93], 'Select “Measure crests myself”, then drag markers A and B onto neighbouring crests along the horizontal line.', (x, y, start) => {
+  const surfaceDrag=tank && sceneGesture([0,0,720,420], 'Drag the water surface to turn the tank.', horizontalOrbitDrag(turn, .19, draw));
+  const markerDrag=sceneGesture([143, 162, 537, 93], 'Select “Measure crests myself”, then drag markers A and B onto neighbouring crests along the horizontal line.', (x, y, start) => {
     if (!measure.checked) return false;
     const pos = (x - 154) / rippleScale;
     if (start) activeMarker = Math.abs(pos - markerA.value) <= Math.abs(pos - markerB.value) ? markerA : markerB;
@@ -119,6 +120,9 @@ function setupRipples() {
   for (const marker of [markerA, markerB]) marker.addEventListener('input', render);
 
   function render() {
+    const surface=view.value==='surface';
+    if(surfaceDrag)surfaceDrag.setVisible(surface);
+    markerDrag.setVisible(!surface);
     const f = +frequency.value;
     const v = +speed.value;
     $('#ripple-frequency-value').textContent = `${f.toFixed(1)} Hz`;
