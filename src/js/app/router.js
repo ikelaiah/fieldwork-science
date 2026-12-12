@@ -50,9 +50,9 @@ function route() {
   simulation.hidden = true;
   catalogue.hidden = false;
   document.title = 'Fieldwork Science — NSW Years 4–12 simulations';
-  if (returned && (id === 'library' || !id) && !focusLibraryAfterClose && !lastCard) {
+  if (returned && (id === 'library' || id === 'featured-lab' || !id) && !focusLibraryAfterClose && !lastCard) {
     $('#hero-open').focus({preventScroll: true});
-    window.scrollTo({top: 0, behavior: 'instant'});
+    $('#featured-lab').scrollIntoView({behavior: 'instant'});
   } else if (returned || focusLibraryAfterClose) {
     const destination = lastCard && !lastCard.hidden && library.contains(lastCard) ? lastCard : library;
     destination.focus({preventScroll: true});

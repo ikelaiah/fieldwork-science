@@ -116,11 +116,13 @@ async function embedImages() {
 }
 
 async function build() {
-  const [template, styles, vendor, images, ...sources] = await Promise.all([
+  const coverPath = 'artwork/blue-mountains-dawn.jpg';
+  const [template, styles, vendor, images, cover, ...sources] = await Promise.all([
     readText(new URL('index.template.html', source)),
     readText(new URL('styles.css', source)),
     readText(new URL('vendor/three-r160.min.js', source)),
     embedImages(),
+    readFile(new URL(coverPath, source)),
     ...scripts.map(file => readText(new URL(`js/${file}`, source)))
   ]);
   const sections = sources.map((code, index) => `// ${scripts[index]}\n${code}`);
@@ -130,7 +132,7 @@ async function build() {
     throw new Error('Embedded JavaScript contains a closing script tag. Escape it before building.');
   }
 
-  let html = template;
+  let html = template.replace(`src="${coverPath}"`, `src="data:image/jpeg;base64,${cover.toString('base64')}"`);
   for (const [name, content] of Object.entries({styles, vendor, app})) {
     const marker = `<!-- ${name} -->\n`;
     if (html.split(marker).length !== 2) throw new Error(`Expected one ${name} marker in the HTML template.`);
