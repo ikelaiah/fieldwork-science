@@ -26,6 +26,7 @@ function route() {
   cleanupSimulation = null;
 
   if (next) {
+    suspendLandingPreview();
     activeExperiment = next;
     catalogue.hidden = true;
     simulation.hidden = false;

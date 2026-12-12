@@ -15,6 +15,6 @@ watchImages([
 ], queueCardArt);
 
 photo.addEventListener('load', queueCardArt);
-setupLandingPreview();
+const suspendLandingPreview = setupLandingPreview();
 drawCardArt();
 route();

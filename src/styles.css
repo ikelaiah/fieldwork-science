@@ -103,6 +103,10 @@
     border-inline: 1px solid #ffffff0b;
   }
   .instrument-view canvas { display: block; width: 100%; height: auto; }
+  .instrument-view canvas.orbitable { cursor: grab; touch-action: pan-y; }
+  .instrument-view canvas.orbitable:active { cursor: grabbing; }
+  .preview-orbit { display: flex; align-items: center; justify-content: flex-end; gap: 12px; padding: 2px 6px; font: 600 12px/1.5 var(--mono); }
+  .preview-orbit input { width: min(120px,40%); height: 28px; accent-color: var(--signal); }
   .instrument-caption { color: #d7e1d0; font-size: 11px; padding: 3px 6px 12px; text-align: center; }
   .instrument-control { display: flex; align-items: center; gap: 14px; border-top: 1px solid var(--field-line); padding: 12px 6px 0; }
   #hero-play {

@@ -130,15 +130,7 @@ function motionTrack(ui) {
   }};
 }
 
-function pendulumRig(ui) {
-  const r = rigTools(ui);
-  const dispose = setBenchEnvironment(ui, r, 'workshop', 0x837e72, 5.6, 3.3);
-  const orbit = ui.range('pendulum-orbit', 'Camera orbit (°)', -25, 25, 0);
-  const elevation = ui.range('pendulum-elevation', 'Camera elevation (°)', 0, 12, 0);
-  ui.button('Return to side-on', () => {
-    orbit.value = elevation.value = 0;
-    ui.redraw();
-  });
+function buildPendulumStand(r) {
   const steel = {...r.steel, roughness:.29, envMapIntensity:1.45};
   const brass = {...r.brass, roughness:.17, envMapIntensity:1.7};
   const pivot = [0, 3.12, .22];
@@ -150,36 +142,75 @@ function pendulumRig(ui) {
   r.cyl(-.65,3.12,0,.095,.095,.19,0x9ca7aa,steel);
   r.rod([-.65,3.12,.06],[-.65,3.12,.15],.045,0xc1a16a,brass);
   r.rod([0, 3.12, 0], pivot, .055, 0xb89659, brass);
-  const cord = r.rod([0,0,0], [0,1,0], .009, 0xf3e6ce);
-  const bob = r.ell(0,0,0,.125,.125,.125,0xdeaf60,brass);
+  r.cyl(-.65,.21,0,.10,.115,.12,0x727c7f,steel);
+  for (const z of [-.44,.44]) r.cyl(-.44,.19,z,.043,.043,.024,0xbfc5c6,steel);
+  r.rod([-.65,3.02,.16],[-.65,3.22,.16],.018,0xc6ccd1,steel);
+
+  const hanger = r.group();
+  hanger.position.set(...pivot);
+  const bobRadius = .15;
+  const bobAssembly = new THREE.Group();
+  hanger.add(bobAssembly);
+  r.ell(0,0,0,bobRadius,bobRadius,bobRadius,0xd6a246,brass,bobAssembly);
+  r.cyl(0,.15,0,.043,.057,.048,0xbc904d,brass,bobAssembly);
+  const eye = r.mesh(new THREE.TorusGeometry(.033,.009,12,32),0xc8a76e,brass,bobAssembly);
+  eye.position.y = .197;
+  const cord = r.cyl(0,0,0,.008,.008,1,0xe2d2af,{roughness:.95},hanger);
   r.box(0, .018, .22, .022, .04, .52, 0xe0c895);
+  function positionAtAngle(length, angle) {
+    const reach = length * unitsPerMetre;
+    return [pivot[0]+reach*Math.sin(angle),pivot[1]-reach*Math.cos(angle),pivot[2]];
+  }
+  function bobPoint(length, elapsed) {
+    return positionAtAngle(length,pendulumAngle(length,elapsed));
+  }
+  function drawPath(ctx, length) {
+    drawPendulumPath(ctx, angle => r.project(positionAtAngle(length,angle)));
+  }
+  function swing(length, elapsed) {
+    const reach = length * unitsPerMetre;
+    hanger.rotation.z = pendulumAngle(length,elapsed);
+    bobAssembly.position.y = -reach;
+    cord.scale.y = reach - .23;
+    cord.position.y = -cord.scale.y / 2;
+  }
+  return {pivot,bobPoint,swing,drawPath};
+}
+
+function pendulumRig(ui) {
+  const r = rigTools(ui);
+  const dispose = setBenchEnvironment(ui, r, 'workshop', 0x837e72, 5.6, 3.3);
+  const stand = buildPendulumStand(r);
+  const orbit = ui.range('pendulum-orbit', 'Camera orbit (°)', -25, 25, 0);
+  const elevation = ui.range('pendulum-elevation', 'Camera elevation (°)', 0, 12, 0);
+  ui.button('Return to side-on', () => {
+    orbit.value = elevation.value = 0;
+    ui.redraw();
+  });
   let cameraDrag, grabOffsetY;
   function restingBobY(length) {
-    const reach = length * unitsPerMetre, angle = pendulumAngle(length,0);
-    return r.project([reach*Math.sin(angle),pivot[1]-reach*Math.cos(angle),pivot[2]])[1];
+    return r.project(stand.bobPoint(length,0))[1];
   }
   return {paint(ctx, {length, elapsed}) {
     const yaw = Number(orbit.value)*degreesToRadians, pitch = Number(elevation.value)*degreesToRadians;
     const radius = 6.65, horizontal = radius*Math.cos(pitch), targetY = 1.54;
     r.aim([horizontal*Math.sin(yaw),targetY+radius*Math.sin(pitch),horizontal*Math.cos(yaw)],[0,targetY,0]);
-    const angle = pendulumAngle(length, elapsed), reach = length * unitsPerMetre;
-    bob.position.set(reach*Math.sin(angle), pivot[1]-reach*Math.cos(angle), pivot[2]);
-    cord.position.set(bob.position.x/2, (pivot[1]+bob.position.y)/2, pivot[2]);
-    cord.rotation.z = angle;
-    cord.scale.y = reach;
+    stand.swing(length,elapsed);
     r.draw(ctx);
-    const [px,py] = r.project(pivot), [bx,by] = r.project(bob.position.toArray());
+    stand.drawPath(ctx,length);
+    const bob = stand.bobPoint(length,elapsed);
+    const [px,py] = r.project(stand.pivot), [bx,by] = r.project(bob);
     const offset = 22;
     ctx.save();ctx.shadowColor='#29343b';ctx.shadowBlur=3;
     line(ctx,px+offset,py,bx+offset,by,'#f8d888',1.3);
     for (const [x,y] of [[px,py],[bx,by]]) line(ctx,x+offset-4,y,x+offset+4,y,'#f8d888',1.5);
     ctx.restore();
-    r.tag(ctx, [bob.position.x+.48,(bob.position.y+pivot[1])/2,.22], length.toFixed(2)+' m');
+    r.tag(ctx, [bob[0]+.48,(bob[1]+stand.pivot[1])/2,.22], length.toFixed(2)+' m');
     roundBox(ctx,9,12,80,26,5,'#183039ed');
     textAt(ctx, elapsed.toFixed(2)+' s', 18, 25, '#fff7dd', 17);
   },pointer(x,y,start){
     if(start){
-      const [bx,by] = r.project(bob.position.toArray());
+      const [bx,by] = r.project(stand.bobPoint(ui.state.length,ui.state.elapsed));
       if(Math.hypot(x-bx,y-by) <= 22){
         cameraDrag = null;
         grabOffsetY = y-restingBobY(ui.state.length);

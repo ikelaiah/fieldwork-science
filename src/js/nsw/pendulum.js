@@ -2,8 +2,37 @@ function swingPeriod(length) {
   return 2 * Math.PI * Math.sqrt(length / 9.81);
 }
 
+const pendulumAmplitude = .1745;
+
 function pendulumAngle(length, elapsed) {
-  return .1745 * Math.cos(elapsed / swingPeriod(length) * Math.PI * 2);
+  return pendulumAmplitude * Math.cos(elapsed / swingPeriod(length) * Math.PI * 2);
+}
+
+// Draw in screen space so the path remains legible against the bench at every camera angle.
+function drawPendulumPath(ctx, pointAtAngle) {
+  const steps = 20;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  const start = pointAtAngle(-pendulumAmplitude);
+  ctx.moveTo(...start);
+  for (let i = 1; i <= steps; i++) {
+    ctx.lineTo(...pointAtAngle(pendulumAmplitude * (2 * i / steps - 1)));
+  }
+  ctx.strokeStyle = '#143640';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  ctx.strokeStyle = '#73edff';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  for (const [x,y] of [start,pointAtAngle(pendulumAmplitude)]) {
+    circle(ctx,x,y,2.7,'#73edff','#143640',1.3);
+  }
+  ctx.restore();
+}
+
+function drawSideOnPendulumPath(ctx, x, y, reach) {
+  drawPendulumPath(ctx, angle => [x + reach*Math.sin(angle), y + reach*Math.cos(angle)]);
 }
 
 function drawPendulum(ctx, length, elapsed, trials) {
@@ -25,6 +54,7 @@ function drawPendulum(ctx, length, elapsed, trials) {
   line(ctx, pivotX, pivotY, bobX, bobY, '#302936', 2);
   if (hasImage(labPhotos.bob)) ctx.drawImage(labPhotos.bob,bobX-14,bobY-16,28,32);
   else circle(ctx,bobX,bobY,13,'#827c72');
+  drawSideOnPendulumPath(ctx,pivotX,pivotY,reach);
   roundBox(ctx, 10, 370, 130, 29, 5, '#263945e6');
   textAt(ctx,'Length  '+length.toFixed(2)+' m',21,385,'#f1f4ed',14);
 
@@ -136,7 +166,7 @@ function setupPendulum(initialLength = .65) {
   });
   sceneGesture([112, 108, 125, 237], 'Drag the bob up or down to set the string length, then time five swings.', (x, y) => {
     if (lengthInput.disabled) return false;
-    lengthInput.value = Math.round((y - 91) / (198 * Math.cos(.1745)) * 20) / 20;
+    lengthInput.value = Math.round((y - 91) / (198 * Math.cos(pendulumAmplitude)) * 20) / 20;
     lengthInput.dispatchEvent(new Event('input'));
   });
   mountGalleryView('pendulum-data-lab', redraw);
