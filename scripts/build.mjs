@@ -79,6 +79,7 @@ const scripts = [
   'spatial/field-investigations.js',
   'spatial/interference-rail.js',
   'spatial/investigation-benches.js',
+  'spatial/planetary.js',
   'spatial/season-and-boundary.js',
   'spatial/optics.js',
   'spatial/electricity.js',

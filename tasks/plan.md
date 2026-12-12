@@ -123,3 +123,54 @@ Use the apparatus as the reference for a drag. Starting from a front view, dragg
 3. Verify with a mouse and a one-finger drag in the shared reference and each corrected lab, including close-up views. Reverse each drag to return to the starting angle, exercise both stops, and confirm circuit contacts and switches still work. Check that a camera drag alone preserves the scientific readings. Record the direction in a focused regression check, rebuild the standalone HTML, run the build check and test suite, and repeat the gesture in the offline file.
 
 The v1.2.0 scope also covers background dragging in the buoyancy tank, ripple tank, generator, shadow alignment and coastal shelf. Use their existing camera sliders where available. Keep fixed measurement presets locked, let coil and Moon drags operate the apparatus, and distinguish a gauge tap from a shelf drag.
+
+## Realistic planetary views in Three.js
+
+Start with the Sydney seasons view in the reference screenshot. The orbital view needs a recognisable sunlit Earth at classroom scale. The close-up should show land, ocean and cloud detail. Apply the same visual treatment to Eclipse alignment and the exterior of Seismic waves through Earth. Moon phases and Orbit release use 2D canvas, so they fall outside this Three.js pass.
+
+### 1. Frame and light the Sydney seasons scene
+
+**Scope** Small. Start in `src/js/spatial/season-and-boundary.js`. This is the first task.
+
+- [x] Capture the current orbit and globe close-up in desktop and phone layouts. Reproduce the December solstice at 22.9° tilt and maximum camera elevation from the screenshot.
+- [x] Bring Earth closer in the orbit composition, fit the whole orbit across camera limits and keep the north marker and both sites legible. Reduce the weight of the orbit line. Use the bundled solar image for a luminous disc with subtle falloff and correct occlusion.
+- [x] Check all four seasons and both sites. Sunlight must come from the Sun as the camera moves. The axis must retain its direction through the year. At the reference setting, Sydney should read 78.9° and 14.2 hours, with 9.8 hours at the northern site.
+
+### 2. Refine Earth's surface and atmosphere
+
+**Scope** Medium. Build on task 1 in the seasons scene, a shared planetary material helper and the build script. Handle any new source maps and credits as a separate asset step.
+
+- [x] Compare the existing 1024 × 512 Earth map at both viewing distances. If it limits the close-up, trial a compressed 2048 × 1024 cloud-free map with aligned ocean mask and separate clouds. Check redistribution terms and record attribution in `src/index.template.html`. The current Earth map already includes clouds.
+- [x] Use the ocean mask to confine sunlight glints to water. Keep land matte and cloud detail subtle. Add a thin, sunlit atmospheric edge and a gradual transition into night. Attach layers to the globe so geography stays registered with the site markers. Keep lighting local to planetary scenes.
+- [x] Check the poles, longitude seam, site positions and day/night boundary in close-up. Compare the same camera poses before and after, record the standalone file size and check drag responsiveness. Retain extra maps only where they make a visible difference.
+
+**Checkpoint** Review both Sydney views side by side with the baseline. Confirm that zero tilt gives 12 hours of daylight at both sites and that moving the camera leaves all readings stable.
+
+### 3. Apply the treatment to Eclipse alignment
+
+**Scope** Small. Depends on task 2. Work in `src/js/spatial/field-instruments.js` and the shared helper.
+
+- [x] Reuse Earth shading and the solar disc while preserving the existing eclipse shadow shader. Ensure clouds darken beneath the Moon's shadow. Give the Moon a dry, matte surface with grazing-light relief where a suitable elevation map is available.
+- [x] Check partial, total, annular and clear solar alignments and a lunar shadow crossing against the observer panel. Keep the exaggerated scale explicit and preserve the optional cone, Moon dragging and sky orbit.
+- [x] Run `node --test tests/eclipse-alignment.test.mjs`. Compare measurements and captures before and after a camera drag.
+
+### 4. Refine the seismic globe and cutaway
+
+**Scope** Small. Depends on task 2. Work in `src/js/nsw/seismic-waves.js` and the shared helper.
+
+- [x] Apply the Earth finish to the two exterior hemispheres. Preserve the existing longitude mapping across the join. Clip clouds and atmosphere to the visible shell when the globe opens.
+- [x] Inspect the whole globe and rotating cutaway face-on and from either side. Check the exposed layers, station marker and P and S paths at 60°, 120° and 155° against the original cross-section.
+
+### 5. Verify the standalone release
+
+**Scope** Small. Depends on tasks 1–4. Rebuild `index.html` and refresh affected catalogue stills if they depict the superseded views.
+
+- [x] Run `node scripts/build.mjs`, `node scripts/build.mjs --check` and `node --test`. Compare desktop and phone screenshots for each view with matching inputs.
+- [x] Exercise drag, touch, camera limits, reset, Capture A/B and repeated lab switching. Check texture cleanup, shader errors and image loading from a cold start. Verify the saved HTML offline with WebGL enabled and the measurement diagrams with WebGL disabled.
+
+### Verification on 12 December 2026
+
+- Compared offline Chrome captures at 1440 px and a 390 px emulated phone width. At the December solstice with 22.9° tilt and maximum elevation, Sydney read 78.9° and 14.2 hours. The northern site read 33.1° and 9.8 hours. Both gave 12.0 hours at zero tilt.
+- The 2048 × 1024 surface uses a water mask derived from its blue channel relative to land. A separate 1024 × 512 cloud opacity map and lunar elevation map fit in the standalone page. Its size changed from 7,531,183 to 7,818,669 bytes including catalogue stills.
+- Checked both sites in all four seasons, solar and lunar alignments, Moon drag, guide visibility, the 60°, 120° and 155° stations and both sides of the cutaway. Camera drags changed the captures while preserving the readings in all three labs.
+- Verified mouse and emulated touch input, the camera limits and reset, the offline measurement views with WebGL disabled, and stable Three.js texture and geometry counts after repeated lab changes. The build check and all 40 automated tests passed.

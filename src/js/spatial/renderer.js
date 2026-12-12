@@ -199,5 +199,10 @@ function openModel(width, height, background,benchBackdrop=false) {
     for (const texture of textures) texture.dispose();
     labRenderer.renderLists.dispose();
   }
-  return {scene,camera,keyLight:light,mesh,box,rod,point,draw,dispose,finishes};
+  // Render fine planetary detail at the teaching canvas resolution, including on 1x displays.
+  function highResolution(){
+    const scale=2/labRenderer.getPixelRatio();
+    labRenderer.setSize(width*scale,height*scale,false);
+  }
+  return {scene,camera,keyLight:light,highResolution,mesh,box,rod,point,draw,dispose,finishes};
 }

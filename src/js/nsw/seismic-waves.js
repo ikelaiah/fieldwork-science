@@ -90,7 +90,7 @@ function setupSeismic() {
   const ctx = sceneContext();
   simulationControls(`
     <div class="control" id="earth-view-control"><label for="earth-view">Earth view</label><select id="earth-view"><option value="3d">Rotating cutaway</option><option value="whole">Whole globe</option><option value="section">Cross-section and station placement</option></select></div>
-    <div class="control" id="earth-turn-control"><label for="earth-turn">Rotate globe</label><input id="earth-turn" type="range" min="-180" max="180" value="30"><button class="button" type="button" id="earth-face">Face-on cutaway</button></div>
+    <div class="control" id="earth-turn-control"><label for="earth-turn">Rotate globe</label><input id="earth-turn" type="range" min="-180" max="180" value="40"><button class="button" type="button" id="earth-face">Face-on cutaway</button></div>
     <div class="control"><label for="seismic-angle">Station angle <output id="seismic-angle-value">60°</output></label>
       <input id="seismic-angle" type="range" min="10" max="180" value="60"></div>
     <div class="control-rows"><button class="button" type="button" data-station="60">60°</button>
@@ -99,7 +99,7 @@ function setupSeismic() {
     <p class="feedback" id="seismic-note" role="status"></p>
     <p class="hint">The angle is measured at Earth’s centre, between the earthquake and the station.</p>`);
   const station = $('#seismic-angle');
-  const earth=makeEarthCutaway(),view=$('#earth-view'), turn=$('#earth-turn');
+  const earth=makeEarthCutaway(render),view=$('#earth-view'), turn=$('#earth-turn');
   if(!earth){view.value='section';$('#earth-view-control').hidden=true;}
   let dragX,dragAngle;
   view.addEventListener('change',render);
@@ -151,9 +151,8 @@ function setupSeismic() {
       render();
     });
   }
-  const releaseMap=watchImages([labPhotos.earthMap],render);
   render();
-  return ()=>{releaseMap();earth?.dispose();};
+  return ()=>earth?.dispose();
 }
 
 
@@ -169,9 +168,11 @@ function earthSectionArt(){
     if(r>1)continue;
     const a=Math.atan2(dy,dx),noise=((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)-.5;
     let shade,base;
-    if(r<.19){base=[252,207,127];shade=1.10-r*.6+.025*Math.sin(dx*130+dy*26);}
-    else if(r<.546){base=[237,151,70];shade=1.12-.42*r+.034*Math.sin(23*r+2*Math.sin(4*a+r*12));}
-    else if(r<.981){base=[178,103,74];shade=1.52-.67*r+.061*Math.sin(dy*19+2.7*Math.sin(dx*7)+a*.6)+.037*Math.sin(dx*28-dy*16);}
+    if(r<.19){base=[255,225,158];shade=1.24-r*1.53+.015*Math.sin(dx*130+dy*26);}
+    else if(r<.546){base=[255,155,57];shade=1.39-1.16*r+.047*Math.sin(39*r+2*Math.sin(4*a+r*16));}
+    else if(r<.981){base=[187,88,54];
+      const flow=4*Math.sin(8*a+9*r)+2*Math.cos(18*a-11*r);
+      shade=1.96-1.32*r+.071*Math.sin(36*r+flow)+.04*Math.sin(82*r+2*flow);}
     else {base=[123,108,86];shade=.95+.1*Math.sin(a*24);}
     shade+=noise*.059+Math.exp(-Math.abs(r-.546)*160)*.21+Math.exp(-Math.abs(r-.19)*155)*.18-.048*dx;
     const i=4*(384*y+x);for(let j=0;j<3;j++)im.data[i+j]=base[j]*shade;im.data[i+3]=255;
@@ -203,35 +204,29 @@ function eclipseObserver(ctx,x,y,r,s){
   ctx.restore();
 }
 
-function makeEarthCutaway() {
-  const model=openModel(380,356,0x1a2937);
+function makeEarthCutaway(redraw) {
+  const model=openModel(385,356,0x1a2937);
   if(!model) return null;
   const {mesh,point,camera,scene}=model;
-  const sky=document.createElement('canvas');sky.width=380;sky.height=356;
-  const ink=sky.getContext('2d'),shade=ink.createRadialGradient(143,130,25,168,171,250);
-  shade.addColorStop(0,'#233846');shade.addColorStop(1,'#091421');ink.fillStyle=shade;ink.fillRect(0,0,380,356);
-  stars(ink,380,356,94);
-  const backdrop=new THREE.CanvasTexture(sky);backdrop.colorSpace=THREE.SRGBColorSpace;scene.background=backdrop;
+  const space=planetaryScene(model,redraw);
+  model.keyLight.position.set(-4,3,4);
   const globe=new THREE.Group();
   scene.add(globe);
-  const worldTexture=new THREE.Texture(labPhotos.earthMap);
-  worldTexture.colorSpace=THREE.SRGBColorSpace;
-  if(hasImage(labPhotos.earthMap)) worldTexture.needsUpdate=true;
-  const loaded=()=>{worldTexture.needsUpdate=true;};
-  labPhotos.earthMap.addEventListener('load',loaded);
-  // Keep full-globe longitude coordinates on the retained half of the surface.
-  const shell=new THREE.SphereGeometry(1,80,56,Math.PI,Math.PI);
-  const uv=shell.attributes.uv;
-  for(let i=0;i<uv.count;i++)uv.setX(i,.5+uv.getX(i)*.5);
-  mesh(shell,0xffffff,{map:worldTexture,roughness:.83},globe);
-  const cover=mesh(new THREE.SphereGeometry(1,80,56,0,Math.PI),0xffffff,{map:worldTexture,roughness:.83},globe);
-  const frontUV=cover.geometry.attributes.uv;
-  for(let i=0;i<frontUV.count;i++)frontUV.setX(i,frontUV.getX(i)*.5);
+  // Preserve global longitudes across the joined hemispheres.
+  function hemisphere(half){
+    const shell=new THREE.SphereGeometry(1,64,64,half*Math.PI,Math.PI);
+    const uv=shell.attributes.uv;
+    for(let i=0;i<uv.count;i++)uv.setX(i,(half+uv.getX(i))*.5);
+    return space.earth(globe,shell);
+  }
+  hemisphere(1);
+  const cover=hemisphere(0);
   const cutTexture=new THREE.CanvasTexture(earthSectionArt());cutTexture.colorSpace=THREE.SRGBColorSpace;
-  const face=mesh(new THREE.CircleGeometry(1,128),0xffffff,{map:cutTexture,roughness:.86},globe);face.position.z=.002;
+  const face=mesh(new THREE.CircleGeometry(1,128),0x828282,{map:cutTexture,roughness:1,emissiveMap:cutTexture,emissive:0xffffff,emissiveIntensity:.78},globe);face.position.z=.002;
   const magnet=point(0,1,.022,.034,0xfd8266);
   const receiver=point(0,1,.025,.036,0x5ccddd);
   globe.add(magnet,receiver);
+  for(const marker of [magnet,receiver])marker.material.emissive.copy(marker.material.color).multiplyScalar(.65);
   const rays=[];
   let priorAngle;
   function paths(degrees) {
@@ -247,7 +242,7 @@ function makeEarthCutaway() {
         const t=i/48,r=1-(depth-offset)*Math.sin(Math.PI*t);
         points.push(new THREE.Vector3(r*Math.sin(rad*t),r*Math.cos(rad*t),.018));
       }
-      rays.push(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),48,.009,6,false),colour,{emissive:colour,emissiveIntensity:.28},globe));
+      rays.push(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),48,.009,6,false),colour,{emissive:colour,emissiveIntensity:.86},globe));
     }
   }
   camera.position.set(0,.01,3.65);
@@ -256,6 +251,6 @@ function makeEarthCutaway() {
     cover.visible=whole;
     if(priorAngle!==degrees){paths(degrees);priorAngle=degrees;}
     globe.rotation.y=rotation*Math.PI/180;
-    model.draw(ctx,4,34);
-  }, dispose() {backdrop.dispose();labPhotos.earthMap.removeEventListener('load',loaded);model.dispose();}};
+    model.draw(ctx,0,34);
+  }, dispose() {space.dispose();model.dispose();}};
 }

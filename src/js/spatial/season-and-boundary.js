@@ -1,28 +1,21 @@
 function seasonsGlobe(ui){
-  const r=rigTools(ui),radius=.47,distance=1.48;
-  r.scene.background=new THREE.Color(0x102331);
-  r.scene.environment=null;
-  for(const light of r.scene.children.filter(o=>o.isLight && o!==r.keyLight))light.intensity=.17;
+  const r=rigTools(ui),space=planetaryScene(r,ui.redraw),radius=.60,distance=1.46;
   const view=ui.select('globe-view','Earth view',['Orbit','Globe close-up']);
-  const camera=benchOrbit(ui,r,'globe',{target:[0,0,0],radius:8.6,heading:8,minPitch:8,maxPitch:34,initialPitch:21});
-  const path=r.mesh(new THREE.TorusGeometry(distance,.009,6,96),0x64808b,{emissive:0x425f6a});
+  const camera=benchOrbit(ui,r,'globe',{target:[0,0,0],radius:7.95,heading:-21,minPitch:8,maxPitch:34,initialPitch:32});
+  const path=r.mesh(new THREE.TorusGeometry(distance,.006,6,160),0x000000,{emissive:0x5f8199,transparent:true,opacity:.75});
   path.rotation.x=Math.PI/2;
-  const sun=r.ell(0,0,0,.23,.23,.23,0xffd58c,{emissive:0xebad4a,emissiveIntensity:1.15});
+  const sun=space.sun(.29);
   const axis=r.group(),spin=r.group();axis.add(spin);
-  const earthMap=new THREE.Texture(labPhotos.earthMap);earthMap.colorSpace=THREE.SRGBColorSpace;
-  const loaded=()=>{earthMap.needsUpdate=true;ui.redraw();};
-  if(hasImage(labPhotos.earthMap))earthMap.needsUpdate=true;
-  else labPhotos.earthMap.addEventListener('load',loaded,{once:true});
-  r.ell(0,0,0,radius,radius,radius,0xffffff,{map:earthMap,roughness:1},spin);
-  r.rod([0,-.67,0],[0,.67,0],.014,0xdbe5d7,{emissive:0x718680},axis);
+  space.earth(spin).scale.setScalar(radius);
+  r.rod([0,-.76,0],[0,.76,0],.009,0x7299ae,{emissive:0xb7d0d9},axis);
   const sites=[-34,34].map(lat=>{
     const a=lat*Math.PI/180,lon=151*Math.PI/180;
-    return r.ell(radius*Math.cos(a)*Math.cos(lon),radius*Math.sin(a),-radius*Math.cos(a)*Math.sin(lon),.027,.027,.027,0xffbb61,{emissive:0xdc8232},spin);
+    return r.ell(radius*Math.cos(a)*Math.cos(lon),radius*Math.sin(a),-radius*Math.cos(a)*Math.sin(lon),.018,.018,.018,0xffbd65,{emissive:0xff912c},spin);
   });
   const positions=[[0,0,-distance],[-distance,0,0],[0,0,distance],[distance,0,0]];
   // The light points from the Sun towards Earth. The spin axis always leans towards +x.
   r.keyLight.position.set(0,0,0);r.scene.add(r.keyLight.target);
-  return {pointer:camera.pointer,dispose(){labPhotos.earthMap.removeEventListener('load',loaded);},paint(ctx,s){
+  return {pointer:camera.pointer,dispose:space.dispose,paint(ctx,s){
     axis.position.set(...positions[s.date]);axis.rotation.z=-s.tilt*Math.PI/180;
     r.keyLight.target.position.copy(axis.position);
     const towardSun=axis.position.clone().negate().normalize().applyAxisAngle(new THREE.Vector3(0,0,1),-axis.rotation.z);
@@ -31,11 +24,29 @@ function seasonsGlobe(ui){
     path.visible=sun.visible=!close;
     if(close){
       const heading=Math.atan2(-axis.position.x,-axis.position.z)*180/Math.PI;
-      camera.aim(axis.position.toArray(),2.85,heading,s.site?3:-24);
-    }else camera.aim();
+      const declination=Math.asin(towardSun.y)*180/Math.PI;
+      camera.aim(axis.position.toArray(),2.84,heading,(s.site?-13:-49)-.35*declination);
+    }else camera.aim(axis.position.clone().multiplyScalar(.2).toArray());
     r.draw(ctx);
-    const north=axis.localToWorld(new THREE.Vector3(0,.75,0));r.tag(ctx,north.toArray(),'N');
-    if(close){const at=sites[s.site].getWorldPosition(new THREE.Vector3());r.tag(ctx,at.toArray(),s.site?'34° N':'Sydney');}
+    // Keep labels clear of the poles and the observation point.
+    const north=axis.localToWorld(new THREE.Vector3(0,.76,0));
+    const [nx,ny]=r.project(north.toArray()),[cx,cy]=r.project(axis.position.toArray());
+    const length=Math.hypot(nx-cx,ny-cy),dx=(nx-cx)/length,dy=(ny-cy)/length;
+    // When the pole tilts behind the globe, mark its direction beyond the limb.
+    const distanceToCentre=r.camera.position.distanceTo(axis.position);
+    const limb=ui.h*.5*radius/(Math.tan(r.camera.fov*Math.PI/360)*Math.sqrt(distanceToCentre**2-radius**2));
+    const tip=Math.max(length,limb+12);
+    line(ctx,cx+dx*limb,cy+dy*limb,cx+dx*tip,cy+dy*tip,'#c2dfef',1.5);
+    textAt(ctx,'N',Math.max(9,Math.min(ui.w-9,cx+dx*(tip+11))),Math.max(11,cy+dy*(tip+11)),'#f0f9ff',13,'center');
+    if(close){
+      const at=sites[s.site].getWorldPosition(new THREE.Vector3());
+      const [x,y]=r.project(at.toArray());
+      circle(ctx,x,y,5.5,'#172533');circle(ctx,x,y,3.8,'#ffba4c');
+      const left=x>ui.w/2?-1:1;
+      line(ctx,x+left*5,y,x+left*27,y-20,'#fff6d6',1.3);
+      roundBox(ctx,x+(left<0?-91:26),y-31,65,22,6,'#081829eb');
+      textAt(ctx,s.site?'34° N':'Sydney',x+left*58,y-20,'#fff6d6',13,'center');
+    }
   }};
 }
 

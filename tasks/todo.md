@@ -1,5 +1,16 @@
 # Classroom science roadmap
 
+## Realistic planetary views in Three.js
+
+Follow the [planetary rendering plan](plan.md#realistic-planetary-views-in-threejs) and its reference checks.
+
+- [x] Capture the Sydney seasons baseline, improve framing and render the textured Sun.
+- [x] Refine Earth lighting, ocean reflections, clouds and atmosphere. Check close-up detail and offline size.
+- [x] Verify all four seasonal positions, the reference December readings and zero tilt.
+- [x] Apply shared materials to Eclipse alignment and test the observer view and shadow controls.
+- [x] Update the seismic globe exterior and check the cutaway, stations and wave paths.
+- [x] Verify all three labs on desktop and mobile, offline, in captures and in fallback mode. Rebuild and test.
+
 ## Completed additions after the 90-lab review
 
 Use the teaching windows, rendering decisions and reference trials in the [90-to-100 plan](plan.md#ten-proposed-investigations-in-priority-order).

@@ -83,55 +83,75 @@ function impactRig(ui){
   },pointer:orbit.pointer,dispose,tap:release};
 }
 function alignmentRig(ui){
-  const r=rigTools(ui);
-  const sky=document.createElement('canvas');sky.width=365;sky.height=420;
-  const g=sky.getContext('2d');g.fillStyle='#0b1420';g.fillRect(0,0,365,420);stars(g,365,420,95);
-  const backdrop=new THREE.CanvasTexture(sky);backdrop.colorSpace=THREE.SRGBColorSpace;r.scene.background=backdrop;
-  r.scene.environment=null;
-  for(const light of [...r.scene.children])if(light.isLight)r.scene.remove(light);
-  r.scene.add(new THREE.AmbientLight(0xcad9ef,.17));
-  const light=new THREE.DirectionalLight(0xfff5de,2.35);light.position.set(-10,0,0);r.scene.add(light);
-  const earthTex=new THREE.Texture(labPhotos.earthMap),moonTex=new THREE.Texture(labPhotos.lunarMap);
-  for(const tex of [earthTex,moonTex])tex.colorSpace=THREE.SRGBColorSpace;
-  const earth=r.ell(.88,0,0,.58,.58,.58,0xffffff,{map:earthTex,roughness:.96});
-  const moon=r.ell(0,0,0,.19,.19,.19,0xffffff,{map:moonTex,roughness:.98});
-  // Shadow strength is evaluated directly on the lit hemisphere, avoiding a shadow-map pass.
+  const r=rigTools(ui),space=planetaryScene(r,ui.redraw);
+  r.keyLight.position.set(-10,0,0);
+  const sun=space.sun(.56),earth=space.earth(),moon=space.moon();
+  sun.position.x=-2.15;earth.position.x=.88;earth.scale.setScalar(.63);earth.rotation.y=-2.1;
+  // Evaluate the shadow after the surface, clouds and atmosphere. With parallel
+  // light along +x the shadow position is measured in the world's yz plane.
   const centre={value:new THREE.Vector2()},radius={value:.07},enabled={value:1};
-  earth.material.onBeforeCompile=shader=>{
-    Object.assign(shader.uniforms,{shadowCentre:centre,shadowRadius:radius,solarMode:enabled});
-    shader.vertexShader='varying vec3 sunlitPoint;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nsunlitPoint=(modelMatrix*vec4(transformed,1.)).xyz;');
-    shader.fragmentShader='varying vec3 sunlitPoint;uniform vec2 shadowCentre;uniform float shadowRadius,solarMode;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
-      float dist=length(sunlitPoint.yz-shadowCentre);
-      float obscured=(1.-smoothstep(shadowRadius*.34,shadowRadius*1.9,dist))*solarMode*step(sunlitPoint.x,.88);
-      outgoingLight*=1.-.86*obscured;
-      #include <opaque_fragment>`);
-  };
-  const shadow=r.mesh(new THREE.ConeGeometry(1,1,40,1,true),0x8796ac,{transparent:true,opacity:.12,depthWrite:false,side:THREE.DoubleSide});
-  shadow.rotation.z=-Math.PI/2;
+  function eclipseShade(body,code){
+    const surface=body.material.onBeforeCompile;
+    body.material.customProgramCacheKey=()=>code;
+    body.material.onBeforeCompile=shader=>{
+      surface(shader);
+      Object.assign(shader.uniforms,{shadowCentre:centre,shadowRadius:radius,solarMode:enabled});
+      shader.vertexShader='varying vec3 sunlitPoint;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nsunlitPoint=(modelMatrix*vec4(transformed,1.)).xyz;');
+      shader.fragmentShader='varying vec3 sunlitPoint;uniform vec2 shadowCentre;uniform float shadowRadius,solarMode;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',code+'\n#include <opaque_fragment>');
+    };
+  }
+  eclipseShade(earth,`
+    float dist=length(sunlitPoint.yz-shadowCentre);
+    float obscured=(1.-smoothstep(shadowRadius*.34,shadowRadius*1.9,dist))*solarMode*step(sunlitPoint.x,.88);
+    outgoingLight*=1.-.94*obscured;
+  `);
+  eclipseShade(moon,`
+    float dist=length(sunlitPoint.yz)/.19;
+    float umbra=(1.-smoothstep(${umbraToMoon-.18},${umbraToMoon+.18},dist))*(1.-solarMode);
+    outgoingLight*=mix(vec3(1.),vec3(.54,.105,.042),umbra);
+  `);
+  const guideFinish={emissive:0xb3cbdf,transparent:true,opacity:.10,depthWrite:false,side:THREE.DoubleSide};
+  const solarCone=r.mesh(new THREE.ConeGeometry(1,1,40,1,true),0x000000,guideFinish);
+  // Terminate the truncated cone at the lunar plane, at the observer's umbra radius.
+  const lunarDistance=2.32-earth.position.x;
+  const lunarCone=r.mesh(new THREE.CylinderGeometry(.19*umbraToMoon,.63,lunarDistance,40,1,true),0x000000,guideFinish);
+  lunarCone.position.x=earth.position.x+lunarDistance/2;
+  solarCone.rotation.z=lunarCone.rotation.z=-Math.PI/2;
   const cam=ui.range('orbit','Viewing angle',-50,55,18);
   const guide=ui.select('shadow-guide','Shadow guide',['Show shadow cone','Hide shadow cone']);
-  const refresh=()=>{if(ui.state)ui.redraw();};
-  for(const tex of [earthTex,moonTex])tex.image.addEventListener('load',refresh);
   const orbitDrag=horizontalOrbitDrag(cam, .19, ui.redraw);
   let sx,sy,off,miss,dragMoon;
   return {paint(ctx,s){
     ctx.save();ctx.beginPath();ctx.rect(365,0,355,420);ctx.clip();
     ctx.fillStyle='#0b1420';ctx.fillRect(365,0,355,420);eclipseObserver(ctx,541,217,64,s);ctx.restore();
-    const a=(+cam.value-41)*Math.PI/180;r.aim([9.6*Math.sin(a),2.45,10.8*Math.cos(a)],[-.15,0,0]);
-    for(const tex of [earthTex,moonTex])if(hasImage(tex.image)&&!tex.version)tex.needsUpdate=true;
-    moon.position.set(s.mode?2.32:-.66,-s.miss*.39,s.offset*.37);
+    const a=(+cam.value-41)*Math.PI/180;
+    const distance=s.mode?10.7:9.3;
+    // Lift the camera near a lengthwise view to keep the Moon accessible.
+    const lift=Math.max(0,(-a-.60)/.99)*.72;
+    const reach=distance*Math.cos(lift)-3.35*Math.sin(lift);
+    const height=3.35*Math.cos(lift)+distance*Math.sin(lift);
+    r.aim([reach*Math.sin(a),height,reach*Math.cos(a)],[s.mode?0:-.54,0,0]);
+    const unit=s.mode ? .19 : .37;
+    moon.position.set(s.mode?2.32:-.66,-s.miss*unit,s.offset*unit);
     centre.value.set(moon.position.y,moon.position.z);radius.value=.11*s.size;enabled.value=s.mode?0:1;
     moon.scale.setScalar(.19*(s.mode?1:s.size));
-    const covered=s.mode?discOverlap(1,umbraToMoon,Math.hypot(s.offset,s.miss))/Math.PI:0;
-    moon.material.color.setRGB(1-.49*covered,1-.84*covered,1-.89*covered);
-    const body=s.mode?earth:moon,length=s.mode?2.22:1.9;
-    shadow.position.copy(body.position);shadow.position.x+=length/2;shadow.visible=guide.selectedIndex===0;
-    shadow.scale.set(s.mode?.53:.19*s.size,length,s.mode?.53:.19*s.size);
+    solarCone.visible=!s.mode && guide.selectedIndex===0;
+    lunarCone.visible=!!s.mode && guide.selectedIndex===0;
+    solarCone.position.copy(moon.position);solarCone.position.x+=.95;
+    solarCone.scale.set(.19*s.size,1.9,.19*s.size);
     r.draw(ctx);
-    const [px,py]=r.project([-2.45,0,0]),edge=r.project([-2.45,.65,0]);
-    sunDisc(ctx,px,py,Math.abs(edge[1]-py));
-    r.tag(ctx,[-2.45,1.02,0],'Sun');r.tag(ctx,[.88,-.89,0],'Earth');
-    r.tag(ctx,[moon.position.x,moon.position.y+.48,moon.position.z],'Moon');
+    // Offset labels across the apparent line of the eclipse as the camera turns.
+    const [sx,sy]=r.project(sun.position.toArray()),[ex,ey]=r.project(earth.position.toArray());
+    const span=Math.hypot(ex-sx,ey-sy),dx=(ey-sy)/span,dy=(sx-ex)/span;
+    function label(body,words,gap){
+      const [x,y]=r.project(body.position.toArray()),w=words==='Sun'?42:53;
+      const left=Math.max(4,Math.min(ui.w-w-4,x+gap*dx-w/2));
+      const top=Math.max(4,Math.min(ui.h-52,y+gap*dy-11));
+      roundBox(ctx,left,top,w,22,6,'#102332ed');
+      textAt(ctx,words,left+w/2,top+11,'#f4f5ed',13,'center');
+    }
+    label(sun,'Sun',s.mode?64:70);label(earth,'Earth',-68);
+    label(moon,'Moon',34+10*Math.abs(dx));
     ctx.fillStyle='#182737';ctx.fillRect(365,0,355,51);textAt(ctx,'Observer view',383,28,'#eff4f0',18);
     textAt(ctx,'Positions and sizes illustrative',15,397,'#dbe4e5',13);
   },pointer(x,y,start){
@@ -145,5 +165,5 @@ function alignmentRig(ui){
     gallerySet('stem-offset',(off+(x-sx)/57).toFixed(2));
     gallerySet('stem-miss',(miss+(y-sy)/67).toFixed(2));
   },
-  dispose(){backdrop.dispose();for(const tex of [earthTex,moonTex])tex.image.removeEventListener('load',refresh);}};
+  dispose:space.dispose};
 }
