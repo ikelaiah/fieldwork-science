@@ -46,7 +46,9 @@ function simulationResources(experiment) {
 function renderSimulation(experiment) {
   let stageNote = '';
   if (experiment.stage) {
-    stageNote = `<p>Suggested for Year ${experiment.year}. The NSW Science and Technology K–6 syllabus sets this outcome for Stage ${experiment.stage} (Years ${experiment.stage === 2 ? '3–4' : '5–6'}).</p>`;
+    stageNote = `<p>Suggested for Year ${experiment.year}. The NSW Science and Technology K–6 (2024) syllabus, taught from 2027, sets this outcome for Stage ${experiment.stage} (Years ${experiment.stage === 2 ? '3–4' : '5–6'}).</p>`;
+  } else if (experiment.year === 11 && experiment.edition === 2025) {
+    stageNote = '<p>The 2025 syllabus starts with Year 11 in Term 1, 2027.</p>';
   } else if (!experiment.stem && secondaryStage(experiment.year)) {
     stageNote = `<p>The NSW Science 7–10 syllabus sets this outcome for Stage ${secondaryStage(experiment.year)} (Years ${experiment.year < 9 ? '7–8' : '9–10'}). Schools choose the teaching sequence within the stage.</p>`;
   }

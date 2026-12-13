@@ -136,19 +136,21 @@ registerStemLab({
   paint: (ctx,s)=>{
     const v=circuitNet(s),w=teal;plate(ctx,'DC service bench','Switch, protect the circuit, then move the meter.');
     const wire=(x,y,a,b)=>line(ctx,x,y,a,b,'#b59e77',3);
-    wire(105,125,105,291);wire(105,291,614,291);wire(614,291,614,125);
+    wire(105,125,105,291);const end=s.wiring?498:614;
+    wire(105,291,end,291);
+    if(!s.wiring)wire(end,291,end,125);
     wire(105,125,167,125);line(ctx,167,125,207,s.closed?125:103,gold,4);wire(207,125,290,125);
-    roundBox(ctx,243,111,53,28,5,s.blown?'#963f38':'#536957');labText(ctx,'Fuse',270,125,12,pale,'center');
-    wire(296,125,614,125);
+    roundBox(ctx,243,111,53,28,5,s.blown?'#963f38':'#536957');labText(ctx,s.blown?'Open':'Fuse',270,125,12,pale,'center');
+    wire(296,125,end,125);
     roundBox(ctx,75,180,61,62,5,'#3d555e');labText(ctx,s.source+' V',105,211,15,gold,'center');
     if(s.wiring){wire(370,125,370,291);wire(498,125,498,291);}
     for(const [i,res] of [s.a,s.b].entries()){
       const x=370+i*128,y=s.wiring?209:125;
       roundBox(ctx,x-41,y-18,82,36,6,'#4d6a72',w);labText(ctx,(i?'B ':'A ')+res+' Ω',x,y,14,pale,'center');
     }
-    const meter=[fmt(v.current)+' A',fmt(v.va)+' V',fmt(v.vb)+' V',s.closed?'Open switch first':fmt(v.resistance)+' Ω',s.closed?fmt(s.blown?s.source:0)+' V':'Close switch to test'][s.probe];
+    const meter=s.rewiring || s.moving?'—':[fmt(v.current)+' A',fmt(v.va)+' V',fmt(v.vb)+' V',s.closed?'Open switch first':fmt(v.resistance)+' Ω',s.closed?fmt(s.blown?s.source:0)+' V':'Close switch to test'][s.probe];
     labText(ctx,'Meter   '+meter,65,354,24,gold);labText(ctx,s.blown?'Fuse open':s.closed?'Switch closed':'Switch open',642,354,17,pale,'right');
-    return [['Meter',meter],['Supply current',fmt(v.current)+' A'],['Fuse',s.blown?'Blown':'Intact']];},
+    return [['Meter',meter],['Supply current',s.rewiring?'—':fmt(v.current)+' A'],['Fuse',s.blown?'Blown':'Intact']];},
   initial:()=>({closed:0,blown:false}),
   actions:[['Toggle switch',s=>{s.closed=1-s.closed;}],['Replace fuse',s=>{if(s.closed)s.message='Open the switch before replacing the fuse.';else s.blown=false;}]]
 });

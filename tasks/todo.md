@@ -1,5 +1,16 @@
 # Classroom science roadmap
 
+## LinkedIn readiness and realistic circuit connections
+
+See the [review and implementation plan](plan.md#linkedin-readiness-and-realistic-circuit-connections).
+
+- [x] Correct the fused circuit diagram and schematic strip. Test the worked examples.
+- [x] Synchronise manual probe placement, presets, both views, readings and captures.
+- [x] Animate one probe, then paired moves, with flexible cables and contact-aware readings.
+- [x] Animate the switch and wiring changes. Check interruption, touch, reduced motion, offline use and fallback diagrams.
+- [x] Prepare the LinkedIn preview card and align the eclipse slider with its starting value.
+- [x] Record [subject-by-subject lesson checks](lesson-review.md) and reproduce the SILO rainfall totals.
+
 ## Realistic planetary views in Three.js
 
 Follow the [planetary rendering plan](plan.md#realistic-planetary-views-in-threejs) and its reference checks.

@@ -29,8 +29,8 @@ const galleryScenes={
   'water-phase-window':[355,420,phaseBench,'Glass beaker','Inspect the beaker alongside the particle model as you change the energy.'],
   'reaction-rates':[325,420,reactionBeaker,'Reaction beaker','Drag to look around the beaker. Compare the bubbles with the slope of the gas-volume graph.'],
   'prism-table':[720,420,opticsBench,'Optical bench','Drag the prism to vary incidence, the screen to intercept the light, or the surrounding bench to look around.'],
-  'circuits-lab':[720,420,electricBench,'Circuit bench','Drag an empty part of the bench to turn it. Tap the brass contacts to place the probes or tap the switch to open or close it.'],
-  'circuit-service':[720,420,electricBench,'Service bench','Drag an empty part of the bench to turn it. Tap a load to measure its voltage or tap the switch to test the fuse.'],
+  'circuits-lab':[720,420,electricBench,'Circuit bench','Tap a probe or its cable, then a brass terminal. Tap the switch to operate it. Drag to turn the bench.'],
+  'circuit-service':[720,420,electricBench,'Service bench','Tap a load or fuse to measure voltage. Tap a lead to inspect it, or the switch to test the fuse. Drag to turn the bench.'],
   'projection-workshop':[376,420,blockStudio,'Construction table','Tap a block or tile to build. Drag to turn the model, then compare its top, front and side projections.'],
   'pond-watch':[720,420,pondInstrument,'Sampling station','Lower the sensor into the water and log a reading when it settles.'],
   'padding-drop':[720,420,impactRig,'Compression test','Tap to release the headform or drag to inspect the liner. Scrub the stopping interval to compare compression and speed.'],
@@ -80,7 +80,7 @@ function mountGalleryView(id,redraw){
     stop(){cancelAnimationFrame(frame);frame=0;}
   };
   const instrument=build(ui);
-  function show(){const on=mode.value==='spatial';options.hidden=!on;area.hidden=!on;note.hidden=!on;for(const e of [...oldHints,...oldAreas])e.hidden=on;redraw();}
+  function show(){instrument.reset?.();const on=mode.value==='spatial';options.hidden=!on;area.hidden=!on;note.hidden=!on;for(const e of [...oldHints,...oldAreas])e.hidden=on;redraw();}
   mode.onchange=show;
   const glCanvas=model?labRenderer.domElement:null;
   const loseContext=()=>{mode.value='original';mode.options[0].disabled=true;show();};
@@ -107,7 +107,10 @@ function mountGalleryView(id,redraw){
     press=null;
   };
   area.onpointercancel=area.onlostpointercapture=e=>{if(press?.id===e.pointerId)press=null;};
-  galleryView={paint(ctx,s){
+  galleryView={
+    reset:instrument.reset,
+    prepare(s){return mode.value==='spatial' && instrument.prepare ? instrument.prepare(s) : s;},
+    paint(ctx,s){
     state=s;if(mode.value!=='spatial'||repaint)return;
     repaint=true;ctx.save();
     try {

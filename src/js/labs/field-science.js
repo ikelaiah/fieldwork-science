@@ -82,13 +82,13 @@ registerStemLab({
   model: 'The observer view uses apparent disc sizes. Lunar measurements cover the umbra only, which is about 2.65 times the Moon’s radius at the Moon’s distance. Distances and timing are schematic.',
   question: 'Can a perfectly centred solar eclipse leave a ring of sunlight?',
   book: 'astronomy',
-  controls: [choiceControl('mode','Alignment',['Solar eclipse','Lunar eclipse']),rangeControl('offset','Horizontal passage',-4,4,-.45,.05),rangeControl('miss','Vertical miss',-1.5,1.5,.12,.05),rangeControl('size','Relative Moon size',.85,1.12,1.02,.01)],
+  controls: [choiceControl('mode','Alignment',['Solar eclipse','Lunar eclipse']),rangeControl('offset','Horizontal passage',-4,4,-.45,.05),rangeControl('miss','Vertical miss',-1.5,1.5,.12,.01),rangeControl('size','Relative Moon size',.85,1.12,1.02,.01)],
   paint: (ctx,s)=>{skyBackground(ctx,720,420);labText(ctx,s.mode?'Moon crossing Earth’s umbra':'Moon crossing the Sun',24,32,23);
     const x=360,y=221,r=70,R=s.mode?r*umbraToMoon:r*s.size,dx=s.offset*r,dy=s.miss*r;
     eclipseObserver(ctx,x,y,r,s);
     const f=discOverlap(r,R,Math.hypot(dx,dy))/(Math.PI*r*r),state=f>=.99999?'Total':f===0?'Clear':!s.mode&&Math.hypot(dx,dy)+R<r?'Annular':'Partial';
     return [['Alignment',state],['Disc area covered',fmt(f*100,1)+'%'],['Obscured object',s.mode?'Moon':'Sun']];},
-  gesture:{bounds:[90,95,540,244],hint:'Drag the Moon across the scene to change its passage and vertical offset.',move:(s,x,y)=>{s.offset=Math.max(-4,Math.min(4,Math.round((x-360)/70*20)/20));s.miss=Math.max(-1.5,Math.min(1.5,Math.round((y-221)/70*20)/20));}}
+  gesture:{bounds:[90,95,540,244],hint:'Drag the Moon across the scene to change its passage and vertical offset.',move:(s,x,y)=>{s.offset=Math.max(-4,Math.min(4,Math.round((x-360)/70*20)/20));s.miss=Math.max(-1.5,Math.min(1.5,Math.round((y-221)/70*100)/100));}}
 });
 
 function reserveSeason(s) {
@@ -131,7 +131,7 @@ registerStemLab({
   model: 'An ideal two-body orbit begins 120 km above a spherical planet. Air resistance and other bodies are excluded. Paths stop at the surface or edge of view.',
   question: 'What launch speed produces a circular orbit around each body?',
   book: 'astronomy',
-  controls: [choiceControl('body','Central body',['Earth','Moon']),rangeControl('v','Horizontal speed',.2,12,7.8,.1,'km/s')],
+  controls: [choiceControl('body','Central body',['Earth','Moon']),rangeControl('v','Horizontal speed',.2,12,7.8,.01,'km/s')],
   paint: (ctx,s)=>{
     const R=s.body?1737.4:6371,mu=s.body?4902.8:398600.44,r0=R+120,p=r0*r0*s.v*s.v/mu,e=p/r0-1;
     skyBackground(ctx,720,420);labText(ctx,'Horizontal orbital release',24,32,22);

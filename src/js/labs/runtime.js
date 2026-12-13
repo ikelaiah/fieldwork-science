@@ -38,14 +38,15 @@ function openStemExperiment(lab) {
     dataRows=table.createTBody();details.append(summary,table);$('#readouts').after(details);
   }
   function render() {
-    writeMeasures(lab.paint(ctx,state));
+    const display=galleryView?.prepare?.(state) ?? state;
+    writeMeasures(lab.paint(ctx,display));
     if(dataRows){
       dataRows.replaceChildren();
       for(const values of lab.dataTable.rows(state)){
         const row=dataRows.insertRow();for(const value of values)row.insertCell().textContent=value;
       }
     }
-    galleryView?.paint(ctx,state);
+    galleryView?.paint(ctx,display);
     for(const c of lab.controls){
       const input=$('#stem-'+c.key);input.value=state[c.key];
       if(!c.options)$('#out-'+c.key).textContent=fmt(state[c.key],3)+(c.unit?' '+c.unit:'');
@@ -60,7 +61,7 @@ function openStemExperiment(lab) {
   for(const b of $('#controls').querySelectorAll('[data-action]')) b.addEventListener('click',()=>{
     lab.actions[+b.dataset.action][1](state);render();
   });
-  $('#stem-reset').addEventListener('click',()=>{state=initialExperiment(lab);render();});
+  $('#stem-reset').addEventListener('click',()=>{galleryView?.reset?.();state=initialExperiment(lab);render();});
   if(lab.gesture) sceneGesture(lab.gesture.bounds,lab.gesture.hint,(x,y,start)=>{
     lab.gesture.move(state,x,y,start);render();return lab.gesture.drag!==false;
   });

@@ -1,14 +1,20 @@
 const lampResistance = 12;
 
-function circuitReadings({mode, voltage, closed, probe}) {
+const circuitContacts = ['Supply +','Supply −','A +','A −','B +','B −'];
+const probePairs = {battery:[0,1], a:[2,3], b:[4,5]};
+
+function circuitReadings({mode, voltage, closed, probe, terminals=probePairs[probe]}) {
   const series = mode === 'series';
   const equivalent = series ? 2 * lampResistance : lampResistance / 2;
   const totalCurrent = closed ? voltage / equivalent : 0;
   const lampVoltage = closed ? voltage / (series ? 2 : 1) : 0;
+  const high = closed ? voltage : 0;
+  const potentials = [voltage, 0, high, high-lampVoltage, lampVoltage, 0];
+  const [red,black]=terminals;
   return {
     totalCurrent, lampVoltage,
     lampPower: lampVoltage ** 2 / lampResistance,
-    measuredVoltage: probe === 'battery' ? voltage : lampVoltage
+    measuredVoltage: potentials[red] - potentials[black]
   };
 }
 
@@ -110,10 +116,10 @@ function drawCircuits(ctx, settings) {
   drawLamp(ctx, series ? 398 : 429, series ? 113 : 258, !series, lampPower, 'A');
   drawLamp(ctx, series ? 562 : 625, series ? 113 : 258, !series, lampPower, 'B');
 
-  let probePoints;
-  if (probe === 'battery') probePoints = [[118, 181], [118, 301]];
-  else if (series) probePoints = probe === 'a' ? [[351, 113], [445, 113]] : [[515, 113], [609, 113]];
-  else probePoints = probe === 'a' ? [[429, 211], [429, 305]] : [[625, 211], [625, 305]];
+  const nodes = [[118,181],[118,301],...(series
+    ? [[351,113],[445,113],[515,113],[609,113]]
+    : [[429,211],[429,305],[625,211],[625,305]])];
+  const probePoints = (settings.terminals || probePairs[probe]).map(i=>nodes[i]);
   const meterX = 272;
   const meterY = 244;
   ctx.setLineDash([4, 4]);
@@ -142,7 +148,9 @@ function setupCircuits() {
     <div class="control"><label for="battery-voltage">Battery voltage <output for="battery-voltage" id="battery-value">6 V</output></label>
       <input type="range" id="battery-voltage" min="1" max="9" value="6"></div>
     <div class="control"><label for="probe-location">Voltmeter probes</label><select id="probe-location">
-      <option value="a">Across lamp A</option><option value="b">Across lamp B</option><option value="battery">Across the battery</option></select></div>
+      <option value="a">Across lamp A</option><option value="b">Across lamp B</option><option value="battery">Across the battery</option><option value="custom" disabled>Custom contacts</option></select></div>
+    <div class="control-pairs">${['Red','Black'].map((colour,i)=>`<div class="control"><label for="gallery-${colour.toLowerCase()}">${colour} probe</label>
+      <select id="gallery-${colour.toLowerCase()}">${circuitContacts.map((name,n)=>`<option ${n===i+2?'selected':''}>${name}</option>`).join('')}</select></div>`).join('')}</div>
     <div class="control"><label class="check-label" for="circuit-switch"><input type="checkbox" id="circuit-switch" checked> Close the switch</label></div>
     <p class="hint">Both bulbs have a model resistance of 12 Ω.</p><p><a href="#circuit-builder">Build your own circuit →</a></p>`);
   const wiring = $('#wiring-mode');
@@ -150,19 +158,34 @@ function setupCircuits() {
   const switchInput = $('#circuit-switch');
   const probe = $('#probe-location');
 
+  const controls=[$('#gallery-red'),$('#gallery-black')];
+  function selectPair() {
+    const pair=probePairs[probe.value];
+    if(pair)controls.forEach((el,i)=>{el.selectedIndex=pair[i];});
+    render();
+  }
+  probe.addEventListener('change',selectPair);
+  for(const control of controls)control.addEventListener('change',()=>{
+    probe.value=Object.keys(probePairs).find(k=>probePairs[k].every((n,i)=>n===controls[i].selectedIndex)) || 'custom';
+    render();
+  });
+
   function render() {
-    const settings = {mode: wiring.value, voltage: +battery.value, closed: switchInput.checked, probe: probe.value};
+    const requested = {mode: wiring.value, voltage: +battery.value, closed: switchInput.checked, probe: probe.value,
+      terminals:controls.map(el=>el.selectedIndex)};
+    const settings=galleryView?.prepare?.(requested) ?? requested;
     const {totalCurrent, lampPower, measuredVoltage} = circuitReadings(settings);
     $('#battery-value').textContent = `${settings.voltage} V`;
     battery.setAttribute('aria-valuetext', `${settings.voltage} volts`);
     writeMeasures([
-      ['Supply current', `${totalCurrent.toFixed(2)} A`], ['Voltmeter', `${measuredVoltage.toFixed(1)} V`],
-      ['Power in each lamp', `${lampPower.toFixed(2)} W`], ['Switch', settings.closed ? 'Closed' : 'Open']
+      ['Supply current', settings.rewiring?'—':`${totalCurrent.toFixed(2)} A`],
+      ['Voltmeter', settings.moving || settings.rewiring ? '—' : `${measuredVoltage.toFixed(1)} V`],
+      ['Power in each lamp', settings.rewiring?'—':`${lampPower.toFixed(2)} W`], ['Switch', settings.rewiring ? 'Rewiring' : settings.closed ? 'Closed' : 'Open']
     ]);
     drawCircuits(ctx, settings);
-    galleryView?.paint(ctx,{...settings,...circuitReadings(settings)});
+    galleryView?.paint(ctx,{...settings,lampPower});
   }
-  for (const control of [wiring, switchInput, probe]) control.addEventListener('change', render);
+  for (const control of [wiring, switchInput]) control.addEventListener('change', render);
   sceneGesture([66, 70, 616, 254], 'Tap the switch to open or close it. Tap a lamp or the battery to connect the voltmeter.', (x, y, start) => {
     if (!start) return false;
     const series = wiring.value === 'series';
@@ -171,7 +194,7 @@ function setupCircuits() {
     else if (Math.abs(x - (series ? 398 : 429)) < 55 && Math.abs(y - (series ? 113 : 258)) < 48) probe.value = 'a';
     else if (Math.abs(x - (series ? 562 : 625)) < 55 && Math.abs(y - (series ? 113 : 258)) < 48) probe.value = 'b';
     else return false;
-    render();
+    selectPair();
   });
   mountGalleryView('circuits-lab',render);
   battery.addEventListener('input', render);

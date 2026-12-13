@@ -174,3 +174,67 @@ Start with the Sydney seasons view in the reference screenshot. The orbital view
 - The 2048 × 1024 surface uses a water mask derived from its blue channel relative to land. A separate 1024 × 512 cloud opacity map and lunar elevation map fit in the standalone page. Its size changed from 7,531,183 to 7,818,669 bytes including catalogue stills.
 - Checked both sites in all four seasons, solar and lunar alignments, Moon drag, guide visibility, the 60°, 120° and 155° stations and both sides of the cutaway. Camera drags changed the captures while preserving the readings in all three labs.
 - Verified mouse and emulated touch input, the camera limits and reset, the offline measurement views with WebGL disabled, and stable Three.js texture and geometry counts after repeated lab changes. The build check and all 40 automated tests passed.
+
+## LinkedIn readiness and realistic circuit connections
+
+Review of `29a6240` on 13 December 2026. The live homepage matched the local build and all 40 tests passed. The catalogue contains 100 distinct activities with model notes and investigation steps. All 34 NSW lessons include a syllabus reference. The other 66 are independent STEM investigations. These checks establish coverage, not independent validation of every teaching claim. See the [prior NSW review](nsw-2027-accuracy-review.md) for its scope and limitations.
+
+**Original recommendation** Correct the circuit representations before showcasing them. Reserve claims about curriculum coverage for specific activities and outcomes that have been checked. The [Stage 5 Energy content](https://curriculum.nsw.edu.au/learning-areas/science/science-7-10-2023/content/stage-5/fab404b99e) includes constructing circuits, drawing them and comparing measurements. [SC5-EGY-01](https://curriculum.nsw.edu.au/learning-areas/science/science-7-10-2023/outcomes) also involves evaluating energy choices. Retain the lamp lesson's school lighting discussion.
+
+### 1. Make circuit diagrams agree with the lesson
+
+Medium, independent. Review `src/js/labs/physical-science.js`, `src/js/spatial/electricity.js`, `src/js/nsw/circuits.js` and `tests/circuit-bench.test.mjs`.
+
+- [x] In the fused workbench's parallel measurement diagram, remove the far-right wire joining the two supply rails around both loads. Keep the series return. Show the fuse and its open state on the 3D schematic strip and mark the actual fuse contacts when measured. Hide probe highlights in modes without attached probes.
+- [x] Add numerical checks using the guide settings below. Trace both diagrams from source to return with each switch and fuse state. Verify the drawn connections as well as the numbers. The existing bench test checks tabletop clearance only.
+
+| Lesson trial | Expected result |
+| --- | --- |
+| 5 V, two fixed 12 Ω lamps, switch closed | Series gives 0.21 A total, 2.5 V and 0.52 W per lamp. Parallel gives 0.83 A total, 5 V and 2.08 W per lamp. |
+| 6 V, 6 Ω and 12 Ω loads, 1 A fuse | Series gives 0.33 A and drops of 2 V and 4 V. Parallel would draw 1.5 A. The idealised fuse opens immediately, leaving 0 A and 6 V across it with the switch closed. |
+
+**Checkpoint** A learner can trace the same current paths in the 3D bench, schematic and measurement diagram. Compare with [OpenStax on resistor networks](https://openstax.org/books/college-physics-2e/pages/21-1-resistors-in-series-and-parallel).
+
+### 2. Give each probe one contact state
+
+Medium, follows step 1. Work in the two circuit views, `src/js/spatial/gallery.js` and `src/js/app/observations.js`.
+
+- [x] In `circuits-lab`, reconcile terminal taps, red and black selectors, lamp and battery presets and the 2D view. Show “Custom” for a pair that matches no preset. Test reversed polarity, both tips on one terminal, reselecting a preset and switching views. Keep the signed voltage and Capture A/B settings consistent.
+- [x] In `circuit-service`, reuse the same target selection for A, B and the fuse. Park both probes for supply current and total resistance. Preserve the existing meter rules. Keep switch and fuse actions independent of repeated animation redraws.
+- [x] Distinguish picking a probe from orbiting the bench. A tap on a handle or its cable can select that lead, then a terminal tap moves it. Retain alternating terminal taps and keyboard selectors. Mark the next probe by name as well as colour.
+
+**Checkpoint** With no motion enabled, changing a connection through any supported control yields matching tips, schematic, controls, meter and saved observation.
+
+### 3. Animate one probe, then both
+
+Medium, follows step 2. Start with the red lead on `circuits-lab` in `src/js/spatial/electricity.js`. Reuse the gallery animation clock and extend `tests/circuit-bench.test.mjs`.
+
+- [x] Replace the one-frame move with a short lift clear of the contact, a curved move above nearby components and a controlled descent. Trial 300–550 ms depending on distance. Keep the probe rigid and its cable attached at the handle. Keep the meter end fixed. Bend the slack gradually and let it settle without bouncing the contact.
+- [x] Sample intermediate positions for clearance over the lamps, meter, switch, fuse and bench. Reuse cable buffers during movement. Check near and far moves in both inspection cameras and at the orbit limits. Follow a moving tip smoothly in close-up.
+- [x] Bring the black probe and paired presets into the same animation, staggering only when needed to avoid crossing. Display a dash while contact is broken, never a false zero or a premature reading. Hold Capture A/B until both tips settle. Keep genuine circuit quantities updating independently.
+- [x] On another selection, start from the current pose. Cancel cleanly on reset, view change or exit. Respect reduced motion with immediate placement. Keep the camera responsive and avoid restarting on a redraw.
+
+**Checkpoint** On both benches, a rapid A → B → A sequence ends with the correct reading, no detached cable, no duplicate animation and no stale capture.
+
+### 4. Finish the other wiring transitions
+
+Small, follows step 3. Use `src/js/spatial/electricity.js` and the bench tests.
+
+- [x] Pivot the switch about its hinge and apply electrical changes at contact or separation. For a series/parallel change, show the old jumper disconnect and the replacement lead or leads seat. Distinguish the temporary rewiring state from a measured trial. Never simulate a transient short or trip the fuse from an intermediate visual pose.
+- [x] Test rapid toggles, fuse replacement, keyboard and touch, both cameras, reduced motion, 2D fallback and offline capture. Run `node --test tests/circuit-bench.test.mjs`, `node --test`, `node scripts/build.mjs` and `node scripts/build.mjs --check`.
+
+Scope covers the two Three.js circuit benches. The separate 2D circuit construction board and the material tester use different interaction models.
+
+### 5. Prepare the public link and review remaining lessons
+
+Independent of the animation. Small for the link card, ongoing for subject review.
+
+- [x] Follow [LinkedIn's sharing guidance](https://www.linkedin.com/help/linkedin/answer/a521928). Add a title, description, canonical share URL and a public image URL using Open Graph tags in `src/index.template.html`. Use a dedicated landscape image from the Blue Mountains cover and an actual lab. Keep offline operation intact.
+- [x] Reconcile the eclipse lesson's initial vertical miss of 0.12 with its 0.05 slider increment. Confirm a reset and a manual return to the same setting give identical readings.
+- [x] For each advertised lesson, record the learning aim, syllabus edition where applicable, a worked trial, a limiting case and what the model omits. Review by subject in small batches, starting with the labs in the post. Check the [K–6 rollout](https://curriculum.nsw.edu.au/learning-areas/science/science-and-technology-k-6-2024/overview) and [senior course dates](https://education.nsw.gov.au/teaching-and-learning/curriculum/science/planning-programming-and-assessing-science-11-12) when naming cohorts. See the [lesson review](lesson-review.md) for the results.
+
+### Release checks
+
+The original dawn illustration was replaced with Jamenpercy’s photograph of sunrise in Blue Mountains National Park. The cover, preview image, source credits and licence are documented in the [README](../README.md).
+
+The release uses the real photograph on the homepage and in the share image. Verify the public HTML and JPEG after deployment. LinkedIn’s [Post Inspector](https://www.linkedin.com/post-inspector/) can refresh the platform cache. Independent teacher feedback is still needed before describing the collection as classroom validated.

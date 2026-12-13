@@ -11,6 +11,10 @@ Fieldwork Science has 100 free, open-source virtual labs. Teachers can project a
 - **Share a lab.** Select **Share lab** next to its introduction to open your device’s share menu or copy a direct link. The link opens a fresh lab. Your control settings and captured observations stay in your session.
 - **Use it offline.** Select **Download HTML** in the catalogue footer and open the saved `index.html` in your browser. It contains both collections, including images and 3D models. From a saved copy, **Share lab** gives you the public link to that lab.
 
+## Teaching notes
+
+The [lesson review](tasks/lesson-review.md) includes a reference example and limitations for each lab. NSW outcomes identify relevant curriculum links. The independent STEM investigations are additional practice.
+
 ## Privacy and school IT
 
 - **Student privacy.** Fieldwork Science collects and stores zero personal information. It has no student accounts, profile fields, or uploads. Search terms, control settings, and trial results are handled inside the open page. The app does not save or send them.
@@ -45,3 +49,5 @@ The build embeds the WebP files and combines the JavaScript source files into a 
 ## Licence and credits
 
 The software is available under the MIT License. Original explanations and diagrams are licensed under CC BY 4.0. Third-party images and datasets have their own licences, listed under **Credits and licences** in the app. [MIT License](https://opensource.org/license/mit) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+
+The cover photograph [Hues of Blue](https://commons.wikimedia.org/wiki/File:Hues_of_Blue.jpg) by Jamenpercy shows sunrise in Blue Mountains National Park. The [web cover](src/artwork/blue-mountains-dawn.jpg) is resized and compressed. The [social preview](src/artwork/fieldwork-science.jpg) adds typography, shading and phases drawn using the [NASA/GSFC/Arizona State University CGI Moon Kit](https://svs.gsfc.nasa.gov/4720/). The photograph and both adaptations use [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Keep these credits with reused artwork.

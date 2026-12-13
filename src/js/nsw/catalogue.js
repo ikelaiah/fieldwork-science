@@ -115,7 +115,7 @@ const year8To10Experiments = [
     keywords: 'circuit builder construction free wiring electrical current voltage resistance battery lamp fuse ammeter voltmeter ohmmeter electron flow series parallel',
     question: 'What happens to the current from the battery when you add a second branch?',
     description: 'Each brass socket joins the ends of all parts touching it. Each closed loop gives current a path. Put an ammeter in a branch to measure its current, or touch the voltmeter probes to two sockets to measure their potential difference. Remove the battery to measure resistance with the ohmmeter.',
-    model: 'The board solves steady DC voltages and currents. The lamp is a fixed 12 Ω resistance with brightness linked to power. The fuse opens immediately above its rating. OL means there is no conducting path between the probes. Floating means the two points have no common voltage reference.',
+    model: 'The board solves steady DC voltages and currents. The battery has 0.2 Ω internal resistance. Each lead, closed switch, intact fuse and ammeter adds 0.01 Ω. The lamp is a fixed 12 Ω resistance with brightness linked to power. The fuse opens immediately above its rating. OL means there is no conducting path between the probes. Floating means the two points have no common voltage reference.',
     resource: ['PhET · Circuit Construction Kit: DC', 'https://phet.colorado.edu/en/simulations/circuit-construction-kit-dc'],
     setup: setupPatchBench
   },
