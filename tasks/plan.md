@@ -238,3 +238,53 @@ Independent of the animation. Small for the link card, ongoing for subject revie
 The original dawn illustration was replaced with Jamenpercy’s photograph of sunrise in Blue Mountains National Park. The cover, preview image, source credits and licence are documented in the [README](../README.md).
 
 The release uses the real photograph on the homepage and in the share image. Verify the public HTML and JPEG after deployment. LinkedIn’s [Post Inspector](https://www.linkedin.com/post-inspector/) can refresh the platform cache. Independent teacher feedback is still needed before describing the collection as classroom validated.
+
+## Google indexing for Fieldwork Science
+
+15 December 2026 · [Implementation checklist](todo.md#google-indexing-for-fieldwork-science)
+
+First establish whether Google has discovered and indexed the [homepage](https://ikelaiah.github.io/fieldwork-science/). Then make the catalogue readable in the initial HTML. Individual lessons can get their own search results later, without changing the links teachers already use.
+
+### What the public checks establish
+
+| Check | Finding |
+| --- | --- |
+| Live homepage | HTTP 200. The response matched the checked-in `index.html` byte for byte at `d0256ec`. It has a title, description and Open Graph URL. There is no `noindex`, `X-Robots-Tag` or canonical link. |
+| Discovery | The README links to the site. Repository history starts on 10 December. This gives no date for Google's first visit. The [host robots file](https://ikelaiah.github.io/robots.txt) returned 404, which [Google treats as unrestricted](https://developers.google.com/crawling/docs/robots-txt/robots-txt-spec). The project sitemap also returned 404. |
+| Content | The uncompressed HTML is 7,970,826 bytes. The heading and introduction appear early, but the two card containers start empty. [Googlebot reads the first 2 MB](https://developers.google.com/search/docs/crawling-indexing/googlebot). That cut falls inside the embedded WebP data. The lesson catalogue begins around byte 7,204,196, so Googlebot cannot run the script that fills the cards from this response. |
+| Lessons | The router uses fragments such as `#moon-phases`. These work as classroom shortcuts. [Google advises against fragments for loading distinct pages](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics). |
+
+The cutoff explains missing lesson content. It does not establish why the homepage is absent from a search. The Google Search Console report is still unknown.
+
+### 1. Check the homepage first
+
+Use the [Search Console](https://search.google.com/search-console/) URL-prefix property `https://ikelaiah.github.io/fieldwork-science/`. If needed, [verify ownership](https://support.google.com/webmasters/answer/9008080?hl=en) with Google's HTML file in the project root. Keep it available across builds. Inspect the exact URL with its trailing slash using [URL Inspection](https://support.google.com/webmasters/answer/9012289?hl=en). Record the indexing reason, last crawl and Google-selected canonical where available. Run **Test live URL** and look for actual lesson questions in the rendered HTML.
+
+| Inspection result | Next action |
+| --- | --- |
+| Indexed under the intended URL | Check Performance for impressions and queries. Treat visibility and lesson discovery separately from homepage indexing. |
+| Unknown or discovered but waiting for crawl | Check that the live fetch works. Request indexing once if the URL is unknown and eligible. Check for a later crawl before diagnosing a rendering failure. |
+| Crawled but excluded | Compare the crawled HTML with the live result. Prioritise the catalogue change below if lesson text is absent. |
+| Alternate canonical, blocked or failed fetch | Inspect the selected URL or the reported failure first. Correct conflicting links or access problems and repeat the live test. |
+
+### 2. Make the catalogue readable on first load
+
+Keep the single-file download and existing router for the first release. Generate a visible, compact section for teachers before the large scripts in `src/index.template.html`. Explain the 34 NSW lessons, 66 independent investigations, worked examples and offline use. Include a selection of named activities with their investigation questions from both collections. Link directly to the matching simulations. Keep this section useful with JavaScript enabled and independent of the filterable card lists.
+
+Reuse the source definitions as [the lesson tests](../tests/lesson-review.test.mjs) do. Escape text when generating markup. Set one absolute homepage canonical in the head. Check that the complete section is within the first 1 MB of the generated file, leaving room for future growth. This is a project test budget. Google can read the teaching material even if the interactive script remains truncated.
+
+**Checkpoint** — Rebuild with `node scripts/build.mjs`, then run `node scripts/build.mjs --check` and `node --test`. Inspect the HTML before scripts run. Check the downloaded file offline, both collections, a shared link and a worksheet. After deployment compare the live inspection with the baseline.
+
+### 3. Pilot two searchable lesson guides
+
+If lesson-level discovery is a goal, generate lightweight HTML at `/fieldwork-science/labs/moon-phases/` and `/fieldwork-science/labs/double-slit/`. Each directory should contain its own `index.html` so a fresh visit works on GitHub Pages. Link the guides from the homepage using descriptive HTML anchors. Keep **Open simulation** pointing to the existing homepage fragment. Use absolute public guide links labelled as online resources in the offline file.
+
+Give each guide its own title, heading, description, canonical URL, investigation steps, worked observation and model limitation. Use the [lesson review](lesson-review.md) for the comparison between first quarter and new Moon, and the two-slit wavelength example. Preserve the distinction between NSW lessons and independent STEM activities. Publish further guides in reviewed batches only when they offer similarly distinct material.
+
+Generate [a sitemap](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap) at `/fieldwork-science/sitemap.xml` from the published page list. Include the homepage and canonical guide URLs only. Exclude fragments, duplicate filenames and download copies. Extend the build check to cover the generated guides and sitemap.
+
+**Checkpoint** — Verify all three URLs return 200 directly, their canonicals match the sitemap and each guide opens the correct lab. Submit the sitemap in Search Console. Check the homepage and one guide after the next crawl, then review indexing reasons and impressions in two to four weeks. [Crawling can take days to weeks](https://developers.google.com/search/docs/crawling-indexing/ask-google-to-recrawl). Repeated submissions do not speed it up and inclusion is never guaranteed.
+
+### Optional follow-up for the full interactive catalogue
+
+If the hosted app also needs to render fully for Googlebot, generate a lighter web build with separate image files and separate vendor and application scripts. Keep each required resource comfortably below the [per-resource limit](https://developers.google.com/search/blog/2026/03/crawler-blog-post). The application code after the image table is about 0.79 MB today. Keep a self-contained download and update `setupSiteControls` in `src/js/app/router.js`, which currently downloads the current page. Verify offline use and update the README and release workflow before switching builds.

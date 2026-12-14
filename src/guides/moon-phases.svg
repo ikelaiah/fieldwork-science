@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 230" role="img" aria-label="New Moon is dark, first quarter is lit on the left, full Moon is fully lit and last quarter is lit on the right.">
+  <g fill="#37485a" stroke="#718191">
+    <circle cx="71" cy="95" r="48"/>
+    <circle cx="197" cy="95" r="48"/>
+    <circle cx="323" cy="95" r="48" fill="#fff4d9"/>
+    <circle cx="449" cy="95" r="48"/>
+  </g>
+  <path fill="#fff4d9" d="M197 47a48 48 0 0 0 0 96Z M449 47a48 48 0 0 1 0 96Z"/>
+  <g text-anchor="middle" font-size="17" fill="#fff9ec">
+    <text x="71" y="177">New Moon</text>
+    <text x="197" y="177">First quarter</text>
+    <text x="323" y="177">Full Moon</text>
+    <text x="449" y="177">Last quarter</text>
+    <g fill="#deef9d" font-family="monospace">
+      <text x="71" y="205">0%</text>
+      <text x="197" y="205">50%</text>
+      <text x="323" y="205">100%</text>
+      <text x="449" y="205">50%</text>
+    </g>
+  </g>
+</svg>

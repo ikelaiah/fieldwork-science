@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 230" role="img" aria-label="Bright fringes spaced 2.4 millimetres apart. Cursor A is at zero and cursor B is at 12 millimetres.">
+  <defs>
+    <linearGradient id="light">
+      <stop stop-color="#ffb153" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#ffb153"/>
+      <stop offset="1" stop-color="#ffb153" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="bands" width="80" height="100" x="20" patternUnits="userSpaceOnUse">
+      <rect width="80" height="100" fill="url(#light)"/>
+    </pattern>
+  </defs>
+  <rect x="20" y="65" width="480" height="100" fill="url(#bands)"/>
+  <path d="M60 38H212 M308 38H460 M60 48V173 M460 48V173 M140 165v8 M220 165v8 M300 165v8 M380 165v8" stroke="#fff9ec" stroke-width="2"/>
+  <g text-anchor="middle" font-size="18" fill="#fff9ec" font-family="monospace">
+    <text x="260" y="44" fill="#deef9d">12 mm</text>
+    <text x="38" y="44">A</text><text x="482" y="44">B</text>
+    <text x="60" y="202">0</text><text x="140" y="202">2.4</text>
+    <text x="220" y="202">4.8</text><text x="300" y="202">7.2</text>
+    <text x="380" y="202">9.6</text><text x="460" y="202">12</text>
+  </g>
+</svg>

@@ -76,3 +76,14 @@ Use the ranked proposals and reference cases in [the classroom plan](plan.md).
 - [x] Compare horizontal camera drags with a shared bench using the [near-face landmark test](plan.md#horizontal-drag-in-threejs-labs).
 - [x] Align the circuit bench, service bench and seedling light trial. Enable background dragging in the five remaining 3D scenes with slider-only or fixed cameras.
 - [x] Check mouse and touch direction in 41 offline WebGL scenes and six probe and plant close-ups. Verify slider limits, locked views, instrument controls, automated regressions and the standalone build.
+
+## Google indexing for Fieldwork Science
+
+See the [audit and decision table](plan.md#google-indexing-for-fieldwork-science). Keep the existing classroom links and single-file offline workflow.
+
+- [ ] **1. Record the baseline** (small, independent). In Search Console, inspect the homepage and compare the indexed report with the live HTML. Record the reason, crawl date and selected canonical when available. Resolve any access error first.
+- [x] **2. Make the lesson examples readable.** Both questions and links appear before byte 625,000 in the initial HTML. The homepage declares one canonical URL.
+- [x] **Offline checkpoint.** Verify the downloaded HTML works without network access. Check both catalogues, sample trials and a worksheet.
+- [x] **3. Pilot two guides.** Generate Moon phases and double-slit guides from lesson data. Test direct visits without JavaScript under the project path, unique metadata, worked examples and both simulation launches.
+- [x] **4. Generate the sitemap.** Include three canonical URLs. Check the four build outputs with `node scripts/build.mjs --check` and run `node --test`.
+- [ ] **Search Console checkpoint.** After verifying the deployed files, submit the sitemap, confirm processing and inspect the homepage and a guide. Review crawl dates, exclusions and impressions after two to four weeks before expanding coverage.

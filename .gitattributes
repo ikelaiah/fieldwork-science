@@ -1,2 +1,4 @@
 index.html text eol=lf linguist-generated=true
+labs/*/index.html text eol=lf linguist-generated=true
+sitemap.xml text eol=lf linguist-generated=true
 src/vendor/* linguist-vendored=true

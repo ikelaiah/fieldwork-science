@@ -5,6 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f8f7f3">
+<link rel="canonical" href="https://ikelaiah.github.io/fieldwork-science/">
 <meta name="description" content="Explore 100 free virtual labs, including 34 NSW science lessons for Years 4–12 and 66 independent science and maths investigations.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_AU">
@@ -151,6 +152,25 @@
   }
   .exhibit-picker button:hover, .exhibit-picker button[aria-pressed=true] { color: #172c21; border-bottom-color: currentColor; }
   .preview-thumb { width: 28px; height: 28px; flex: none; background-size: cover; background-position: center; border-radius: 50%; }
+  .guides {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px;
+    padding-block: 32px; border-top: 1px solid var(--line); color: #222d2b;
+  }
+  .guides h2 { font: 400 clamp(32px,3vw,48px)/1.1 var(--display); letter-spacing: -.05em; margin-bottom: 12px; }
+  .guides h3 { font-size: 20px; letter-spacing: -.035em; margin-block: 6px; }
+  .guides p:not(.exhibit-subject) { color: #48534f; max-width: 45ch; }
+  .guides article { display: flex; flex-direction: column; align-items: start; }
+  .guides a { text-underline-offset: 4px; text-decoration-thickness: 1px; }
+  .guides a:hover { text-decoration-thickness: 2px; }
+  .try-lab { padding-block: 14px 8px; font-size: 14px; font-weight: 650; margin-top: auto; }
+  @media (max-width: 940px) {
+    .guides { grid-template-columns: 1fr 1fr; gap: 24px; }
+    .guides > div { grid-column: 1 / -1; }
+    .guides > div p:not(.exhibit-subject) { max-width: 72ch; }
+  }
+  @media (max-width: 600px) {
+    .guides { grid-template-columns: 1fr; }
+  }
   .collection-switch { display: flex; align-items: center; gap: 24px; margin: 14px 0 0; border-bottom: 1px solid var(--line); }
   .collection-switch a { padding: 10px 0; text-decoration: none; font-weight: 680; color: var(--muted); }
   .collection-switch a[aria-current=page] { color: var(--ink); box-shadow: inset 0 -3px #364b3d; }
@@ -536,6 +556,24 @@
         <button type="button" data-preview="cells" aria-pressed="false"><span class="preview-thumb"></span><span>Leaf microscope</span></button>
         <button type="button" data-preview="pendulum" aria-pressed="false"><span class="preview-thumb"></span><span>Pendulum</span></button>
       </div>
+    </section>
+    <section class="guides" aria-labelledby="guide-heading">
+      <div>
+        <h2 id="guide-heading">Online lesson guides</h2>
+        <p>Explore worked examples from our 34 NSW science lessons and 66 independent STEM explorations. Download the collection to run all 100 labs offline.</p>
+      </div>
+      <article>
+        <p class="exhibit-subject">NSW Science · Stage 4</p>
+        <h3><a href="https://ikelaiah.github.io/fieldwork-science/labs/moon-phases/">Moon phases <span aria-hidden="true">↗</span></a></h3>
+        <p>Which two positions show a half-lit Moon from Earth?</p>
+        <a class="try-lab" href="#moon-phases">Open simulation<span class="sr-only"> for Moon phases</span> <span aria-hidden="true">→</span></a>
+      </article>
+      <article>
+        <p class="exhibit-subject">Independent STEM · Wave optics</p>
+        <h3><a href="https://ikelaiah.github.io/fieldwork-science/labs/double-slit/">Double-slit interference <span aria-hidden="true">↗</span></a></h3>
+        <p>Does changing the screen distance change your wavelength estimate?</p>
+        <a class="try-lab" href="#double-slit">Open simulation<span class="sr-only"> for Measure light with two slits</span> <span aria-hidden="true">→</span></a>
+      </article>
     </section>
     <nav class="collection-switch" aria-label="Simulation collections">
       <a id="nsw-nav" href="#nsw-labs">NSW science</a><a id="stem-nav" href="#stem-library">STEM explorations</a>

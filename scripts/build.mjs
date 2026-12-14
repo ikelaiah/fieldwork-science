@@ -1,10 +1,11 @@
-import {readFile, readdir, writeFile} from 'node:fs/promises';
+import {mkdir, readFile, readdir, writeFile} from 'node:fs/promises';
 import {join, relative, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {Script} from 'node:vm';
+import {guideLinks, guidePage, lessonGuides, readLessons, sitemap} from './lesson-guides.mjs';
 
 const source = new URL('../src/', import.meta.url);
-const output = new URL('../index.html', import.meta.url);
+const root = new URL('../', import.meta.url);
 const scripts = [
   'shared/dom.js',
   'shared/images.js',
@@ -123,12 +124,13 @@ async function embedImages() {
 
 async function build() {
   const coverPath = 'artwork/blue-mountains-dawn.jpg';
-  const [template, styles, vendor, images, cover, ...sources] = await Promise.all([
+  const [template, styles, vendor, images, cover, guideStyles, ...sources] = await Promise.all([
     readText(new URL('index.template.html', source)),
     readText(new URL('styles.css', source)),
     readText(new URL('vendor/three-r160.min.js', source)),
     embedImages(),
     readFile(new URL(coverPath, source)),
+    readText(new URL('guides/styles.css', source)),
     ...scripts.map(file => readText(new URL(`js/${file}`, source)))
   ]);
   const sections = sources.map((code, index) => `// ${scripts[index]}\n${code}`);
@@ -138,31 +140,42 @@ async function build() {
     throw new Error('Embedded JavaScript contains a closing script tag. Escape it before building.');
   }
 
+  const lessons = readLessons(new Map(scripts.map((file, index) => [file, sources[index]])));
+  const pages = lessonGuides(lessons);
+  const guides = guideLinks(pages, lessons);
   let html = template.replace(`src="${coverPath}"`, `src="data:image/jpeg;base64,${cover.toString('base64')}"`);
-  for (const [name, content] of Object.entries({styles, vendor, app})) {
+  for (const [name, content] of Object.entries({styles, guides, vendor, app})) {
     const marker = `<!-- ${name} -->\n`;
     if (html.split(marker).length !== 2) throw new Error(`Expected one ${name} marker in the HTML template.`);
     html = html.replace(marker, () => content);
   }
-  return html;
+  const outputs = new Map([['index.html', html], ['sitemap.xml', sitemap(pages)]]);
+  for (const page of pages) {
+    const diagram = await readText(new URL(`guides/${page.id}.svg`, source));
+    outputs.set(page.path + 'index.html', guidePage(page, guideStyles, diagram));
+  }
+  return outputs;
 }
 
 const check = process.argv.includes('--check');
-const html = await build();
-if (check) {
+for (const [path, content] of await build()) {
+  const output = new URL(path, root);
+  if (!check) {
+    await mkdir(new URL('.', output), {recursive: true});
+    await writeFile(output, content);
+    console.log(`Built ${fileURLToPath(output)}`);
+    continue;
+  }
   let current;
   try {
     current = await readText(output);
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
   }
-  if (current !== html) {
-    console.error('index.html is out of date. Run node scripts/build.mjs.');
+  if (current !== content) {
+    console.error(`${path} is out of date. Run node scripts/build.mjs.`);
     process.exitCode = 1;
   } else {
-    console.log('index.html matches the source.');
+    console.log(`${path} matches the source.`);
   }
-} else {
-  await writeFile(output, html);
-  console.log(`Built ${fileURLToPath(output)}`);
 }
