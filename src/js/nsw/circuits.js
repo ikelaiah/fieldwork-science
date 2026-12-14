@@ -12,7 +12,7 @@ function circuitReadings({mode, voltage, closed, probe, terminals=probePairs[pro
   const potentials = [voltage, 0, high, high-lampVoltage, lampVoltage, 0];
   const [red,black]=terminals;
   return {
-    totalCurrent, lampVoltage,
+    totalCurrent, lampVoltage, potentials,
     lampPower: lampVoltage ** 2 / lampResistance,
     measuredVoltage: potentials[red] - potentials[black]
   };
@@ -181,7 +181,7 @@ function setupCircuits() {
       ['Supply current', settings.rewiring?'—':`${totalCurrent.toFixed(2)} A`],
       ['Voltmeter', settings.moving || settings.rewiring ? '—' : `${measuredVoltage.toFixed(1)} V`],
       ['Power in each lamp', settings.rewiring?'—':`${lampPower.toFixed(2)} W`], ['Switch', settings.rewiring ? 'Rewiring' : settings.closed ? 'Closed' : 'Open']
-    ]);
+    ], settings);
     drawCircuits(ctx, settings);
     galleryView?.paint(ctx,{...settings,lampPower});
   }

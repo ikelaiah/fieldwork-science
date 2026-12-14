@@ -39,6 +39,7 @@ function route() {
     const previewValue = pendingPreview?.id === id ? pendingPreview.value : undefined;
     pendingPreview = null;
     cleanupSimulation = next.setup(previewValue);
+    $('#print-working')?.addEventListener('click', () => window.print());
     setupComparison();
     window.scrollTo({top: 0, behavior: 'instant'});
     $('#sim-title').focus({preventScroll: true});

@@ -71,7 +71,7 @@ function setupInheritance() {
       ['Expected round', `${share * 100}%`], ['Expected wrinkled', `${(1 - share) * 100}%`],
       ['Sampled seeds', sample ? String(sample.n) : '—'],
       ['Sample round', sample ? `${sample.round} of ${sample.n}` : '—']
-    ]);
+    ], {first: a.value, second: b.value, outcomes, sample});
     drawInheritance(ctx, a.value, b.value, sample);
   }
   function clearSample() {

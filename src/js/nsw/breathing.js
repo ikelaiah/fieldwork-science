@@ -87,7 +87,7 @@ function setupBreathing() {
       ['Breathing rate', `${isActive() ? 28 : 12} breaths/min`],
       ['Heart rate', `${isActive() ? 130 : 70} beats/min`],
       ['Flow step', breathSteps[step][0]]
-    ]);
+    ], {exercise: isActive()});
     if (announce) feedback.textContent = breathSteps[step][1];
     draw();
   }

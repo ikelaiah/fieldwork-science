@@ -70,7 +70,7 @@ function setupFairTrial() {
       ['Comparison average', `${meanB.toFixed(1)} pts`],
       ['Observed difference', `${formatSigned(meanA - meanB, 1)} pts`],
       ['Model treatment effect', `${design.effect} pts`]
-    ]);
+    ], {result, design});
     const contributions = [];
     if (design.allocation === 'selected') contributions.push('Participant selection favours the treatment group.');
     if (design.labels === 'open') contributions.push('Known labels add a modelled expectation effect.');
@@ -98,7 +98,7 @@ function confidenceInterval(sample, confidence) {
   const mean = displayMean(sample);
   const sd = Math.sqrt(sample.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (sample.length - 1));
   const half = intervalCritical[sample.length][confidence] * sd / Math.sqrt(sample.length);
-  return {low: mean - half, high: mean + half, mean, covers: mean - half <= referenceMean && mean + half >= referenceMean};
+  return {low: mean - half, high: mean + half, mean, sd, covers: mean - half <= referenceMean && mean + half >= referenceMean};
 }
 
 function drawConfidence(ctx, history, n, confidence) {
@@ -152,18 +152,18 @@ function setupConfidence() {
   let history = [];
   function render() {
     const last = history.at(-1);
+    const inspect = $('#interval-inspect'), first = Math.max(0,history.length-12);
+    const selected = Math.max(first, Math.min(history.length-1, Number(inspect.value || history.length-1)));
     const passed = history.filter(i => i.covers).length;
     writeMeasures([
       ['Samples drawn', String(history.length)],
       ['Intervals covering mean', history.length ? `${passed} of ${history.length}` : '—'],
       ['Observed coverage', history.length ? `${(100 * passed / history.length).toFixed(1)}%` : '—'],
       ['Latest interval', last ? `${last.low.toFixed(1)}–${last.high.toFixed(1)} cm` : '—']
-    ]);
+    ], {last, inspected: history[selected], selected, passed, count: history.length, n: +size.value, confidence: +level.value});
     drawConfidence(ctx, history, +size.value, +level.value);
-    const inspect=$('#interval-inspect'),first=Math.max(0,history.length-12);
-    const selected=Number(inspect.value||history.length-1);
     inspect.replaceChildren(...history.slice(first).map((_,i)=>new Option('Sample '+(first+i+1),first+i)));
-    inspect.disabled=!history.length;inspect.value=Math.max(first,Math.min(history.length-1,selected));
+    inspect.disabled=!history.length;inspect.value=selected;
     const v=history[+inspect.value];$('#interval-detail').textContent=v?'Sample '+(+inspect.value+1)+' has a mean of '+v.mean.toFixed(1)+' cm and an interval of '+v.low.toFixed(1)+'–'+v.high.toFixed(1)+' cm. It '+(v.covers?'includes':'misses')+' the reference mean.':'Draw a sample to inspect it.';
     if(v){ctx.strokeStyle='#cf924d';ctx.lineWidth=1.5;ctx.strokeRect(63,103+(+inspect.value-first)*18,607,16);}
   }

@@ -103,7 +103,7 @@ function setupAtoms() {
     writeMeasures([
       ['Isotope', `${name}-${mass}`], ['Protons', String(element)],
       ['Neutrons', String(mass - element)], ['Electron shells', shellCounts(element).join(' · ')]
-    ]);
+    ], {element, mass});
     $('#element-use').textContent = 'Element use: ' + use;
     drawAtom(ctx, element, mass);
   }

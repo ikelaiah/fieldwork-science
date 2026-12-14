@@ -217,7 +217,7 @@ function setupPatchBench() {
     const cell=parts.findIndex(p=>p.kind==='cell'),p=parts[selected];
     const current=i=>Math.abs(result.amps[i]||0).toFixed(2)+' A';
     const metering=tool==='volts'||tool==='ohms';
-    writeMeasures([['Battery current',cell>=0?current(cell):'No battery'],['Selected branch',p?current(selected):'—'],[tool==='ohms'?'Ohmmeter':'Voltmeter',metering?patchMeter(parts,result,tool,probes):'—']]);
+    writeMeasures([['Battery current',cell>=0?current(cell):'No battery'],['Selected branch',p?current(selected):'—'],[tool==='ohms'?'Ohmmeter':'Voltmeter',metering?patchMeter(parts,result,tool,probes):'—']], {parts, result, cell, selected, tool, probes});
     $('#patch-undo').disabled=!history.length;
     // Preserve focus while an inspector control is being adjusted.
     const signature=JSON.stringify([selected,p]);

@@ -411,3 +411,50 @@
 .patch-tool:focus-visible,#scene:focus-visible {outline:3px solid #f8cd71;outline-offset:-3px}
 #patch-inspector {display:grid;gap:6px} #patch-load {margin-top:6px}
 @media(max-width:550px){.patch-tool{font-size:11px}.patch-tray{padding:7px;gap:4px}}
+
+.worksheet-label { display:block; margin-top:6px; color:#326052; font-size:12px; font-weight:700; }
+.worksheet { margin-top:16px; padding:18px 20px 6px; background:var(--white); border:1px solid var(--line); border-radius:15px; }
+.worksheet .compare-head p { color:var(--muted); }
+#working-inputs:not(:empty) { margin-top:12px; font-size:14px; font-weight:600; color:#364d45; }
+#working-steps { list-style:none; counter-reset:step; padding:0; margin:14px 0 0; font-variant-numeric:tabular-nums; }
+#working-steps li {
+  display:grid; grid-template-columns:2ch minmax(9em, 19%) minmax(0,1fr) minmax(6em,auto);
+  gap:12px; padding:12px 0; border-top:1px solid var(--line); overflow-wrap:anywhere;
+}
+#working-steps li::before { counter-increment:step; content:counter(step) "."; color:var(--muted); }
+#working-steps strong { color:#235747; text-align:right; }
+.maths-rounding { font-size:13px; color:var(--muted); margin-top:4px; }
+.maths-sheet #working-steps li:last-child { color:#235747; }
+.maths-sheet #working-steps strong { max-width:17em; }
+#working-steps strong:empty, .paper-only { display:none; }
+#working-steps li:has(strong:empty) span { grid-column:3/-1; }
+@media screen and (max-width:800px) {
+  .worksheet { padding:14px 14px 2px; }
+  #working-steps li { grid-template-columns:2ch 1fr; gap:4px 8px; }
+  #working-steps li span, #working-steps li:has(strong:empty) span, #working-steps strong { grid-column:2; text-align:left; }
+}
+@media print {
+  body:has(#simulation:not([hidden]) .worksheet) { background:white; color:black; font-size:11pt; }
+  #simulation:has(.worksheet) { min-height:0; overflow:visible; }
+  #simulation:has(.worksheet) :is(.sim-top, .lab-share, .sim-heading p, .comparison, .sim-more, button) { display:none; }
+  #simulation:has(.worksheet) .sim-grid { display:block; margin-bottom:12pt; }
+  #simulation:has(.worksheet) .instrument-panel,
+  #simulation:has(.worksheet) .scene > :not(#readouts) { display:none; }
+  #simulation:has(.worksheet) .scene { border:none; border-radius:0; overflow:visible; }
+  #simulation:has(.worksheet) #readouts { display:block; min-height:0; background:white; font-size:10pt; }
+  #simulation:has(.worksheet) .measure { display:inline; padding:0; border:0; margin-right:10pt; }
+  #simulation:has(.worksheet) .measure > * { display:inline; font-size:inherit; }
+  #simulation:has(.worksheet) .measure strong { margin-left:4pt; }
+  #sim-content:has(.worksheet) { width:100%; padding:0; }
+  #sim-content:has(.worksheet) .sim-heading { display:block; margin-bottom:12pt; }
+  #sim-content:has(.worksheet) .sim-heading h1 { font-size:23pt; }
+  #sim-content:has(.worksheet) .topic { background:none; color:black; padding:0; }
+  .worksheet { margin:0; border:0; padding:0; background:white; }
+  .worksheet .compare-head h2 { font-size:16pt; }
+  .worksheet .compare-head p, #working-inputs:not(:empty) { font-size:10pt; }
+  #working-steps li { break-inside:avoid; gap:8pt; padding:8pt 0; grid-template-columns:2ch 21% 1fr auto; border-color:#999; }
+  #working-steps strong, .maths-sheet #working-steps strong { color:black; max-width:11em; }
+  .maths-sheet #working-steps li { padding:6pt 0; font-size:10.5pt; line-height:1.4; }
+  .paper-only { display:block; margin-top:14pt; break-inside:avoid; }
+  .worksheet-notes div { height:24pt; border-bottom:1px solid #aaa; }
+}

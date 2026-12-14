@@ -74,7 +74,7 @@ function setupShoaling() {
     writeMeasures([
       ['Wave speed', `${speed.toFixed(0)} km/h`], ['Wavelength', `${wavelength.toFixed(1)} km`],
       ['Model wave height', `${height.toFixed(2)} m`], ['Wave period', `${minutes} min`]
-    ]);
+    ], {depth, minutes});
     drawShoaling(ctx, depth, minutes);
     galleryView?.paint(ctx,{depth,minutes});
   }

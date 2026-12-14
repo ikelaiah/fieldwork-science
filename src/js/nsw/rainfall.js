@@ -56,7 +56,7 @@ function setupRainfall() {
     writeMeasures([
       ['Selected years', `${start}–${end}`], ['Annual average', `${mean.toFixed(0)} mm`],
       ['Fitted trend', `${formatSigned(slope * 10, 1)} mm/decade`], ['Annual readings', String(points.length)]
-    ]);
+    ], {points});
     drawRainfall(ctx, start, end, scale.value === 'zero', trend.checked);
   }
   for (const slider of [first, last]) slider.addEventListener('input', render);

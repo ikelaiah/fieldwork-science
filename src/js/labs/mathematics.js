@@ -53,6 +53,7 @@ registerStemLab({
     ['Dispatch',s=>{const v=regroup(s);if(v.ones+s.t*10>=s.take%10 && v.tens+s.h*10-s.t>=Math.floor(s.take/10))s.sent=1;else s.message='A column needs more loose units. Exchange a bundle first.';}]]
 });
 
+const routeLegs = [[88,124],[132,62],[76,146]];
 registerStemLab({
   id: 'range-planner',
   name: 'Field trip fuel planner',
@@ -66,7 +67,7 @@ registerStemLab({
   book: 'algebra',
   controls: [choiceControl('route','Route',['Coast','Valley','Ridge']),rangeControl('rate','Fuel consumption',4,16,8,.5,'L/100 km'),rangeControl('fuel','Fuel at departure',5,50,18,1,'L')],
   paint: (ctx,s)=>{
-    const ys=[122,208,294],legs=[[88,124],[132,62],[76,146]],places=['Coast','Valley','Ridge'];
+    const ys=[122,208,294],legs=routeLegs,places=['Coast','Valley','Ridge'];
     plate(ctx,'Route survey','Road labels give distances in kilometres.');
     for(let i=0;i<3;i++){const c=i===s.route?gold:'#69838e';line(ctx,72,210,353,ys[i],c,3);line(ctx,353,ys[i],647,210,c,3);
       circle(ctx,353,ys[i],8,c);labText(ctx,places[i],353,ys[i]-22,14,pale,'center');
@@ -210,6 +211,7 @@ registerStemLab({
   changed:s=>Object.assign(s,{n:0,hits:0,last:0,lastB:0}),
   actions:[['Spin once',s=>spinBatch(s,1)],['Spin 100 times',s=>spinBatch(s,100)]]
 });
+const factorTargets = [null, [5,6], [-1,-12], [0,-9]];
 registerStemLab({
   id: 'factor-frame',
   name: 'Factor frame',
@@ -230,7 +232,7 @@ registerStemLab({
     labText(ctx,'x',277,94,17,pale,'center');labText(ctx,s.p,509,94,17,pale,'center');
     labText(ctx,'x',130,162,17);labText(ctx,s.q,130,256,17);
     labText(ctx,'(x '+(s.p<0?'−':'+')+' '+Math.abs(s.p)+')(x '+(s.q<0?'−':'+')+' '+Math.abs(s.q)+')',392,363,25,pale,'center');
-    const target=[[0,0],[5,6],[-1,-12],[0,-9]][s.target];
+    const target=factorTargets[s.target];
     return [['Linear coefficient b',String(s.p+s.q)],['Constant c',String(s.p*s.q)],['Value at x = '+s.x,String((s.x+s.p)*(s.x+s.q))],
       ['Factor challenge',s.target?(s.p+s.q===target[0]&&s.p*s.q===target[1]?'Matched both coefficients':'Adjust the two factors'):'Free exploration']];}
 });
@@ -284,6 +286,7 @@ registerStemLab({
     return [['Leg squares',a*a+' + '+b*b+' u²'],['Hypotenuse square',a*a+b*b+' u²'],['Hypotenuse',fmt(Math.hypot(a,b))+' u']];}
 });
 
+const dilationTriangle = [[-2,-1],[2,-1],[0,2]];
 registerStemLab({
   id: 'scale-print',
   name: 'Coordinate print studio',
@@ -298,7 +301,7 @@ registerStemLab({
   controls: [rangeControl('k','Scale factor',-2,2,1.5,.25),rangeControl('cx','Centre x',-2,2,0),rangeControl('cy','Centre y',-2,2,0)],
   paint: (ctx,s)=>{
     plate(ctx,'Dilation about a point');const g=axes(ctx,-12,12,-12,12);
-    const shape=[[-2,-1],[2,-1],[0,2]],image=shape.map(([x,y])=>[s.cx+s.k*(x-s.cx),s.cy+s.k*(y-s.cy)]);
+    const shape=dilationTriangle,image=shape.map(([x,y])=>[s.cx+s.k*(x-s.cx),s.cy+s.k*(y-s.cy)]);
     for(const [i,list] of [shape,image].entries()){const pts=list.map(([x,y])=>[g.x(x),g.y(y)]);poly(ctx,pts,i?'#f3bc713f':'#81d5ca44',i?gold:teal);}
     const [x,y]=image[2];line(ctx,g.x(s.cx),g.y(s.cy),g.x(x),g.y(y),pale,1);circle(ctx,g.x(s.cx),g.y(s.cy),5,pale);
     return [['Image of (0, 2)','('+fmt(x)+', '+fmt(y)+')'],['Length factor',fmt(Math.abs(s.k))],['Area factor',fmt(s.k*s.k)]];}

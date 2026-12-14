@@ -73,7 +73,7 @@ function setupOsmosis() {
     writeMeasures([
       ['Outside solution', `${outside} mOsm/L`], ['Initial net flow', osmosisDirection(outside)],
       ['Model cell volume', `${(cellVolumeRatio(outside, progress) * 100).toFixed(0)}% of start`]
-    ]);
+    ], {outside, progress});
     drawOsmosis(ctx, outside, progress);
   }
   function stop() {

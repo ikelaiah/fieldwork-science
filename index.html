@@ -432,6 +432,53 @@
 .patch-tool:focus-visible,#scene:focus-visible {outline:3px solid #f8cd71;outline-offset:-3px}
 #patch-inspector {display:grid;gap:6px} #patch-load {margin-top:6px}
 @media(max-width:550px){.patch-tool{font-size:11px}.patch-tray{padding:7px;gap:4px}}
+
+.worksheet-label { display:block; margin-top:6px; color:#326052; font-size:12px; font-weight:700; }
+.worksheet { margin-top:16px; padding:18px 20px 6px; background:var(--white); border:1px solid var(--line); border-radius:15px; }
+.worksheet .compare-head p { color:var(--muted); }
+#working-inputs:not(:empty) { margin-top:12px; font-size:14px; font-weight:600; color:#364d45; }
+#working-steps { list-style:none; counter-reset:step; padding:0; margin:14px 0 0; font-variant-numeric:tabular-nums; }
+#working-steps li {
+  display:grid; grid-template-columns:2ch minmax(9em, 19%) minmax(0,1fr) minmax(6em,auto);
+  gap:12px; padding:12px 0; border-top:1px solid var(--line); overflow-wrap:anywhere;
+}
+#working-steps li::before { counter-increment:step; content:counter(step) "."; color:var(--muted); }
+#working-steps strong { color:#235747; text-align:right; }
+.maths-rounding { font-size:13px; color:var(--muted); margin-top:4px; }
+.maths-sheet #working-steps li:last-child { color:#235747; }
+.maths-sheet #working-steps strong { max-width:17em; }
+#working-steps strong:empty, .paper-only { display:none; }
+#working-steps li:has(strong:empty) span { grid-column:3/-1; }
+@media screen and (max-width:800px) {
+  .worksheet { padding:14px 14px 2px; }
+  #working-steps li { grid-template-columns:2ch 1fr; gap:4px 8px; }
+  #working-steps li span, #working-steps li:has(strong:empty) span, #working-steps strong { grid-column:2; text-align:left; }
+}
+@media print {
+  body:has(#simulation:not([hidden]) .worksheet) { background:white; color:black; font-size:11pt; }
+  #simulation:has(.worksheet) { min-height:0; overflow:visible; }
+  #simulation:has(.worksheet) :is(.sim-top, .lab-share, .sim-heading p, .comparison, .sim-more, button) { display:none; }
+  #simulation:has(.worksheet) .sim-grid { display:block; margin-bottom:12pt; }
+  #simulation:has(.worksheet) .instrument-panel,
+  #simulation:has(.worksheet) .scene > :not(#readouts) { display:none; }
+  #simulation:has(.worksheet) .scene { border:none; border-radius:0; overflow:visible; }
+  #simulation:has(.worksheet) #readouts { display:block; min-height:0; background:white; font-size:10pt; }
+  #simulation:has(.worksheet) .measure { display:inline; padding:0; border:0; margin-right:10pt; }
+  #simulation:has(.worksheet) .measure > * { display:inline; font-size:inherit; }
+  #simulation:has(.worksheet) .measure strong { margin-left:4pt; }
+  #sim-content:has(.worksheet) { width:100%; padding:0; }
+  #sim-content:has(.worksheet) .sim-heading { display:block; margin-bottom:12pt; }
+  #sim-content:has(.worksheet) .sim-heading h1 { font-size:23pt; }
+  #sim-content:has(.worksheet) .topic { background:none; color:black; padding:0; }
+  .worksheet { margin:0; border:0; padding:0; background:white; }
+  .worksheet .compare-head h2 { font-size:16pt; }
+  .worksheet .compare-head p, #working-inputs:not(:empty) { font-size:10pt; }
+  #working-steps li { break-inside:avoid; gap:8pt; padding:8pt 0; grid-template-columns:2ch 21% 1fr auto; border-color:#999; }
+  #working-steps strong, .maths-sheet #working-steps strong { color:black; max-width:11em; }
+  .maths-sheet #working-steps li { padding:6pt 0; font-size:10.5pt; line-height:1.4; }
+  .paper-only { display:block; margin-top:14pt; break-inside:avoid; }
+  .worksheet-notes div { height:24pt; border-bottom:1px solid #aaa; }
+}
 </style>
 </head>
 <body>
@@ -1044,7 +1091,7 @@ function sceneContext() {
   return context;
 }
 
-function writeMeasures(entries) {
+function writeMeasures(entries, inputs) {
   const readouts = $('#readouts');
   entries.forEach(([label, value], index) => {
     if (!readouts.children[index]) {
@@ -1054,6 +1101,7 @@ function writeMeasures(entries) {
     if (name.textContent !== label) name.textContent = label;
     if (result.textContent !== value) result.textContent = value;
   });
+  if (inputs) updateWorksheet(activeExperiment, inputs);
 }
 
 function unitInterval(value) { return Math.max(0,Math.min(1,value)); }
@@ -1824,7 +1872,7 @@ function setupMoon(previewDay = 0) {
     slider.value = day.toFixed(1);
     slider.setAttribute('aria-valuetext', `Day ${day.toFixed(1)} of ${lunarMonth}, ${phase}`);
     select.value = String(index);
-    writeMeasures([['Moon phase', phase], ['Lit portion seen from Earth', illuminated], ['Cycle day', day.toFixed(1)]]);
+    writeMeasures([['Moon phase', phase], ['Lit portion seen from Earth', illuminated], ['Cycle day', day.toFixed(1)]], {day});
     drawMoonScene(ctx, day);
     return `${phase}. ${illuminated} illuminated.`;
   }
@@ -2017,7 +2065,7 @@ function setupForces() {
       ['Time', `${time.toFixed(1)} s`], ['Net force', directional(net, 'N')],
       ['Acceleration', directional(acceleration, 'm/s²')], ['Velocity', directional(velocity, 'm/s')],
       ['Displacement', directional(displacement, 'm')]
-    ]);
+    ], {...current, time});
     $('#force-time').value = time;
     $('#force-time-value').textContent = time.toFixed(2) + ' s';
     drawForceScene(ctx, current, time);
@@ -2576,7 +2624,7 @@ function setupMixture() {
       ['Water in apparatus', `${state.waterMl} mL`],
       ['Sand on filter paper', Number(retained.toFixed(1))+' g'],
       ['Salt collected', state.saltCollected ? '4 g' : '0 g']
-    ]);
+    ], {...state, poured: contents.poured});
     drawMixtureScene(ctx, state, filterProgress, receiverAside);
     if (heating && mistPhase>0) {
       const hotBeakerX=state.sandCollected && !state.saltCollected ? 360+(60+142*receiverAside)*.87 : 191;
@@ -2798,7 +2846,7 @@ function setupPendulum(initialLength = .65) {
       ['Model period', `${swingPeriod(length).toFixed(2)} s`], ['Trials at this length', String(matching.length)],
       ['Mean period', mean === null ? '—' : `${mean.toFixed(2)} s`],
       ['Range', spread === null ? '—' : `${spread.toFixed(2)} s`]
-    ]);
+    ], {length, matching});
     trialList.hidden = !matching.length;
     trialList.textContent = matching.length ? `Periods (s): ${matching.map(p => p.toFixed(2)).join(', ')}` : '';
     redraw();
@@ -2958,7 +3006,7 @@ function setupBreathing() {
       ['Breathing rate', `${isActive() ? 28 : 12} breaths/min`],
       ['Heart rate', `${isActive() ? 130 : 70} beats/min`],
       ['Flow step', breathSteps[step][0]]
-    ]);
+    ], {exercise: isActive()});
     if (announce) feedback.textContent = breathSteps[step][1];
     draw();
   }
@@ -3121,7 +3169,7 @@ function setupAtoms() {
     writeMeasures([
       ['Isotope', `${name}-${mass}`], ['Protons', String(element)],
       ['Neutrons', String(mass - element)], ['Electron shells', shellCounts(element).join(' · ')]
-    ]);
+    ], {element, mass});
     $('#element-use').textContent = 'Element use: ' + use;
     drawAtom(ctx, element, mass);
   }
@@ -3262,7 +3310,7 @@ function circuitReadings({mode, voltage, closed, probe, terminals=probePairs[pro
   const potentials = [voltage, 0, high, high-lampVoltage, lampVoltage, 0];
   const [red,black]=terminals;
   return {
-    totalCurrent, lampVoltage,
+    totalCurrent, lampVoltage, potentials,
     lampPower: lampVoltage ** 2 / lampResistance,
     measuredVoltage: potentials[red] - potentials[black]
   };
@@ -3431,7 +3479,7 @@ function setupCircuits() {
       ['Supply current', settings.rewiring?'—':`${totalCurrent.toFixed(2)} A`],
       ['Voltmeter', settings.moving || settings.rewiring ? '—' : `${measuredVoltage.toFixed(1)} V`],
       ['Power in each lamp', settings.rewiring?'—':`${lampPower.toFixed(2)} W`], ['Switch', settings.rewiring ? 'Rewiring' : settings.closed ? 'Closed' : 'Open']
-    ]);
+    ], settings);
     drawCircuits(ctx, settings);
     galleryView?.paint(ctx,{...settings,lampPower});
   }
@@ -3673,7 +3721,7 @@ function setupPatchBench() {
     const cell=parts.findIndex(p=>p.kind==='cell'),p=parts[selected];
     const current=i=>Math.abs(result.amps[i]||0).toFixed(2)+' A';
     const metering=tool==='volts'||tool==='ohms';
-    writeMeasures([['Battery current',cell>=0?current(cell):'No battery'],['Selected branch',p?current(selected):'—'],[tool==='ohms'?'Ohmmeter':'Voltmeter',metering?patchMeter(parts,result,tool,probes):'—']]);
+    writeMeasures([['Battery current',cell>=0?current(cell):'No battery'],['Selected branch',p?current(selected):'—'],[tool==='ohms'?'Ohmmeter':'Voltmeter',metering?patchMeter(parts,result,tool,probes):'—']], {parts, result, cell, selected, tool, probes});
     $('#patch-undo').disabled=!history.length;
     // Preserve focus while an inspector control is being adjusted.
     const signature=JSON.stringify([selected,p]);
@@ -3860,7 +3908,7 @@ function setupImmunity() {
     writeMeasures([
       ['Day after exposure', String(day)], ['Response', memory ? 'Immune memory' : 'First response'],
       ['Relative antibody level', `${Math.round(responseLevel(day, selected))} / 100`]
-    ]);
+    ], {day, memory, selected});
     $('#immune-explanation').textContent=immuneDayExplanation(day,memory);
     drawImmunity(ctx, day, selected, compare.checked);
   }
@@ -4100,7 +4148,7 @@ function setupClimate() {
       ['Model surface', `${surfaceTemperature.toFixed(1)} °C`],
       ['Sunlight absorbed', `${Math.round(absorbedSolar)} W/m²`],
       ['Total infrared to space', `${Math.round(direct + atmospheric)} W/m²`]
-    ]);
+    ], {absorption});
     drawClimate(ctx, absorption);
   }
   slider.addEventListener('input', render);
@@ -4170,7 +4218,7 @@ function setupRainfall() {
     writeMeasures([
       ['Selected years', `${start}–${end}`], ['Annual average', `${mean.toFixed(0)} mm`],
       ['Fitted trend', `${formatSigned(slope * 10, 1)} mm/decade`], ['Annual readings', String(points.length)]
-    ]);
+    ], {points});
     drawRainfall(ctx, start, end, scale.value === 'zero', trend.checked);
   }
   for (const slider of [first, last]) slider.addEventListener('input', render);
@@ -4281,7 +4329,7 @@ function setupRates() {
     writeMeasures([
       ['Time', `${elapsed.toFixed(0)} s`], ['Gas produced', `${gasVolume(rate, elapsed).toFixed(1)} mL`],
       ['Initial rate', `${(rate * reactionLimit).toFixed(1)} mL/s`], ['Eventual gas volume', `${reactionLimit} mL`]
-    ]);
+    ], {...settings, elapsed});
     drawRates(ctx, settings, elapsed, previous, Boolean(frame));
   }
   function enable(enabled) {
@@ -4479,7 +4527,7 @@ function setupRipples() {
     speed.setAttribute('aria-valuetext', `${v.toFixed(1)} centimetres per second`);
     writeMeasures([['Frequency', `${f.toFixed(1)} Hz`], ['Wave speed', `${v.toFixed(1)} cm/s`],
       measure.checked ? ['Measured separation', Math.abs(markerA.value - markerB.value).toFixed(2) + ' cm']
-        : ['Wavelength', `${(v / f).toFixed(2)} cm`]]);
+        : ['Wavelength', `${(v / f).toFixed(2)} cm`]], {f, v, measuring: measure.checked, a: +markerA.value, b: +markerB.value});
     draw();
   }
   function pause() {
@@ -4694,7 +4742,7 @@ function setupSelection() {
     const darkSurvival = Math.round(rates.dark * 100);
     $('#moth-note').textContent = `Model survival each generation: pale ${paleSurvival}%, dark ${darkSurvival}%.`;
     writeMeasures([['Generation', String(generation)], ['Pale moths', `${((1 - share) * 100).toFixed(1)}%`],
-      ['Dark moths', `${(share * 100).toFixed(1)}%`]]);
+      ['Dark moths', `${(share * 100).toFixed(1)}%`]], {generation, history, rates});
     drawSelection(ctx, habitat.value, history);
   }
   habitat.addEventListener('change', render);
@@ -4788,7 +4836,7 @@ function setupOsmosis() {
     writeMeasures([
       ['Outside solution', `${outside} mOsm/L`], ['Initial net flow', osmosisDirection(outside)],
       ['Model cell volume', `${(cellVolumeRatio(outside, progress) * 100).toFixed(0)}% of start`]
-    ]);
+    ], {outside, progress});
     drawOsmosis(ctx, outside, progress);
   }
   function stop() {
@@ -4951,7 +4999,7 @@ function setupCollisions() {
       ['Momentum after', after ? `${formatSigned(afterP)} kg·m/s` : '—'],
       ['Kinetic energy before', `${beforeK.toFixed(2)} J`],
       ['Kinetic energy after', after ? `${afterK.toFixed(2)} J` : '—']
-    ]);
+    ], {...current, after});
     const afterValues = collisionResult(current);
     $('#collision-maths').textContent = 'Before impact: (' + current.massA + ' × ' + current.velocityA + ') + (' + current.massB + ' × ' + current.velocityB + ') = '
       + formatSigned(beforeP) + ' kg·m/s. ' + (after ? 'After impact: A ' + formatSigned(afterValues.afterA) + ' m/s, B ' + formatSigned(afterValues.afterB)
@@ -5132,7 +5180,7 @@ function setupReagents() {
       ['Carbonate ions initially', `${result.carbonate.toFixed(1)} mmol`],
       ['Limiting reagent', mixed ? result.limiting : '—'],
       ['Theoretical solid yield', mixed ? `${result.mass.toFixed(3)} g` : '—']
-    ]);
+    ], {a: +calcium.value, b: +carbonate.value, mixed});
     paint();
     return result;
   }
@@ -5281,7 +5329,7 @@ function setupSeismic() {
     writeMeasures([
       ['Station angle', `${degrees}°`], [phase === 'core' ? 'Core P arrival' : 'Direct P arrival', p === null ? 'In shadow' : `~${p.toFixed(1)} min`],
       ['Direct S arrival', s === null ? 'In shadow' : `~${s.toFixed(1)} min`]
-    ]);
+    ], {degrees});
     $('#seismic-note').textContent = phase === 'shadow'
       ? 'This station lies in both shadow zones for the arrivals shown.'
       : phase === 'core' ? 'At this distance, P waves refracted through the core can arrive. Direct S waves are blocked by the liquid outer core.'
@@ -5507,7 +5555,7 @@ function setupCooling() {
     writeMeasures([
       ['Forecast time', `${at} min`], ['Linear prediction', `${formatSigned(linear(at), 1)} °C`],
       ['Exponential prediction', `${curve(at).toFixed(1)} °C`], ['Later reading', revealed ? `${observed.toFixed(1)} °C` : 'Hidden']
-    ]);
+    ], {at, observed, revealed});
     drawCooling(ctx, at, revealed, plot.value);
   }
   plot.addEventListener('change', render);
@@ -5592,7 +5640,7 @@ function setupInheritance() {
       ['Expected round', `${share * 100}%`], ['Expected wrinkled', `${(1 - share) * 100}%`],
       ['Sampled seeds', sample ? String(sample.n) : '—'],
       ['Sample round', sample ? `${sample.round} of ${sample.n}` : '—']
-    ]);
+    ], {first: a.value, second: b.value, outcomes, sample});
     drawInheritance(ctx, a.value, b.value, sample);
   }
   function clearSample() {
@@ -5726,7 +5774,7 @@ function setupGenerator() {
       ['Flux per turn', `${formatSigned(flux * 1000)} mWb`],
       ['Induced emf', `${formatSigned(emf)} V`], ['Peak emf', `${peak.toFixed(2)} V`],
       ['Signal frequency', `${state.rotation} Hz`]
-    ]);
+    ], state);
     drawGenerator(ctx, state, generator, +view.value);
   }
   function stop() {
@@ -5963,7 +6011,7 @@ function setupTitration() {
       mystery ? ['Acid concentration', endpoint === null ? 'Unknown' : unknown.toFixed(3) + ' mol/L']
         : ['Equivalence volume', `${(acidVolume * a / titrantMolarity).toFixed(2)} mL`],
       ['Indicator', indicator.checked ? (ph > 8.2 ? 'Pink' : 'Colourless') : 'Off']
-    ]);
+    ], {a, v, ph, mystery, endpoint});
     drawTitration(ctx, a, v, indicator.checked, mystery ? samples : null, endpoint);
     galleryView?.paint(ctx,{v,ph,indicator:indicator.checked});
   }
@@ -6082,7 +6130,7 @@ function setupShoaling() {
     writeMeasures([
       ['Wave speed', `${speed.toFixed(0)} km/h`], ['Wavelength', `${wavelength.toFixed(1)} km`],
       ['Model wave height', `${height.toFixed(2)} m`], ['Wave period', `${minutes} min`]
-    ]);
+    ], {depth, minutes});
     drawShoaling(ctx, depth, minutes);
     galleryView?.paint(ctx,{depth,minutes});
   }
@@ -6167,7 +6215,7 @@ function setupFairTrial() {
       ['Comparison average', `${meanB.toFixed(1)} pts`],
       ['Observed difference', `${formatSigned(meanA - meanB, 1)} pts`],
       ['Model treatment effect', `${design.effect} pts`]
-    ]);
+    ], {result, design});
     const contributions = [];
     if (design.allocation === 'selected') contributions.push('Participant selection favours the treatment group.');
     if (design.labels === 'open') contributions.push('Known labels add a modelled expectation effect.');
@@ -6195,7 +6243,7 @@ function confidenceInterval(sample, confidence) {
   const mean = displayMean(sample);
   const sd = Math.sqrt(sample.reduce((sum, value) => sum + (value - mean) ** 2, 0) / (sample.length - 1));
   const half = intervalCritical[sample.length][confidence] * sd / Math.sqrt(sample.length);
-  return {low: mean - half, high: mean + half, mean, covers: mean - half <= referenceMean && mean + half >= referenceMean};
+  return {low: mean - half, high: mean + half, mean, sd, covers: mean - half <= referenceMean && mean + half >= referenceMean};
 }
 
 function drawConfidence(ctx, history, n, confidence) {
@@ -6249,18 +6297,18 @@ function setupConfidence() {
   let history = [];
   function render() {
     const last = history.at(-1);
+    const inspect = $('#interval-inspect'), first = Math.max(0,history.length-12);
+    const selected = Math.max(first, Math.min(history.length-1, Number(inspect.value || history.length-1)));
     const passed = history.filter(i => i.covers).length;
     writeMeasures([
       ['Samples drawn', String(history.length)],
       ['Intervals covering mean', history.length ? `${passed} of ${history.length}` : '—'],
       ['Observed coverage', history.length ? `${(100 * passed / history.length).toFixed(1)}%` : '—'],
       ['Latest interval', last ? `${last.low.toFixed(1)}–${last.high.toFixed(1)} cm` : '—']
-    ]);
+    ], {last, inspected: history[selected], selected, passed, count: history.length, n: +size.value, confidence: +level.value});
     drawConfidence(ctx, history, +size.value, +level.value);
-    const inspect=$('#interval-inspect'),first=Math.max(0,history.length-12);
-    const selected=Number(inspect.value||history.length-1);
     inspect.replaceChildren(...history.slice(first).map((_,i)=>new Option('Sample '+(first+i+1),first+i)));
-    inspect.disabled=!history.length;inspect.value=Math.max(first,Math.min(history.length-1,selected));
+    inspect.disabled=!history.length;inspect.value=selected;
     const v=history[+inspect.value];$('#interval-detail').textContent=v?'Sample '+(+inspect.value+1)+' has a mean of '+v.mean.toFixed(1)+' cm and an interval of '+v.low.toFixed(1)+'–'+v.high.toFixed(1)+' cm. It '+(v.covers?'includes':'misses')+' the reference mean.':'Draw a sample to inspect it.';
     if(v){ctx.strokeStyle='#cf924d';ctx.lineWidth=1.5;ctx.strokeRect(63,103+(+inspect.value-first)*18,607,16);}
   }
@@ -6331,7 +6379,7 @@ function openStemExperiment(lab) {
   }
   function render() {
     const display=galleryView?.prepare?.(state) ?? state;
-    writeMeasures(lab.paint(ctx,display));
+    writeMeasures(lab.paint(ctx,display), display);
     if(dataRows){
       dataRows.replaceChildren();
       for(const values of lab.dataTable.rows(state)){
@@ -8174,6 +8222,7 @@ registerStemLab({
     ['Dispatch',s=>{const v=regroup(s);if(v.ones+s.t*10>=s.take%10 && v.tens+s.h*10-s.t>=Math.floor(s.take/10))s.sent=1;else s.message='A column needs more loose units. Exchange a bundle first.';}]]
 });
 
+const routeLegs = [[88,124],[132,62],[76,146]];
 registerStemLab({
   id: 'range-planner',
   name: 'Field trip fuel planner',
@@ -8187,7 +8236,7 @@ registerStemLab({
   book: 'algebra',
   controls: [choiceControl('route','Route',['Coast','Valley','Ridge']),rangeControl('rate','Fuel consumption',4,16,8,.5,'L/100 km'),rangeControl('fuel','Fuel at departure',5,50,18,1,'L')],
   paint: (ctx,s)=>{
-    const ys=[122,208,294],legs=[[88,124],[132,62],[76,146]],places=['Coast','Valley','Ridge'];
+    const ys=[122,208,294],legs=routeLegs,places=['Coast','Valley','Ridge'];
     plate(ctx,'Route survey','Road labels give distances in kilometres.');
     for(let i=0;i<3;i++){const c=i===s.route?gold:'#69838e';line(ctx,72,210,353,ys[i],c,3);line(ctx,353,ys[i],647,210,c,3);
       circle(ctx,353,ys[i],8,c);labText(ctx,places[i],353,ys[i]-22,14,pale,'center');
@@ -8331,6 +8380,7 @@ registerStemLab({
   changed:s=>Object.assign(s,{n:0,hits:0,last:0,lastB:0}),
   actions:[['Spin once',s=>spinBatch(s,1)],['Spin 100 times',s=>spinBatch(s,100)]]
 });
+const factorTargets = [null, [5,6], [-1,-12], [0,-9]];
 registerStemLab({
   id: 'factor-frame',
   name: 'Factor frame',
@@ -8351,7 +8401,7 @@ registerStemLab({
     labText(ctx,'x',277,94,17,pale,'center');labText(ctx,s.p,509,94,17,pale,'center');
     labText(ctx,'x',130,162,17);labText(ctx,s.q,130,256,17);
     labText(ctx,'(x '+(s.p<0?'−':'+')+' '+Math.abs(s.p)+')(x '+(s.q<0?'−':'+')+' '+Math.abs(s.q)+')',392,363,25,pale,'center');
-    const target=[[0,0],[5,6],[-1,-12],[0,-9]][s.target];
+    const target=factorTargets[s.target];
     return [['Linear coefficient b',String(s.p+s.q)],['Constant c',String(s.p*s.q)],['Value at x = '+s.x,String((s.x+s.p)*(s.x+s.q))],
       ['Factor challenge',s.target?(s.p+s.q===target[0]&&s.p*s.q===target[1]?'Matched both coefficients':'Adjust the two factors'):'Free exploration']];}
 });
@@ -8405,6 +8455,7 @@ registerStemLab({
     return [['Leg squares',a*a+' + '+b*b+' u²'],['Hypotenuse square',a*a+b*b+' u²'],['Hypotenuse',fmt(Math.hypot(a,b))+' u']];}
 });
 
+const dilationTriangle = [[-2,-1],[2,-1],[0,2]];
 registerStemLab({
   id: 'scale-print',
   name: 'Coordinate print studio',
@@ -8419,7 +8470,7 @@ registerStemLab({
   controls: [rangeControl('k','Scale factor',-2,2,1.5,.25),rangeControl('cx','Centre x',-2,2,0),rangeControl('cy','Centre y',-2,2,0)],
   paint: (ctx,s)=>{
     plate(ctx,'Dilation about a point');const g=axes(ctx,-12,12,-12,12);
-    const shape=[[-2,-1],[2,-1],[0,2]],image=shape.map(([x,y])=>[s.cx+s.k*(x-s.cx),s.cy+s.k*(y-s.cy)]);
+    const shape=dilationTriangle,image=shape.map(([x,y])=>[s.cx+s.k*(x-s.cx),s.cy+s.k*(y-s.cy)]);
     for(const [i,list] of [shape,image].entries()){const pts=list.map(([x,y])=>[g.x(x),g.y(y)]);poly(ctx,pts,i?'#f3bc713f':'#81d5ca44',i?gold:teal);}
     const [x,y]=image[2];line(ctx,g.x(s.cx),g.y(s.cy),g.x(x),g.y(y),pale,1);circle(ctx,g.x(s.cx),g.y(s.cy),5,pale);
     return [['Image of (0, 2)','('+fmt(x)+', '+fmt(y)+')'],['Length factor',fmt(Math.abs(s.k))],['Area factor',fmt(s.k*s.k)]];}
@@ -8611,6 +8662,7 @@ registerStemLab({
 
 function reserveSeason(s) {
   const grass=s.grass,deer=s.deer,wolves=s.wolves;
+  s.previous={grass,deer,wolves,restore:s.restore,removal:s.removal};
   s.grass=Math.max(1,Math.min(100,grass+.44*grass*(1-grass/110)-.12*deer+(s.restore?3:0)));
   s.deer=Math.max(0,deer+deer*(.25*grass/65-.11-.026*wolves)-s.removal);
   s.wolves=Math.max(0,wolves+wolves*(.011*deer-.19));
@@ -12111,7 +12163,7 @@ function setUpCatalogue() {
       <div class="card-art"><canvas width="520" height="288" aria-hidden="true"></canvas><span class="year-chip" aria-hidden="true">${catalogueYearLabel(year)}</span></div>
       <div class="card-body">
         <span class="topic"><span class="sr-only">${catalogueYearLabel(year)} · </span>${course ? `${course} (${alternate ? '2017 / 2025' : edition})` : topic}</span>
-        <h3 id="title-${id}">${name}</h3><p id="summary-${id}">${summary}</p>
+        <h3 id="title-${id}">${name}</h3><p id="summary-${id}">${summary}${worksheetLabel(id)}</p>
         <div class="card-link" aria-hidden="true">Open simulation <span>→</span></div>
       </div>
     </a>`).join('');
@@ -12159,7 +12211,7 @@ function updateCatalogue() {
   }
   let matching = 0;
   experiments.forEach((experiment, index) => {
-    const details = `Year ${experiment.year} ${experiment.name} ${experiment.topic} ${experiment.summary} ${experiment.code} ${experiment.course || ''} ${experiment.edition || ''} ${experiment.alternate?.code || ''} ${experiment.keywords}`.toLowerCase();
+    const details = `Year ${experiment.year} ${experiment.name} ${experiment.topic} ${experiment.summary} ${experiment.code} ${experiment.course || ''} ${experiment.edition || ''} ${experiment.alternate?.code || ''} ${experiment.keywords} ${worksheetSearch(experiment.id)}`.toLowerCase();
     const visible = (selectedYear === 'all' || String(experiment.year) === selectedYear)
       && (!selectedTopic || experiment.topic === selectedTopic)
       && (!selectedCourse || experiment.course === selectedCourse)
@@ -12180,7 +12232,8 @@ function prepareStemLibrary() {
     const a=document.createElement('a');
     a.className='card stem-entry';a.href='#'+lab.id;a.dataset.id=lab.id;
     a.setAttribute('aria-labelledby','title-'+lab.id);
-    a.innerHTML='<div class="card-art"><canvas width="480" height="280" aria-hidden="true"></canvas></div><div class="card-body"><span class="topic">'+lab.subject+' · '+lab.topic+'</span><h3 id="title-'+lab.id+'">'+lab.name+'</h3><p>'+lab.summary+'</p><div class="card-link">Open simulation <span>→</span></div></div>';
+    a.setAttribute('aria-describedby','summary-'+lab.id);
+    a.innerHTML='<div class="card-art"><canvas width="480" height="280" aria-hidden="true"></canvas></div><div class="card-body"><span class="topic">'+lab.subject+' · '+lab.topic+'</span><h3 id="title-'+lab.id+'">'+lab.name+'</h3><p id="summary-'+lab.id+'">'+lab.summary+worksheetLabel(lab.id)+'</p><div class="card-link">Open simulation <span>→</span></div></div>';
     host.append(a);
   }
   function drawPreviews(){
@@ -12200,7 +12253,7 @@ function prepareStemLibrary() {
     const words=search.value.toLowerCase().trim().split(/\s+/);
     let count=0;
     stemLabs.forEach((lab,i)=>{
-      const text=[lab.name,lab.sourceTopic,lab.topic,lab.subject,lab.summary].join(' ').toLowerCase();
+      const text=[lab.name,lab.sourceTopic,lab.topic,lab.subject,lab.summary,worksheetSearch(lab.id)].join(' ').toLowerCase();
       const show=(!subject.value||subject.value===lab.subject)&&words.every(word=>text.includes(word));
       host.children[i].hidden=!show;
       if(show)count++;
@@ -12815,6 +12868,1291 @@ function setupComparison() {
   });
 }
 
+// working/nsw.js
+const nswWorking = {
+  'seedling-light-trial'({shade, day}) {
+    const light = [.25, .5, 1][shade];
+    const rows = [1, light].map((f, i) => [
+      i ? 'Test leaf area' : 'Reference leaf area',
+      w`Start with 12 cm². Multiply by ${leafAreaAt(day,f)/12}, the growth factor e^(0.13/day × ${day} days × ${f}).`,
+      w`${workNumber(leafAreaAt(day,f),1)} cm²`
+    ]);
+    const test = leafAreaAt(day,light);
+    rows.push(['Test plant growth', w`Leaf area now − starting area = ${test} cm² − 12 cm²`, w`${(test-12).toFixed(1)} cm²`]);
+    return rows;
+  },
+
+  'water-phase-window'({heat:q}) {
+    const {temp, liquid, phase} = waterPhaseAt(q);
+    const heating = q < 2.1 ? w`−10 °C + ${q} kJ ÷ (0.21 kJ/°C)`
+      : q < 35.5 ? 'Melting uses 33.4 kJ after the first 2.1 kJ. Temperature stays at 0 °C.'
+      : q < 77.3 ? w`0 °C + (${q} − 35.5) kJ ÷ (0.418 kJ/°C)`
+      : q < 302.9 ? 'Boiling uses 225.6 kJ after the first 77.3 kJ. Temperature stays at 100 °C.'
+      : w`100 °C + (${q} − 302.9) kJ ÷ (0.20 kJ/°C)`;
+    return [
+      ['Warm the ice', '100 g × 0.0021 kJ/(g·°C) × 10 °C to reach melting', '2.1 kJ'],
+      [phase, heating, w`${temp} °C`],
+      ['Liquid mass', q < 2.1 || q >= 302.9 ? 'None of the 100 g is liquid.'
+        : q < 35.5 ? w`100 g × (${q} − 2.1) kJ ÷ 33.4 kJ`
+        : q < 77.3 ? 'All 100 g has melted.'
+        : w`100 g × [1 − (${q} − 77.3) kJ ÷ 225.6 kJ]`, w`${liquid*100} g`]
+    ];
+  },
+
+  'seed-flight'({kind, height, wind, travel}) {
+    const speed = seedSpeeds[kind], fall = height/speed, t = fall*travel/100;
+    return [
+      ['Full flight', w`Height ÷ fall speed = ${height} m ÷ (${speed} m/s)`, w`${fall} s`],
+      ['Time so far', w`${fall} s × ${travel}/100`, w`${t} s`],
+      ['Height left', w`${height} m − ${speed} m/s × ${t} s`, w`${height-speed*t} m`],
+      ['Wind drift', w`Wind speed × time = ${wind} m/s × ${t} s`, w`${wind*t} m`]
+    ];
+  },
+
+  'dissolving-bench'({substance, volume, mass}) {
+    const limit = [.36, 2, 0][substance], capacity = volume*limit, dissolved = Math.min(mass, capacity);
+    return [
+      ['Capacity', w`Solubility × water volume = ${limit} g/mL × ${volume} mL`, w`${capacity} g`],
+      ['Dissolved', w`Take the smaller of ${mass} g added and ${capacity} g capacity.`, w`${dissolved} g`],
+      ['Left over', w`${mass} g − ${dissolved} g`, w`${mass-dissolved} g`]
+    ];
+  },
+
+  'pulse-recovery'({active, elapsed, pace}) {
+    const t = Math.min(elapsed,active), rest = elapsed-t;
+    const effort = (1-Math.exp(-t/.85))*Math.exp(-rest/1.35);
+    const pulse = [22,48,76][pace], breaths = [6,14,23][pace];
+    return [
+      ['Activity factor', w`Exercise builds up and recovery lowers the effect. (1 − exp(−${t} min / 0.85 min)) × exp(−${rest} min / 1.35 min)`, w`${effort}`],
+      ['Heart rate', w`80 beats/min + ${pulse} beats/min × ${effort}`, w`${Math.round(80+pulse*effort)} beats/min`],
+      ['Breathing rate', w`18 breaths/min + ${breaths} breaths/min × ${effort}`, w`${Math.round(18+breaths*effort)} breaths/min`]
+    ];
+  },
+
+  'moon-phases'({day}) {
+    const angle = moonAngle(day);
+    return [
+      ['Cycle angle', w`360° × (${day} days modulo ${lunarMonth} days) ÷ ${lunarMonth} days`, w`${angle*180/Math.PI}°`],
+      ['Lit disc', w`[1 − cos(${angle*180/Math.PI}°)] ÷ 2 × 100%`, w`${Math.round(50*(1-Math.cos(angle)))}%`]
+    ];
+  },
+
+  'forces-and-motion'({right, left, mass, speed, time}) {
+    const net = right-left;
+    return [
+      ['Net force', w`Right is positive. F = ${right} N − ${left} N`, w`${net} N`],
+      ['Acceleration', w`a = F/m = ${net} N ÷ ${mass} kg`, w`${net/mass} m/s²`],
+      ...motionWorking(speed,net/mass,time)
+    ];
+  },
+
+  'separate-a-mixture'({poured, saltCollected, waterMl}) {
+    return [
+      ['Starting solids', w`8 g sand + 4 g salt. The apparatus currently holds ${waterMl} mL of water.`, '12 g'],
+      ['Sand on paper', w`8 g × ${100*poured}% transferred`, w`${8*poured} g`],
+      ['Salt collected', w`4 g initial salt − ${saltCollected?0:4} g still in the apparatus`, saltCollected?'4 g':'0 g']
+    ];
+  },
+
+  'pendulum-data-lab'({length, matching}) {
+    const period = swingPeriod(length), n = matching.length;
+    const high = Math.max(...matching), low = Math.min(...matching);
+    return [
+      ['Period', w`T = 2π√(L/g) = 2π√(${length} m ÷ 9.81 m/s²)`, w`${period.toFixed(2)} s`],
+      ['Five swings', w`5 × ${period} s. Divide a timed trial by 5 to get its period.`, w`${period*5} s`],
+      n ? ['Mean period', w`(${matching.join(' + ')}) s ÷ ${n}`, w`${displayMean(matching).toFixed(2)} s`]
+        : ['Trial mean', 'Time five swings at this length to start a set of measurements.'],
+      n > 1 && ['Range', w`Longest − shortest = ${high} s − ${low} s`, w`${high-low} s`]
+    ];
+  },
+
+  'breathing-and-blood-flow'({exercise}) {
+    return [exercise?28:12, exercise?130:70].map((rate,i) => [
+      i?'Time per beat':'Time per breath',
+      w`${exercise?'Exercise':'Rest'} model. 60 s/min ÷ ${rate} ${i?'beats':'breaths'}/min`, w`${60/rate} s`
+    ]);
+  },
+
+  'first-18-elements'({element, mass}) {
+    return [
+      ['Protons',w`${elements[element-1][1]}-${mass} has atomic number ${element}.`, w`${element} protons`],
+      ['Neutrons', w`Mass number − proton count = ${mass} − ${element}`, w`${mass-element} neutrons`],
+      ['Neutral atom', w`Fill the shells from the inside. ${shellCounts(element).join(' + ')} electrons balance ${element} protons.`, w`${element} electrons`]
+    ];
+  },
+
+  'circuits-lab'(s) {
+    if (s.rewiring) return [['Changing connections', 'Wait for the wiring to settle before taking a reading.']];
+    const series = s.mode === 'series', r = series?24:6;
+    const {totalCurrent, lampVoltage, lampPower, potentials, measuredVoltage} = circuitReadings(s);
+    const [red,black] = s.terminals;
+    return [
+      ['Lamp network', series?'Series. R = 12 Ω + 12 Ω':'Parallel. R = 1 ÷ (1/12 + 1/12) Ω', w`${r} Ω`],
+      ['Supply current', s.closed?w`I = V/R = ${s.voltage} V ÷ ${r} Ω`:w`Open switch at ${s.voltage} V. No complete path.`, w`${totalCurrent.toFixed(2)} A`],
+      ['Each lamp', s.closed?w`${s.voltage} V ÷ ${series?2:1}`:'No current through the lamps.', w`${lampVoltage} V`],
+      ['Lamp power', w`P = V²/R = (${lampVoltage} V)² ÷ 12 Ω`, w`${lampPower.toFixed(2)} W`],
+      !s.moving && ['Probe voltage', w`${circuitContacts[red]} minus ${circuitContacts[black]} = ${potentials[red]} V − ${potentials[black]} V`, w`${measuredVoltage} V`]
+    ];
+  },
+
+  'circuit-builder'({parts, result, cell, selected, tool, probes}) {
+    const rows = [['Circuit model', 'Balance current into and out of each socket. Use 0.2 Ω inside the battery and 0.01 Ω per closed lead, switch, ammeter or fuse.']];
+    const {volts,amps} = result;
+    for (const i of new Set([cell,selected])) {
+      const p = parts[i];
+      if (!p) continue;
+      const label = w`${patchParts[p.kind]} ${patchName(p.a)}–${patchName(p.b)}`;
+      rows.push([label, p.open?'Open path. No current flows.':
+        w`|(${volts[p.a]} V) − (${volts[p.b]} V)${p.kind==='cell'?w` − ${p.value} V`:''}| ÷ ${patchResistance(p)} Ω`,
+        w`${Math.abs(amps[i]).toFixed(2)} A`]);
+    }
+    if (!parts.length) rows.push(['Start a circuit','Add a battery and a load, then join the return path.']);
+    if (probes.length===2 && ['volts','ohms'].includes(tool)) {
+      const [a,b] = probes, reading = patchMeter(parts,result,tool,probes);
+      const method = tool==='volts' ? w`Red − black = (${volts[a]} V) − (${volts[b]} V)`
+        : 'For an unpowered path, divide the voltage difference in the 1 A test by 1 A.';
+      rows.push([w`${patchName(a)} to ${patchName(b)}`, /[VΩ]$/.test(reading)?method:'A reading needs a connected path and the correct meter mode.', reading]);
+    }
+    return rows;
+  },
+
+  'immune-memory'({day, memory, selected}) {
+    const delay = memory?1:4, scale = memory?6:10, t = Math.max(0,day-delay)/scale;
+    return [
+      [memory?'Repeat exposure':'First exposure', w`Elapsed time factor r = max(0, ${day} days − ${delay} days) ÷ ${scale} days`, w`${t}`],
+      ['Relative response', w`${memory?87:42} × ${t}² × exp(2 − 2 × ${t})`, w`${Math.round(responseLevel(day,selected))} / 100`]
+    ];
+  },
+
+  'greenhouse-effect'({absorption:a}) {
+    const {surfaceRadiation:r,surfaceTemperature,direct,atmospheric} = energyBalance(a);
+    return [
+      ['Absorbed sunlight', '1361 W/m² ÷ 4 × 0.70', w`${absorbedSolar} W/m²`],
+      ['Surface emission', w`${absorbedSolar} W/m² ÷ (1 − ${a} ÷ 2) for ${100*a}% absorption`, w`${r} W/m²`],
+      ['Surface temperature', w`Fourth root of (${r} W/m² ÷ (5.670374419 × 10⁻⁸ W/(m²·K⁴))) gives ${surfaceTemperature+273.15} K. Subtract 273.15.`, w`${surfaceTemperature.toFixed(1)} °C`],
+      ['Infrared to space', w`Direct + atmospheric = (1 − ${a}) × ${r} + ${a} × ${r} ÷ 2, in W/m²`, w`${direct+atmospheric} W/m²`]
+    ];
+  },
+
+  'rainfall-evidence'({points}) {
+    const n = points.length, start = points[0][0], mid = start+(n-1)/2;
+    const sum = points.reduce((s,[,y])=>s+y,0);
+    const cross = points.reduce((s,[x,y])=>s+(x-mid)*(y-sum/n),0);
+    const squares = points.reduce((s,[x])=>s+(x-mid)**2,0);
+    return [
+      [w`${start}–${points.at(-1)[0]}`, w`Annual totals (mm) in year order. ${points.map(p=>p[1]).join(', ')}`, w`${sum} mm`],
+      ['Annual mean', w`${sum} mm ÷ ${n} readings`, w`${sum/n} mm`],
+      ['Trend per year', w`Subtract ${mid} from each year and ${sum/n} mm from each reading. Slope = Σ(Δyear × Δrain) ÷ Σ(Δyear²) = ${cross} mm·yr ÷ ${squares} yr²`, w`${cross/squares} mm/yr`],
+      ['Per decade', w`${cross/squares} mm/yr × 10 yr/decade`, w`${(10*cross/squares).toFixed(1)} mm/decade`]
+    ];
+  },
+
+  'reaction-rates'({temperature, crushed, elapsed}) {
+    const k = rateConstant(temperature,crushed);
+    return [
+      ['Rate constant', w`0.044 s⁻¹ × 1.55^((${temperature} °C − 20 °C) / 10 °C) × ${crushed?2.15:1} (${crushed?'crushed':'intact'})`, w`${k} s⁻¹`],
+      ['Initial rate', w`k × final volume = ${k} s⁻¹ × ${reactionLimit} mL`, w`${(k*reactionLimit).toFixed(1)} mL/s`],
+      ['Gas produced', w`${reactionLimit} mL × [1 − exp(−${k} s⁻¹ × ${elapsed} s)]`, w`${gasVolume(k,elapsed).toFixed(1)} mL`]
+    ];
+  },
+
+  'ripple-tank'({v, f, measuring, a, b}) {
+    return [
+      ['Predicted wavelength', w`λ = v/f = ${v} cm/s ÷ ${f} Hz, where 1 Hz = 1/s`, w`${(v/f).toFixed(2)} cm`],
+      measuring && ['Marker spacing', w`|${a} cm − ${b} cm|`, w`${Math.abs(a-b).toFixed(2)} cm`]
+    ];
+  },
+
+  'natural-selection'({generation, history, rates}) {
+    const p = history.at(-1), pale = (1-p)**2;
+    const survival = (1-pale)*rates.dark + pale*rates.light;
+    return [
+      [w`Generation ${generation}`, w`Dark allele frequency p, starting at ${initialDarkAllele}. Each generation uses its own habitat.`, w`${p}`],
+      ['Pale moths', w`Two pale alleles. (1 − ${p})² × 100%`, w`${(100*pale).toFixed(1)}%`],
+      ['Dark moths', w`(1 − ${pale}) × 100%`, w`${(100*(1-pale)).toFixed(1)}%`],
+      ['Mean survival', w`${1-pale} × ${rates.dark} + ${pale} × ${rates.light} on the selected bark`, w`${survival}`],
+      ['Next generation', w`Predicted p = ${p} × ${rates.dark} ÷ ${survival}`, w`${p*rates.dark/survival}`]
+    ];
+  },
+
+  'osmosis'({outside, progress}) {
+    const equilibrium = cellInitialConcentration/outside, f = (1-Math.exp(-5*progress))/(1-Math.exp(-5));
+    return [
+      ['Equilibrium ratio', w`Initial inside ÷ outside = ${cellInitialConcentration} mOsm/L ÷ ${outside} mOsm/L`, w`${equilibrium}`],
+      ['Progress factor', w`[1 − exp(−5 × ${progress})] ÷ [1 − exp(−5)]`, w`${f}`],
+      ['Cell volume', w`[1 + (${equilibrium} − 1) × ${f}] × 100% of starting volume`, w`${(100*cellVolumeRatio(outside,progress)).toFixed(0)}%`]
+    ];
+  },
+
+  'trolley-collisions'(s) {
+    const {massA:a,massB:b,velocityA:u,velocityB:v} = s;
+    const {beforeP,afterP,beforeK,afterK,afterA,afterB} = collisionResult(s);
+    const totals = (when,x,y,p,k) => [
+      ['Momentum '+when, w`Σmv = ${a} kg × (${x} m/s) + ${b} kg × (${y} m/s)`, w`${p} kg·m/s`],
+      ['Energy '+when, w`½Σmv² = ½ × [${a} kg × (${x} m/s)² + ${b} kg × (${y} m/s)²]`, w`${k.toFixed(2)} J`]
+    ];
+    const relative = s.mode==='elastic'?u-v:0;
+    return [
+      ...totals('before',u,v,beforeP,beforeK),
+      ...(!s.after ? [['After impact','Run the collision to check the final momentum and energy.']] : [
+        ['Separation speed', s.mode==='elastic'?w`Elastic rebound. ${u} m/s − (${v} m/s)`:'The trolleys stick together.', w`${relative} m/s`],
+        ['Final velocity A', w`(${beforeP} kg·m/s − ${b} kg × ${relative} m/s) ÷ ${a+b} kg`, w`${afterA} m/s`],
+        ['Final velocity B', w`${afterA} m/s + ${relative} m/s`, w`${afterB} m/s`],
+        ...totals('after',afterA,afterB,afterP,afterK)
+      ])
+    ];
+  },
+
+  'limiting-reagent'({a,b,mixed}) {
+    const r = reagentYield(a,b);
+    return [
+      ['Calcium ions', w`n = cV = 0.10 mmol/mL × ${a} mL`, w`${r.calcium} mmol`],
+      ['Carbonate ions', w`0.10 mmol/mL × ${b} mL`, w`${r.carbonate} mmol`],
+      mixed ? ['1:1 reaction', w`Use the smaller amount. ${r.limiting}.`, w`${r.product} mmol`]
+        : ['Next step','Mix the solutions to check the limiting reagent and yield.'],
+      mixed && ['Calcium carbonate', w`m = nM = ${r.product} mmol × 0.10009 g/mmol`, w`${r.mass.toFixed(3)} g`]
+    ];
+  },
+
+  'seismic-waves'({degrees:d}) {
+    const {p,s,phase} = seismicArrivals(d);
+    if (phase==='shadow') return [['Shadow zone', w`103° < ${d}° < 142°. The model gives no direct P or S arrival here.`]];
+    if (phase==='core') return [['Core P wave', w`19.6 min + (${d}° − 142°) × 0.014 min/°. No direct S wave.`, w`${p.toFixed(1)} min`]];
+    const i = Math.max(1,mantleTravel.findIndex(([angle])=>angle>=d));
+    const [lo,a,b] = mantleTravel[i-1], [hi,c,e] = mantleTravel[i], fraction = (d-lo)/(hi-lo);
+    return [
+      ['Table fraction', w`(${d}° − ${lo}°) ÷ (${hi}° − ${lo}°)`, w`${fraction}`],
+      ['P arrival', w`${a} min + ${fraction} × (${c} − ${a}) min`, w`${p.toFixed(1)} min`],
+      ['S arrival', w`${b} min + ${fraction} × (${e} − ${b}) min`, w`${s.toFixed(1)} min`]
+    ];
+  },
+
+  'cooling-models'({at, observed, revealed}) {
+    const data = coolingReadings.slice(0,5);
+    const line = linearFit(data), log = linearFit(data.map(([t,y])=>[t,Math.log(y-coolingRoom)]));
+    const {linear,curve} = coolingModels();
+    return [
+      ['Fit the models', w`At 0, 5, 10, 15 and 20 min use ${data.map(p=>p[1]).join(', ')} °C. Fit a straight line to temperature, then to ln((temperature − 22 °C) / 1 °C).`],
+      ['Linear prediction', w`${line.predict(0)} °C + (${line.slope} °C/min × ${at} min)`, w`${linear(at).toFixed(1)} °C`],
+      ['Exponential prediction', w`22 °C + 1 °C × exp(${log.predict(0)} + (${log.slope} /min × ${at} min))`, w`${curve(at).toFixed(1)} °C`],
+      revealed && ['Absolute errors', w`Subtract the reading of ${observed} °C from each prediction. Ignore the sign.`, w`${Math.abs(linear(at)-observed)} °C and ${Math.abs(curve(at)-observed)} °C`]
+    ];
+  },
+
+  'pea-inheritance'({first, second, outcomes, sample}) {
+    const n = outcomes.filter(roundSeed).length;
+    return [
+      ['Possible seeds', w`${first} × ${second} gives four equally likely combinations. ${outcomes.join(', ')}.`],
+      ['Expected round', w`${n} ÷ 4 × 100%`, w`${25*n}%`],
+      ['Expected wrinkled', w`100% − ${25*n}%`, w`${100-25*n}%`],
+      sample && ['Observed round', w`${sample.round} round seeds ÷ ${sample.n} seeds × 100%`, w`${100*sample.round/sample.n}%`]
+    ];
+  },
+
+  'ac-generator'({turns,field,rotation,angle}) {
+    const {flux,peak,emf} = generatorReadings(turns,field,rotation,angle);
+    return [
+      ['Angular speed', w`ω = 2πf = 2π × ${rotation} Hz`, w`${2*Math.PI*rotation} rad/s`],
+      ['Flux per turn', w`BA cos θ = ${field} T × ${generatorArea} m² × cos(${angle}°) × 1000 mWb/Wb`, w`${workNumber(flux*1000,2)} mWb`],
+      ['Peak emf', w`NBAω = ${turns} × ${field} T × ${generatorArea} m² × ${2*Math.PI*rotation} rad/s`, w`${peak.toFixed(2)} V`],
+      ['Induced emf', w`${peak} V × sin(${angle}°)`, w`${workNumber(emf,2)} V`]
+    ];
+  },
+
+  'acid-base-titration'({a,v,ph,mystery,endpoint}) {
+    const base = titrantMolarity*v;
+    const rows = [['Base added', w`${titrantMolarity} mmol/mL × ${v} mL`, w`${base} mmol`]];
+    if (mystery && endpoint===null) return [...rows,
+      ['Unknown acid', w`At the endpoint, divide the base amount in mmol by ${acidVolume} mL of acid. Mark the endpoint to compare concentrations.`],
+      ['Hydrogen ions', w`Use the displayed pH. [H⁺] = 10^(−${ph.toFixed(2)}) mol/L`, w`${scientificValue(10**-Number(ph.toFixed(2)),3)} mol/L`]
+    ];
+    const acid = acidVolume*a, net = (acid-base)/(acidVolume+v);
+    return [...rows,
+      mystery && ['Endpoint estimate', w`0.10 mol/L × ${endpoint} mL ÷ ${acidVolume} mL`, w`${titrantMolarity*endpoint/acidVolume} mol/L`],
+      ['Acid amount', w`${a} mmol/mL × ${acidVolume} mL`, w`${acid} mmol`],
+      ['Equivalence volume', w`${acid} mmol ÷ 0.10 mmol/mL`, w`${acid/titrantMolarity} mL`],
+      ['Net concentration', w`C = (${acid} − ${base}) mmol ÷ ${acidVolume+v} mL`, w`${net} mol/L`],
+      ['Water equilibrium', 'With C in mol/L, [H⁺] = (C + √(C² + 4 × 10⁻¹⁴)) / 2 at 25 °C.', w`${scientificValue(10**-ph,4)} mol/L`],
+      ['pH', w`−log₁₀([H⁺] / 1 mol/L) = −log₁₀(${scientificValue(10**-ph,4)})`, ph.toFixed(2)]
+    ];
+  },
+
+  'tsunami-shoaling'({depth,minutes}) {
+    const {speed,wavelength,height} = shoalingReadings(depth,minutes);
+    return [
+      ['Wave speed', w`√(gh) = √(9.81 m/s² × ${depth} m) = ${speed/3.6} m/s. Multiply by 3.6 to convert to km/h.`, w`${speed.toFixed(0)} km/h`],
+      ['Wavelength', w`λ = vT = ${speed} km/h × ${minutes} min ÷ 60 min/h`, w`${wavelength.toFixed(1)} km`],
+      ['Wave height', w`${offshoreHeight} m × (${offshoreDepth} m ÷ ${depth} m)^(1/4)`, w`${height.toFixed(2)} m`]
+    ];
+  },
+
+  'fair-trial'({design,result}) {
+    const a = displayMean(result.treatment), b = displayMean(result.control);
+    return [
+      ['Trial design', w`${design.allocation==='random'?'Random allocation':'Higher ability first'}. Model effect ${design.effect} pts + label effect ${design.labels==='blinded'?0:4} pts.`],
+      ...[result.treatment,result.control].map((group,i)=>[i?'Comparison':'Focus drink',
+        w`Total score ÷ group size = ${group.reduce((x,y)=>x+y,0)} pts ÷ ${group.length}`, w`${displayMean(group)} pts`]),
+      ['Observed difference', w`${a} pts − ${b} pts`, w`${(a-b).toFixed(1)} pts`]
+    ];
+  },
+
+  'confidence-intervals'({n,confidence,last,inspected=last,selected,passed,count}) {
+    const t = intervalCritical[n][confidence];
+    const rows = [[w`${confidence}% interval`, w`Use mean ± t × sample standard deviation ÷ √${n}. For ${n-1} degrees of freedom, t = ${t}.`]];
+    if (!last) return [...rows,['Take a sample','Draw a sample to calculate its interval and check coverage.']];
+    return [...rows,
+      inspected!==last && [w`Sample ${selected+1}`, w`${inspected.mean} cm ± ${t} × ${inspected.sd} cm ÷ √${n}`, w`${inspected.low.toFixed(1)}–${inspected.high.toFixed(1)} cm`],
+      ['Latest margin', w`${t} × ${last.sd} cm ÷ √${n}`, w`${last.high-last.mean} cm`],
+      ['Latest interval', w`${last.mean} cm ± ${last.high-last.mean} cm`, w`${last.low.toFixed(1)}–${last.high.toFixed(1)} cm`],
+      ['Coverage', w`${passed} intervals containing ${referenceMean} cm ÷ ${count} intervals × 100%`, w`${(passed/count*100).toFixed(1)}%`]
+    ];
+  }
+};
+
+// working/investigations.js
+const investigationWorking = {
+  'motion-graphs-track'({velocity, acceleration, time}) {
+    return motionWorking(velocity,acceleration,time);
+  },
+
+  'float-or-sink'({block,liquid}) {
+    const {weight,upthrust,submerged} = buoyancyState(block,liquid);
+    const displaced = buoyancyBlockVolume*submerged;
+    return [
+      ['Weight', w`ρVg = ${block} g/cm³ × 100 cm³ ÷ 1000 g/kg × 9.81 m/s²`, w`${weight.toFixed(2)} N`],
+      ['Volume displaced', w`100 cm³ × min(1, ${block} g/cm³ ÷ ${liquid} g/cm³)`, w`${displaced.toFixed(1)} cm³`],
+      ['Upthrust', w`Displaced mass × g = ${liquid} g/cm³ × ${displaced} cm³ ÷ 1000 g/kg × 9.81 m/s²`, w`${upthrust.toFixed(2)} N`]
+    ];
+  },
+
+  'solar-panel-angle'({irradiance,elevation,tilt}) {
+    const best = 90-elevation, angle = Math.abs(best-tilt);
+    const max = solarPower(irradiance,elevation,best);
+    return [
+      ['Best tilt', w`90° − ${elevation}°`, w`${best}°`],
+      ['Incidence angle', w`|${best}° − ${tilt}°|`, w`${angle}°`],
+      ['Best power', w`Intensity × area × efficiency = ${irradiance} W/m² × ${solarPanelArea} m² × ${100*solarPanelEfficiency}%`, w`${max} W`],
+      ['Panel power', w`${max} W × cos(${angle}°)`, w`${solarPower(irradiance,elevation,tilt).toFixed(1)} W`]
+    ];
+  },
+
+  'ph-dilution'({start,steps}) {
+    const h = 10**-start, c = (h-1e-14/h)/10**steps, ph = dilutionPH(start,steps);
+    return [
+      ['Initial hydronium', w`H = 10^(−${start}) mol/L`, w`${scientificValue(h,3)} mol/L`],
+      ['Diluted acid', w`With concentrations in mol/L, C = (H − 10⁻¹⁴/H) ÷ 10^${steps}. Each step multiplies volume by 10.`, w`${scientificValue(c,4)} mol/L`],
+      ['Allow for water', '[H₃O⁺] = (C + √(C² + 4 × 10⁻¹⁴)) ÷ 2, in mol/L', w`${scientificValue(10**-ph,4)} mol/L`],
+      ['Solution pH', w`−log₁₀([H₃O⁺] / 1 mol/L) = −log₁₀(${scientificValue(10**-ph,4)})`, ph.toFixed(2)]
+    ];
+  },
+
+  'paper-chromatography'({cursor,front,marks}) {
+    const [origin,top,...spots] = marks;
+    return [
+      ['Cursor Rf', cursor>front?'Cursor above solvent front. Move it down.':w`Spot distance ÷ front distance = ${cursor} cm ÷ ${front} cm. Units cancel.`,cursor>front?'':(cursor/front).toFixed(2)],
+      ...spots.map((spot,i)=>{
+        const label = 'Reference '+(i?'B':'A');
+        if ([origin,top,spot].includes(null)) return [label,'Mark the origin, front and spot centre to calculate Rf.'];
+        if (top<=origin || spot<origin || spot>top) return [label,'Check the order of your marks. The front must be above the origin and the spot between them.'];
+        return [label,w`(${spot} − ${origin}) cm ÷ (${top} − ${origin}) cm`, ((spot-origin)/(top-origin)).toFixed(2)];
+      })
+    ];
+  },
+
+  'balance-a-lever'(s) {
+    const {left,right} = leverTrial(s);
+    return [
+      ['Left moment', w`Force × arm = ${s.leftForce} N × (${s.leftArm} cm ÷ 100 cm/m)`, w`${left} N·m`],
+      ['Right moment', w`${s.rightForce} N × (${s.rightArm} cm ÷ 100 cm/m)`, w`${right} N·m`],
+      ['Net moment', w`Left − right = ${left} N·m − ${right} N·m. Zero means balance.`, w`${left-right} N·m`]
+    ];
+  },
+
+  'springs-and-elastic-limits'(s) {
+    const {set,extension} = springTrial(s);
+    return [
+      ['Elastic stretch', w`F/k = ${s.force} N ÷ (${s.k} N/m) × 100 cm/m`, w`${100*s.force/s.k} cm`],
+      ['Permanent set', w`2 cm/N × max(0 N, peak ${s.peak} N − 4 N)`, w`${set*100} cm`],
+      ['Total extension', w`${100*s.force/s.k} cm + ${set*100} cm`, w`${extension*100} cm`]
+    ];
+  },
+
+  'sound-in-a-resonance-tube'({length,frequency:f,speed:v,marks}) {
+    const phase = 2*Math.PI*f*length/100/v;
+    return [
+      ['Wavelength', w`λ = v/f = ${v} m/s ÷ ${f} Hz × 100 cm/m`, w`${100*v/f} cm`],
+      ['Response', w`Phase = 2π × ${length} cm ÷ ${100*v/f} cm = ${phase} rad. Use 100% ÷ [1 + 26 cos²(phase)].`, w`${(100*tubeResponse(length/100,f,v)).toFixed(1)}%`],
+      marks.length===2 ? ['Measured speed', w`2f × spacing = 2 × ${f} Hz × |${marks[1]} − ${marks[0]}| cm ÷ 100 cm/m`,w`${2*f*Math.abs(marks[1]-marks[0])/100} m/s`]
+        : ['Peak spacing',w`Mark adjacent peaks. They should be λ/2 = ${100*v/f} cm ÷ 2 apart.`,w`${50*v/f} cm`]
+    ];
+  },
+
+  'friction-sled'(s) {
+    const surface = sledSurfaces[s.surface], {peak,steady,force} = sledPull(s);
+    return [
+      ['Static limit', w`Coefficient × weight = ${surface.static} × ${s.weight} N`, w`${peak} N`],
+      ['Sliding friction', w`${surface.sliding} × ${s.weight} N`, w`${steady} N`],
+      ['Meter', s.time<=2?w`Pull rises to the limit. ${peak} N × ${s.time} s ÷ 2 s`:'At constant speed the pull balances sliding friction.', w`${force} N`]
+    ];
+  },
+
+  'erosion-trays'(s) {
+    const {rain,runoff,sediment,filter} = erosionTrial(s);
+    return [
+      rainStep(s,rain),
+      ['Runoff', w`${rain} L × ${s.cover ? .26 : .58} × (1 + ${s.slope}° / 60°)`, w`${runoff} L`],
+      ['Sediment', w`${runoff} L × ${s.cover ? .32 : 1.6} g/L × ${s.slope}° / 10°`, w`${sediment} g`],
+      ['Balance',s.weigh?w`Filter + sediment = 2.50 g + ${sediment} g`:'Empty filter only. Subtract this mass from the dried filter reading.', w`${s.weigh?filter.toFixed(2):'2.50'} g`]
+    ];
+  },
+
+  'atom-ledger'(s) {
+    const {formulas,atoms} = ledgerReactions[s.reaction];
+    const rows = [['Equation',w`${s.a} ${formulas[0]} + ${s.b} ${formulas[1]} → ${s.c} ${formulas[2]}. Multiply each tile count by its atoms of each element.`]];
+    if (s.show) return [...rows,['Check','Uncover the ledger to compare both sides.']];
+    for (const {element,left,right} of atomLedger(s)) {
+      const [a,b,c] = atoms.map(group=>group.filter(x=>x===element).length);
+      rows.push([element+' atoms',w`Before = ${s.a} × ${a} + ${s.b} × ${b}. After = ${s.c} × ${c}.`,w`${left} → ${right} atoms`]);
+    }
+    return rows;
+  },
+
+  'flower-visit'(s) {
+    const {deposit,fruit} = flowerGroup(s), n = deposit?10:0;
+    return [
+      ['Pollen received', w`${n} stigmas ÷ 10 flowers × 100%`, w`${n*10}%`],
+      s.stage===3?['Fruit set', w`${fruit} fruits ÷ 10 flowers × 100%`, w`${fruit*10}%`]:['Fruit set','At the fruit stage, divide the fruit count by 10 and multiply by 100%.']
+    ];
+  },
+
+  'hidden-magnet'(s) {
+    if (!s.y && Math.abs(s.x)<=1) return [['Covered', 'Move the compass outside the concealed area to measure a bearing.']];
+    const angle = compassField(s.x,s.y,s.polarity)*180/Math.PI;
+    return [
+      ['Needle angle', 'Measure anticlockwise from east, with clockwise angles negative.', w`${angle}°`],
+      ['Compass bearing',w`Measure clockwise from north. (90° − (${angle}°) + 360°) modulo 360°`, w`${Math.round((450-angle)%360)}°`]
+    ];
+  },
+
+  'starch-digestion'(s) {
+    const k = 10-starchReading(s,1), t = Math.min(2,s.time), early = starchReading(s,t), amount = starchReading(s);
+    return [
+      ['First two minutes',w`10 units − ${k} units/min × ${t} min`, w`${early} units`],
+      s.time>2 && ['Remaining starch',w`${early} units × exp(−${k} units/min × ${s.time-2} min ÷ ${early} units)`, w`${amount.toFixed(2)} units`],
+      s.time>0 && ['Average loss', w`(10 − ${amount}) units ÷ ${s.time} min`, w`${(10-amount)/s.time} units/min`]
+    ];
+  },
+
+  'meiosis-gametes'({pool,stage,orientation}) {
+    const n = pool.reduce((a,b)=>a+b,0);
+    return [
+      stage===2 && ['This division',w`${divisionProducts(orientation).join(', ')}. Two cells × two products each.`,'4 gametes'],
+      ['Pooled gametes', w`AB + Ab + aB + ab = ${pool.join(' + ')}`, w`${n} gametes`],
+      n ? ['Frequencies', w`Divide each count by ${n} gametes and multiply by 100%.`, pool.map(x=>workNumber(x*100/n,2)+'%').join(' / ')]
+        : ['Frequencies','Record a completed division before finding percentages.']
+    ];
+  },
+
+  'dynamic-equilibrium'(s) {
+    const {a,b,forward,reverse} = reversibleReading(s);
+    const dose = s.doseTime!==null && s.time>=s.doseTime, t = dose?s.doseTime:s.time;
+    const initial = 1+2*Math.exp(-.6*t);
+    return [
+      ['Initial evolution', w`1 + (3 − 1) × exp(−0.6/min × ${t} min), in mmol/L`, w`${initial} mmol/L`],
+      dose && ['A after addition',w`Add 1 mmol/L at ${t} min. 4/3 + (${initial+1} − 4/3) × exp(−0.6/min × ${s.time-t} min), in mmol/L`, w`${a} mmol/L`],
+      ['Concentration of B', w`Total − A = ${dose?4:3} mmol/L − ${a} mmol/L`, w`${b} mmol/L`],
+      ['Forward rate', w`0.4/min × ${a} mmol/L`, w`${forward.toFixed(3)} mmol/L/min`],
+      ['Reverse rate', w`0.2/min × ${b} mmol/L`, w`${reverse.toFixed(3)} mmol/L/min`],
+      ['Ratio B to A', w`${b} mmol/L ÷ ${a} mmol/L`, w`${workNumber(b/a,3)} to 1`]
+    ];
+  },
+
+  'double-slit'(s) {
+    const {span,estimate} = slitReading(s), spacing = span/s.intervals;
+    return [
+      ['Cursor span', w`|${s.b} mm − (${s.a} mm)|`, w`${span} mm`],
+      ['Mean spacing', w`${span} mm ÷ ${s.intervals} intervals`, w`${spacing} mm`],
+      ['Wavelength', w`λ = spacing × slit separation ÷ screen distance = ${spacing} mm × ${s.separation} mm ÷ ${s.distance} m. Each mm²/m equals 1000 nm.`, w`${estimate.toFixed(1)} nm`],
+      s.revealed && ['Difference', w`Estimate − source = ${estimate} nm − ${slitSources[s.source].nm} nm`,w`${estimate-slitSources[s.source].nm} nm`]
+    ];
+  },
+
+  'catchment-after-rain'(s) {
+    const {input,infiltrated,stored,runoff} = catchmentBudget(s);
+    return [
+      rainStep(s,input),
+      ['Infiltration',w`Smaller of ${input} L and ${[2,14,28][s.cover]} L/h × ${s.minutes} min ÷ 60 min/h`,w`${infiltrated} L`],
+      ['Storage',w`Smaller of ${input-infiltrated} L remaining and ${[.5,2,4][s.cover]} L capacity`,w`${stored} L`],
+      ['Runoff',w`${input} L − ${infiltrated} L − ${stored} L`,w`${runoff} L`]
+    ];
+  },
+
+  'leaf-water-loss'(s) {
+    const {rate,volume,distance} = potometerTrial(s);
+    return [
+      ['Model rate', w`0.8 µL/min × (1 − ${s.humidity}/100)`, w`${rate} µL/min`],
+      ['Water uptake', w`${rate} µL/min × ${s.time} min`, w`${volume} µL`],
+      ['Displacement', w`1 µL = 1 mm³. Volume ÷ area = ${volume} mm³ ÷ 2 mm²`, w`${distance} mm`],
+      s.time>0 && ['Check rate', w`${distance} mm × 2 mm² ÷ ${s.time} min`, w`${rate} µL/min`]
+    ];
+  },
+
+  'mix-hot-and-cold-water'(s) {
+    const c = s.vessel?105:0, cold = 4.18*s.coldMass+c, hot = 4.18*s.hotMass;
+    const rows = [
+      ['Cold water and cup', w`Heat capacity = ${s.coldMass} g × 4.18 J/(g·K) + ${c} J/K`, w`${cold} J/K`],
+      ['Hot water', w`${s.hotMass} g × 4.18 J/(g·K)`, w`${hot} J/K`]
+    ];
+    if (!s.mixed) return [...rows,['Final temperature','Weight each temperature by its heat capacity, add, then divide by the total heat capacity. Mix to check.']];
+    const {final,lost,gained,cup} = mixingTrial(s);
+    return [...rows,
+      ['Equilibrium', w`(${cold} × ${s.cold} + ${hot} × ${s.hot}) ÷ (${cold} + ${hot}), with temperatures in °C`, w`${final.toFixed(1)} °C`],
+      ['Heat lost', w`${hot} J/K × (${s.hot} − ${final}) K ÷ 1000 J/kJ`, w`${(lost/1000).toFixed(2)} kJ`],
+      ['Cold water gain',w`${cold-c} J/K × (${final} − ${s.cold}) K ÷ 1000 J/kJ`, w`${(gained/1000).toFixed(2)} kJ`],
+      ['Cup gain', w`${c} J/K × (${final} − ${s.cold}) K ÷ 1000 J/kJ`, w`${(cup/1000).toFixed(2)} kJ`]
+    ];
+  },
+
+  'school-shade-survey'({post,sun,revealed}) {
+    const a = shadeLength(post,sun), b = shadeLength(4,sun);
+    return [
+      ['Post shadow', w`Height ÷ tan(elevation) = ${post} m ÷ tan(${sun}°)`, w`${a} m`],
+      ['Similar triangles',w`Pole height = post height × ratio of shadows = ${post} m × ${b} m ÷ ${a} m`, revealed?w`${post*b/a} m`:'Check your estimate']
+    ];
+  },
+
+  'half-life-from-counts'(s) {
+    const expected = s.source?0:160*2**(-s.time/s.half);
+    const raw = decaySeries(s)[s.time];
+    return [
+      ['Expected source', s.source?'Source off. Only background remains.':w`160 counts × 2^(−${s.time} min ÷ ${s.half} min)`, w`${expected} counts`],
+      ['Expected total', w`${expected} + ${s.background} background counts per window`,w`${expected+s.background} counts`],
+      ['Net observation', w`Series ${s.trial+1}. ${raw} observed − ${s.background} mean background. Noise can make this negative.`, w`${workNumber(raw-s.background,1)} counts`]
+    ];
+  },
+
+  'unknown-density'({record:r,tare}) {
+    const ready = r.start!=null && r.end!=null && r.end>r.start;
+    return [
+      r.mass==null ? ['Mass',tare?'Weigh and record the specimen on the tared tray.':'Tare the empty 12 g tray, then weigh and record the specimen.']
+        : ['Net mass',w`Loaded tray − tare = ${r.mass+tare} g − ${tare} g`,w`${r.mass} g`],
+      ready ? ['Volume',w`${r.end} mL − ${r.start} mL. Each mL equals 1 cm³.`,w`${r.end-r.start} cm³`]
+        : ['Volume',w`Record the water levels before (${r.start??'…'} mL) and after submersion (${r.end??'…'} mL).`],
+      ready && r.mass!=null ? ['Density', w`ρ = m/V = ${r.mass} g ÷ ${r.end-r.start} cm³`,w`${(r.mass/(r.end-r.start)).toFixed(2)} g/cm³`]
+        : ['Density','Divide the recorded mass in g by the displaced volume in cm³ to get g/cm³.']
+    ];
+  },
+
+  'where-did-mass-go'({closed,progress}) {
+    const {produced,escaped,balance} = massBudget(closed,progress);
+    return [
+      ['Gas produced',w`0.80 g × ${progress}/100`,w`${produced} g`],
+      ['Gas outside',closed?'The valve retains all the gas.':'All gas produced escapes.', w`${escaped} g`],
+      ['Balance',w`150 g − ${escaped} g`,w`${balance} g`],
+      ['Mass check',w`${balance} g + ${escaped} g`,w`${balance+escaped} g`]
+    ];
+  },
+
+  'leaf-oxygen'({light,slope}) {
+    const rate = leafRate(light);
+    return [
+      ['Production',w`0.12 mg/L/min × ${light} ÷ (50 + ${light})`, w`${rate+.02} mg/L/min`],
+      ['Net rate',w`Production − respiration = ${rate+.02} mg/L/min − 0.020 mg/L/min`,w`${rate} mg/L/min`],
+      ['After 10 minutes',w`6 mg/L + (${rate} mg/L/min × 10 min)`,w`${6+rate*10} mg/L`],
+      ['Fit error',w`Your slope − model slope = ${slope} − (${rate}), in mg/L/min`,w`${slope-rate} mg/L/min`]
+    ];
+  },
+
+  'sydney-seasons'(s) {
+    const d = solarDeclination(s);
+    return [-34,34].flatMap(lat=>{
+      const {altitude,hours} = seasonReading(lat,d), site = lat<0?'Sydney':'North';
+      return [
+        [site+' noon',w`90° − |latitude − declination| = 90° − |${lat}° − (${d}°)|`,w`${altitude.toFixed(1)}°`],
+        [site+' daylight',w`24 h × arccos(−tan(${lat}°) × tan(${d}°)) ÷ 180°`,w`${hours.toFixed(1)} h`]
+      ];
+    });
+  },
+
+  'classroom-wall'({material,width,inside,outside,hours}) {
+    const k = wallMaterials[material][1], power = wallPower(k,width,inside-outside);
+    return [
+      ['Temperature drop',w`${inside} °C − ${outside} °C. A difference of 1 °C equals 1 K.`, w`${inside-outside} K`],
+      ['Thickness',w`${width} cm ÷ 100 cm/m`,w`${width/100} m`],
+      ['Power',w`P = kAΔT/L = ${k} W/(m·K) × 1 m² × ${inside-outside} K ÷ ${width/100} m`,w`${power} W`],
+      ['Energy',w`E = Pt = ${power} W × ${hours} h`,w`${power*hours} Wh`]
+    ];
+  },
+
+  'freshwater-key'({order}) {
+    const paths = new Set(bugSpecimens.map(b=>order.map(q=>b.traits[q]).join('')));
+    return [
+      ['Possible paths',w`Two answers per question give at most 2^${order.length} combinations. Six specimens can occupy at most six paths.`,w`${2**order.length} combinations`],
+      ['Distinct paths', order.length?w`Count each yes/no pattern once (1 means yes). ${[...paths].join(', ')}.`:'All six specimens share one path before you add a question.',w`${paths.size} of 6`]
+    ];
+  },
+
+  'school-oval-quadrats'({cells,reveal}) {
+    const n = cells.length, counts = cells.map(i=>ovalCounts[i]), total = counts.reduce((a,b)=>a+b,0);
+    return [
+      ['Area sampled',w`${n} × 1 m² ÷ 100 m² × 100%`, w`${n}%`],
+      n ? ['Density',w`(${counts.join(' + ')}) plants ÷ ${n} m²`, w`${total/n} plants/m²`]
+        : ['Density','Record at least one square before dividing by the sampled area.'],
+      n>0 && ['Population estimate',w`${total/n} plants/m² × 100 m²`,w`${Math.round(100*total/n)} plants`],
+      reveal && ['Census','Add the plant counts from all 100 squares.',w`${ovalCounts.reduce((a,b)=>a+b,0)} plants`]
+    ];
+  },
+
+  'plate-boundary-evidence'(s) {
+    const events = sectionEvents(s), dy = s.end-s.start, length = Math.hypot(200,dy);
+    const e = events[Math.round((events.length-1)*s.pick/100)];
+    const rows = [['Section length', w`√((200 km)² + (${dy} km)²)`,w`${length} km`]];
+    if (!e) return [...rows,['Sampling band','No events within 9 km of this section.']];
+    const first = events[0], last = events.at(-1), rise = last.depth-first.depth, run = last.along-first.along;
+    return [...rows,
+      ['Along section', w`Project the event onto the line. (200 × ${e.x} + (${dy}) × (${e.y-s.start})) km² ÷ ${length} km`,w`${e.along.toFixed(1)} km`],
+      ['Event depth',w`Read the catalogue depth at east ${e.x} km and north ${e.y} km.`,w`${e.depth.toFixed(1)} km`],
+      run>0 && ['End-to-end dip',w`arctan(|${last.depth} − ${first.depth}| km ÷ ${run} km). This uses only the first and last events.`,w`${Math.atan(Math.abs(rise)/run)*180/Math.PI}°`]
+    ];
+  },
+
+  'lens-image-bench'(s) {
+    const {object,screen,image,magnification,sharp} = railReading(s);
+    const rows = [
+      ['Object distance',w`${s.lens} cm − ${s.object} cm`,w`${object} cm`],
+      ['Screen distance',w`${s.screen} cm − ${s.lens} cm`,w`${screen} cm`]
+    ];
+    if (object===s.focal) return [...rows,['Parallel rays',w`1/v = 1/(${s.focal} cm) − 1/(${object} cm) = 0. There is no finite image distance.`]];
+    return [...rows,
+      ['Image distance',w`v = fu/(u − f) = ${s.focal} cm × ${object} cm ÷ (${object} − ${s.focal}) cm`,w`${image} cm`],
+      ['Magnification',w`−v/u = −(${image} cm) ÷ ${object} cm`,w`${magnification}×`],
+      ['Image height',w`2 cm × |${magnification}|. ${sharp?'Sharp on screen.':image<0?'Virtual image.':'Move the screen to focus.'}`,w`${2*Math.abs(magnification)} cm`]
+    ];
+  },
+
+  'trapped-air'({volume}) {
+    const p = airPressure(volume);
+    return [
+      ['Constant product', 'At 20 °C, P₁V₁ = 100 kPa × 100 mL', '10,000 kPa·mL'],
+      ['Pressure',w`P₂ = P₁V₁/V₂ = 10,000 kPa·mL ÷ ${volume} mL`, w`${p.toFixed(1)} kPa`],
+      ['Product check',w`${p} kPa × ${volume} mL`,w`${p*volume} kPa·mL`]
+    ];
+  }
+};
+
+function rainStep({rain,minutes}, litres) {
+  return ['Rain on 1 m²',w`${rain} mm/h × ${minutes} min ÷ 60 min/h. Each mm supplies 1 L on this plot.`,w`${litres} L`];
+}
+
+// working/field.js
+const fieldWorking = {
+  'unit-crossing'({kind,reverse,v}) {
+    const [,a,b,m,n,rule] = conversions[kind];
+    const [from,to,x,y] = reverse?[b,a,n,m]:[a,b,m,n];
+    return [
+      ['Unit conversion', rule],
+      ['Convert', w`${v} ${from} × (${String(x)} ${to}) ÷ (${String(y)} ${from})`,w`${v*x/y} ${to}`],
+      ['Reverse check', w`${v*x/y} ${to} × (${String(y)} ${from}) ÷ (${String(x)} ${to})`,w`${v} ${from}`]
+    ];
+  },
+
+  'pond-watch'(s) {
+    const {t,oxygen} = pondAt(s,s.hour);
+    const sat = 14.62-.3898*t+.00697*t*t-.0000589*t**3;
+    return [
+      ['Temperature',w`T = ${s.temp} °C + 2.3 °C × cos(2π × (${s.hour} − 15) / 24), in radians`,w`${t} °C`],
+      ['Saturation',w`With T in °C, use 14.62 − 0.3898T + 0.00697T² − 0.0000589T³.`,w`${sat} mg/L`],
+      ['Dissolved oxygen', w`${sat} − 0.7 − 0.32 × ${s.load} + (1.15 + 0.19 × ${s.load}) × cos(2π × (${s.hour} − 16) / 24). Minimum 0.3 mg/L.`,w`${oxygen.toFixed(1)} mg/L`],
+      ['Stress indicator','Below 3 mg/L is high. From 3 to below 5 mg/L is elevated. At least 5 mg/L is low.',oxygen<3?'High':oxygen<5?'Elevated':'Low']
+    ];
+  },
+
+  'shadow-alignment'({mode,size,offset,miss}) {
+    const r = mode?umbraToMoon:size, d = Math.hypot(offset,miss);
+    const area = discOverlap(1,r,d);
+    const rows = [
+      ['Relative separation',w`Use radii 1 and ${r}. Centre distance d = √((${offset})² + (${miss})²)`,w`${d} radii`]
+    ];
+    if (d>=1+r) rows.push(['No overlap',w`Distance is at least the sum of the radii, ${1+r}.`,'0 square units']);
+    else if (d<=Math.abs(1-r)) rows.push(['Smaller disc inside',w`Area = π × ${Math.min(1,r)}²`, w`${area} square units`]);
+    else {
+      const a = Math.acos((d*d+1-r*r)/(2*d)), b = Math.acos((d*d+r*r-1)/(2*d*r));
+      rows.push(
+        ['Half angles',w`For r = ${r}, α = acos((d² + 1 − r²)/(2d)), β = acos((d² + r² − 1)/(2dr)).`,w`${a} rad, ${b} rad`],
+        ['Overlap area',w`Add two circular segments. (α − sin(2α)/2) + ${r}² × (β − sin(2β)/2)`,w`${area} square units`]
+      );
+    }
+    return [...rows,['Coverage',w`Overlap ÷ target area = ${area} ÷ π × 100%`,w`${(area/Math.PI*100).toFixed(1)}%`]];
+  },
+
+  'reserve-network'(s) {
+    const prior = s.previous || s;
+    const {grass:g,deer:d,wolves:p} = prior;
+    const next = {...s};
+    if (!s.previous) reserveSeason(next);
+    const prefix = s.previous ? '' : 'Next ';
+    return [
+      [w`Season ${next.year-1} → ${next.year}`,w`Start with ${g} vegetation, ${d} grazers and ${p} predators (unitless indices). Keep vegetation between 1 and 100 and populations at or above zero. ${s.previous?'These results use the last applied settings.':'Advance one season to check this prediction.'}`],
+      [prefix+'vegetation index',w`${g} + 0.44 × ${g} × (1 − ${g}/110) − 0.12 × ${d} + ${prior.restore?3:0}`,w`${next.grass}`],
+      [prefix+'grazer index',w`${d} + ${d} × (0.25 × ${g}/65 − 0.11 − 0.026 × ${p}) − ${prior.removal}`,w`${next.deer}`],
+      [prefix+'predator index',w`${p} + ${p} × (0.011 × ${d} − 0.19)`,w`${next.wolves}`]
+    ];
+  },
+
+  'orbit-release'({body,v}) {
+    const radius = body?1737.4:6371, mu = body?4902.8:398600.44, r = radius+120;
+    const q = r*v*v/mu, peri = r*q/(1+Math.abs(q-1));
+    return [
+      ['Orbital radius',w`${radius} km + 120 km`,w`${r} km`],
+      ['Circular speed',w`√(μ/r) = √(${mu} km³/s² ÷ ${r} km)`,w`${Math.sqrt(mu/r).toFixed(2)} km/s`],
+      ['Escape speed',w`√(2μ/r) = √(2 × ${mu} km³/s² ÷ ${r} km)`,w`${Math.sqrt(2*mu/r).toFixed(2)} km/s`],
+      ['Orbit shape',w`q = rv²/μ = ${r} km × (${v} km/s)² ÷ ${mu} km³/s²`,w`${q}`],
+      ['Closest radius',w`rq/(1 + |q − 1|) = ${r} km × ${q} ÷ (1 + ${Math.abs(q-1)}). Compare with ${radius} km.`,w`${peri} km`]
+    ];
+  },
+
+  'quake-headstart'({station,town,lag}) {
+    const detector = station/6, alert = detector+lag, arrival = town/3.5;
+    return [
+      ['Detector P wave',w`Distance ÷ speed = ${station} km ÷ (6 km/s)`,w`${detector} s`],
+      ['Alert issued',w`${detector} s + ${lag} s`,w`${alert} s`],
+      ['Town S wave',w`${town} km ÷ (3.5 km/s)`,w`${arrival} s`],
+      ['Warning margin',w`${arrival} s − ${alert} s. A negative value means the alert arrives late.`,w`${arrival-alert} s`]
+    ];
+  },
+
+  'padding-drop'({m,v,d}) {
+    const energy = .5*m*v*v;
+    return [
+      ['Kinetic energy',w`½mv² = ½ × ${m} kg × (${v} m/s)²`,w`${energy} J`],
+      ['Stopping distance',w`${d} mm ÷ 1000 mm/m`,w`${d/1000} m`],
+      ['Average force',w`Work ÷ distance = ${energy} J ÷ ${d/1000} m`,w`${(energy/(d/1000)).toFixed(0)} N`],
+      ['Stopping time',w`2d/v = 2 × ${d/1000} m ÷ (${v} m/s) × 1000 ms/s`,w`${(2*d/v).toFixed(1)} ms`]
+    ];
+  },
+
+  'habitat-gases'(s) {
+    const {production,respiration} = habitatRates(s,s.hour);
+    const light = Math.max(0,Math.sin((s.hour-6)*Math.PI/12))*s.light;
+    const net = production-respiration;
+    return [
+      ['Available light',w`At hour ${s.hour}, use ${s.light} × max(0, sin((${s.hour} − 6) × π/12)), in radians.`,w`${light}`],
+      ['Production',w`0.065 × ${s.plants} × ${light} units/h`,w`${production} units/h`],
+      ['Respiration',w`(0.017 × ${s.plants} + 0.031 × ${s.animals}) units/h`,w`${respiration} units/h`],
+      ['Hourly change',w`${production} units/h − ${respiration} units/h`,w`${net} units/h`],
+      ['Next hour',w`After ${s.elapsed} h the store is ${s.oxygen} units. Add (${net} units/h × 1 h), with a minimum of 0.`,w`${Math.max(0,s.oxygen+net)} units`]
+    ];
+  },
+
+  'stellar-fingerprint'({kind,v,temp}) {
+    const line = spectralLines[kind][0];
+    return [
+      ['Fractional shift',w`v/c = ${v} km/s ÷ 299792.458 km/s`,w`${v/299792.458}`],
+      ['First observed line',w`λ = λ₀(1 + v/c) = ${line} nm × (1 + (${v/299792.458}))`,w`${(line*(1+v/299792.458)).toFixed(1)} nm`],
+      ['Peak wavelength',w`2,897,772 nm·K ÷ ${temp} K`,w`${Math.round(2897772/temp)} nm`]
+    ];
+  },
+
+  'seedling-window'({a,b,light,day,seeds}) {
+    const p = [0,.5,1], n = seeds.filter(Boolean).length;
+    return [
+      ['Expected purple',w`Exclude two recessive alleles. (1 − ${p[a]} × ${p[b]}) × 100%`,w`${100*purpleChance(a,b)}%`],
+      ['Height',w`18 cm × ${light} × [1 − exp(−${day} days / 12 days)]`,w`${(18*light*(1-Math.exp(-day/12))).toFixed(1)} cm`],
+      day>=3 && ['Observed purple',w`${n} purple seedlings ÷ 18 seedlings × 100%`,w`${100*n/18}%`]
+    ];
+  },
+
+  'parent-detective'({results,guess}) {
+    const n = results.length, purple = results.filter(Boolean).length, p = purpleChance(guess,2);
+    return [
+      ['Test cross',w`${alleles[guess]} × pp. ${p*4} of the 4 equally likely allele pairs give purple offspring.`,w`${100*p}%`],
+      ['Five purple in a row', w`Multiply the probability for five independent offspring. (${p})⁵`,w`${p**5*100}%`],
+      n ? ['Observed purple',w`${purple} purple out of ${n} offspring. ${n} − ${purple} = ${n-purple} green.`,w`${purple/n*100}%`]
+        : ['Observed purple','Grow offspring to compare the observed fraction with your hypothesis.']
+    ];
+  },
+
+  'coastal-carbon'({ppm,alk}) {
+    const {ph,carbonate,bicarbonate} = carbonWater(ppm,alk), h = 10**-ph;
+    return [
+      ['Dissolved CO₂',w`D = 0.034 mol/L × ${ppm} ÷ 1,000,000`,w`${scientificValue(.034*ppm/1e6,4)} mol/L`],
+      ['Hydrogen ions',w`Use H = 10^(−pH). Halve the pH range 6–10 repeatedly until bicarbonate + 2 × carbonate + 10⁻¹⁴/H − H equals ${alk/1000} eq/L, using mol/L throughout.`,w`${scientificValue(h,4)} mol/L`],
+      ['pH',w`−log₁₀(${scientificValue(h,4)})`,ph.toFixed(2)],
+      ['Bicarbonate',w`10⁻⁶ × D ÷ H × 10⁶ µmol/mol`,w`${bicarbonate.toFixed(0)} µmol/L`],
+      ['Carbonate',w`10⁻⁶ × 10^(−9.1) × D ÷ H² × 10⁶ µmol/mol`,w`${carbonate.toFixed(1)} µmol/L`],
+      ['Saturation Ω',w`0.0103 mol/L × (${carbonate} × 10⁻⁶ mol/L) ÷ (6.5 × 10⁻⁷ mol²/L²)`,w`${(.0103*carbonate*1e-6/6.5e-7).toFixed(2)}`]
+    ];
+  },
+
+  'circuit-service'(s) {
+    if (s.rewiring) return [['Changing connections','Wait for the new wiring to settle.']];
+    const {a,b,source,wiring,closed,blown} = s;
+    const {current,resistance,va,vb} = circuitNet({...s});
+    return [
+      ['Resistance', wiring?w`Parallel. 1 ÷ (1/${a} + 1/${b}) Ω`:w`Series. ${a} Ω + ${b} Ω`,w`${resistance} Ω`],
+      ['Current demand',w`${source} V ÷ ${resistance} Ω. Compare with the ${s.limit} A fuse rating.`,w`${source/resistance} A`],
+      ['Supply current',!closed?'The switch is open.':blown?'The blown fuse opens the path.':'The switch is closed and the intact fuse carries the demand.',w`${current} A`],
+      ...[va,vb].map((v,i)=>[i?'Load B':'Load A',w`V = IR = ${wiring?v/(i?b:a):current} A × ${i?b:a} Ω`,w`${v} V`]),
+      closed && ['Fuse voltage',w`Supply − network = ${source} V − ${wiring?va:va+vb} V`,w`${blown?source:0} V`]
+    ];
+  },
+
+  'trait-plots'(s) {
+    const weed = 1-.35*s.weed/100*(s.spray ? .12 : 1);
+    const rows = [['Weed factor',w`1 − 0.35 × ${s.weed}/100 × ${s.spray ? .12 : 1}`,w`${weed}`]];
+    const yields = [false,true].map(modified=>{
+      const insect = modified && !s.trait ? .18 : 1;
+      const crop = s.spray?(modified && s.trait ? .98 : .55):1;
+      const value = 100*(1-.52*s.pest/100*insect)*weed*crop;
+      rows.push([modified?'Trait yield':'Control yield',w`100 × (1 − 0.52 × ${s.pest}/100 × ${insect}) × ${weed} × ${crop}`,w`${value} index points`]);
+      return value;
+    });
+    return [...rows,['Difference',w`Trait − control = ${yields[1]} − ${yields[0]}`,w`${(yields[1]-yields[0]).toFixed(1)} index points`]];
+  },
+
+  'prism-table'(s) {
+    const wave = s.beam?s.lambda:550, n = s.n+.016*((550/wave)**2-1);
+    const ray = prismRay(s.angle,s.inc,n), r = ray.r1*180/Math.PI, sinE = n*Math.sin(ray.r2);
+    return [
+      ['Glass index',w`${s.n} + 0.016 × [ (550 nm ÷ ${wave} nm)² − 1 ]`,w`${n}`],
+      ['First refraction',w`arcsin(sin(${s.inc}°) ÷ ${n})`,w`${r}°`],
+      ['Second face',w`sin(e) = ${n} × sin(${s.angle}° − ${r}°)`,w`${sinE}`],
+      ray.internal ? ['Internal reflection','The magnitude exceeds 1. There is no transmitted angle at this face.']
+        : ['Deviation',w`${s.inc}° + arcsin(${sinE}) − ${s.angle}°`,w`${ray.delta.toFixed(1)}°`]
+    ];
+  }
+};
+
+// working/mathematics.js
+// Exact fractions for integer ratios. Keep the minus sign on the numerator.
+function simplestRatio(n, d) {
+  let a = Math.abs(n), b = Math.abs(d);
+  while (b) [a, b] = [b, a % b];
+  const top = n * Math.sign(d) / a, bottom = Math.abs(d) / a;
+  return bottom === 1 ? String(top) : `${top}/${bottom}`;
+}
+
+function signedTerm(n, suffix = '') {
+  if (!n) return '';
+  const coefficient = suffix && Math.abs(n) === 1 ? '' : workNumber(Math.abs(n));
+  return (n < 0 ? ' − ' : ' + ') + coefficient + suffix;
+}
+
+function linearExpression(m, b) {
+  if (!m) return String(b);
+  return (m === 1 ? 'x' : m === -1 ? '−x' : m+'x') + signedTerm(b);
+}
+
+function mixedNumber(n, d) {
+  const whole = Math.floor(n/d), rest = n%d;
+  if (!rest) return String(whole);
+  return (whole ? whole+' ' : '') + simplestRatio(rest,d);
+}
+
+const mathsWorking = {
+  'fraction-bench'({a,b,c,d}) {
+    const left = a*d, right = c*b, denominator = b*d;
+    const relation = left === right ? '=' : left > right ? '>' : '<';
+    return [
+      ['Strip A', w`${a} of ${b} parts give ${simplestRatio(a,b)} of the whole. Percentage = ${a} ÷ ${b} × 100%.`, w`${workNumber(100*a/b,2)}%`],
+      ['Strip B', w`${c} of ${d} parts give ${simplestRatio(c,d)} of the whole. Percentage = ${c} ÷ ${d} × 100%.`, w`${workNumber(100*c/d,2)}%`],
+      ['Equal-sized parts', w`Use ${b} × ${d} = ${denominator} parts. Multiply A by ${d}/${d} and B by ${b}/${b}.`],
+      ['Compare', w`A = (${a} × ${d})/${denominator} = ${left}/${denominator}. B = (${c} × ${b})/${denominator} = ${right}/${denominator}. Compare ${left} and ${right}.`, w`${a}/${b} ${relation} ${c}/${d}`],
+      ['Conclusion', w`${left===right?'The two strips cover the same length.':left>right?'A covers more.':'B covers more.'} Three sixths and four eighths are equal because dividing both parts of each fraction by 3 and 4 respectively gives 1/2.`]
+    ];
+  },
+
+  'depot-exchange'(s) {
+    const {stock,take,h,t,sent} = s;
+    const {hundreds,tens,ones} = regroup(s), orderTens = Math.floor(take/10), orderOnes = take%10;
+    const H = hundreds-h, T = tens+10*h-t, O = ones+10*t;
+    // Solve from the bundles actually unpacked, even after extra exchanges.
+    const borrowTen = Number(O < orderOnes);
+    const borrowHundred = Number(T < orderTens+borrowTen);
+    const newH = H-borrowHundred, newT = T+10*borrowHundred-borrowTen, newO = O+10*borrowTen;
+    const left = stock-take;
+    return [
+      ['Split the order', w`${take} = ${orderTens} × 10 + ${orderOnes}. We need ${orderTens} tens and ${orderOnes} ones.`],
+      ['Before dispatch', w`Start with ${hundreds} hundreds, ${tens} tens and ${ones} ones. After your exchanges, the counts are ${hundreds} − ${h} = ${H} hundreds, ${tens} + ${10*h} − ${t} = ${T} tens and ${ones} + ${10*t} = ${O} ones.`, w`${stock} items`],
+      borrowHundred && ['Exchange 100', w`We need ${orderTens+borrowTen} tens including any exchange for ones. Unpack one hundred. ${H} − 1 = ${newH} hundreds and ${T} + 10 = ${T+10} tens.`],
+      borrowTen && ['Exchange 10', w`${O} ones cannot cover ${orderOnes}. Unpack one ten. ${newT+1} − 1 = ${newT} tens and ${O} + 10 = ${newO} ones.`],
+      ['Subtract by place', w`Keep ${newH} hundreds. Tens = ${newT} − ${orderTens} = ${newT-orderTens}. Ones = ${newO} − ${orderOnes} = ${newO-orderOnes}.`],
+      ['After dispatch', w`${newH} × 100 + ${newT-orderTens} × 10 + ${newO-orderOnes} = ${stock} − ${take}. ${sent?'The order has gone out.':'This is the balance once the order goes out.'}`, w`${left} items`],
+      ['Conclusion', w`Check by adding back the order. ${left} + ${take} = ${stock}. Unpack a hundred first if there are too few tens to fill the order and supply any missing ones.`]
+    ];
+  },
+
+  'range-planner'({route,rate,fuel}) {
+    const [a,b] = routeLegs[route], distance = a+b;
+    const used = distance*rate/100, balance = fuel-used;
+    const shortest = Math.min(...routeLegs.map(([x,y])=>x+y));
+    return [
+      ['Route distance', w`Add the two legs. ${a} km + ${b} km`, w`${distance} km`],
+      ['Per kilometre', w`${rate} L ÷ 100 km`, w`${rate/100} L/km`],
+      ['Fuel needed', w`Distance × consumption = ${distance} km × ${rate/100} L/km`, w`${used} L`],
+      ['Range', w`Fuel ÷ consumption = ${fuel} L ÷ (${rate/100} L/km)`, w`${fuel*100/rate} km`],
+      ['Fuel balance', w`${fuel} L − ${used} L = ${balance} L. ${balance<0?'The trip needs more fuel.':balance===0?'The tank empties at arrival.':'The available fuel covers the trip.'}`, w`${Math.abs(balance)} L ${balance<0?'short':'left'}`],
+      ['Conclusion', w`Yes. Even the shortest route, Valley (${shortest} km), needs ${shortest} × ${rate/100} = ${shortest*rate/100} L. With ${fuel} L, ${fuel<shortest*rate/100?'no route is within range.':'at least Valley is within range.'}`]
+    ];
+  },
+
+  'projection-workshop'({h,row,col}) {
+    const rows = [0,1,2].map(i=>h.slice(3*i,3*i+3));
+    const columns = [0,1,2].map(i=>rows.map(r=>r[i]));
+    const totals = rows.map(r=>r.reduce((a,b)=>a+b,0));
+    const maxima = lines=>lines.map(r=>Math.max(...r)).join(', ');
+    return [
+      ['Read the stacks', w`Rows 0 to 2 have heights ${rows.map(r=>'['+r.join(', ')+']').join(', ')}. Read row ${row}, column ${col}.`, w`${h[3*row+col]} blocks high`],
+      ['Count blocks', w`Add each row, then the row totals. ${rows.map((r,i)=>r.join(' + ')+' = '+totals[i]).join('. ')}. Total = ${totals.join(' + ')}.`, w`${totals.reduce((a,b)=>a+b,0)} blocks`],
+      ['Top view', w`Mark each positive height with 1 and each empty cell with 0. Rows are ${rows.map(r=>r.map(v=>Number(v>0)).join(' ')).join(' / ')}.`, w`${h.filter(Boolean).length} occupied`],
+      ['Front view', w`Take the greatest height in each column. ${columns.map(r=>'max('+r.join(', ')+')').join(', ')}.`, maxima(columns)],
+      ['Side view', w`Take the greatest height in each row. ${rows.map(r=>'max('+r.join(', ')+')').join(', ')}.`, maxima(rows)],
+      ['Conclusion','Yes. Place one block at each of (0, 0) and (1, 1). Adding a third at (0, 1) changes the top view, but both silhouettes still have heights 1, 1, 0.']
+    ];
+  },
+
+  'expression-press'({a,b,k,c,x}) {
+    const constant = a*b, same = a===k && constant===c;
+    const expanded = linearExpression(a,constant), proposed = linearExpression(k,c);
+    return [
+      ['Distribute', w`${a}(x${signedTerm(b)}) = ${a} × x + ${a} × (${b}). Multiply both terms by ${a}.`, expanded],
+      ['Grouped value', w`At x = ${x}, calculate ${a} × (${x}${signedTerm(b)}) = ${a} × (${x+b}).`, w`${a*(x+b)}`],
+      ['Proposed value', w`${proposed} at x = ${x} gives ${k} × (${x})${signedTerm(c)}.`, w`${k*x+c}`],
+      ['Identity test',w`Compare the x coefficients (${a} and ${k}) and constants (${constant} and ${c}). Both pairs must match for all x.`,same?'Equivalent':'Different expressions'],
+      ['Solve for equality',a!==k?w`Set ${expanded} = ${proposed}. Collect the x terms. (${a} − (${k}))x = ${c} − (${constant}), so ${a-k}x = ${c-constant}. Divide by ${a-k}.`
+        : w`Subtract ${a}x from both sides. This leaves ${constant} = ${c}, which is ${same?'always true':'false'}.`,
+        a!==k ? w`x = ${simplestRatio(c-constant,a-k)}` : same?'All x':'No solution'],
+      ['Conclusion','Yes. For example, x and 2x both give 0 at x = 0, but they give 1 and 2 at x = 1. One matching value cannot prove an identity.']
+    ];
+  },
+
+  'portion-counter'({n,d}) {
+    const q = Math.floor(n/d), r = n%d;
+    return [
+      ['Write the fraction',w`Each piece is 1/${d} of a tray. Multiply by ${n} pieces.`,w`${n}/${d}`],
+      ['Whole trays',w`${n} ÷ ${d} gives ${q} complete groups. These use ${q} × ${d} = ${q*d} pieces.`,w`${q} whole`],
+      ['Remainder',w`${n} − ${q*d} = ${r} pieces, or ${r}/${d} of a tray.`,w`${r} pieces`],
+      ['Simplify',w`${n}/${d} = ${q} + ${r}/${d}. Reduce the fraction and leave out any zero part.`,mixedNumber(n,d)],
+      ['Conclusion',w`One more piece gives ${n+1}/${d} = ${mixedNumber(n+1,d)}. ${r+1===d?'It fills a tray, so the whole count increases by one and the remainder becomes zero.':'The whole count stays the same until the remainder reaches '+d+' pieces.'}`]
+    ];
+  },
+
+  'dotplot-bench'({data}) {
+    const ordered = [...data].sort((a,b)=>a-b);
+    const [min,b,c,,median,,g,h,max] = ordered;
+    const lower = (b+c)/2, upper = (g+h)/2;
+    return [
+      ['Order the data', w`Sort the nine observations from smallest to largest. ${ordered.join(', ')}.`],
+      ['Median', w`The middle position is (9 + 1) ÷ 2 = 5. The fifth value is ${median}. Exclude it from both halves.`, String(median)],
+      ['Lower quartile',w`Lower half = [${ordered.slice(0,4).join(', ')}]. Q₁ = (${b} + ${c}) ÷ 2.`, w`${lower}`],
+      ['Upper quartile',w`Upper half = [${ordered.slice(5).join(', ')}]. Q₃ = (${g} + ${h}) ÷ 2.`, w`${upper}`],
+      ['Interquartile range',w`Q₃ − Q₁ = ${upper} − ${lower}`, w`${upper-lower}`],
+      ['Range',w`Maximum − minimum = ${max} − ${min}`,w`${max-min}`],
+      ['Conclusion','Yes. Moving the largest value farther up changes the range. If it stays last, the fifth value and both pairs used for the quartiles stay fixed.']
+    ];
+  },
+
+  'spinner-trials'({parts,favour,rule,hits,n}) {
+    const numerator = rule===0 ? favour : rule===1 ? favour**2 : parts**2-(parts-favour)**2;
+    const denominator = rule===0 ? parts : parts**2, probability = numerator/denominator;
+    return [
+      ['One wheel', w`Gold sectors ÷ total sectors = ${favour}/${parts}. Each sector is equally likely.`, simplestRatio(favour,parts)],
+      rule===1 && ['Both gold', w`Independent spins multiply. (${favour}/${parts}) × (${favour}/${parts}) = ${numerator}/${denominator}.`,simplestRatio(numerator,denominator)],
+      rule===2 && ['At least one gold',w`Subtract the chance of two misses. 1 − ((${parts} − ${favour})/${parts})² = 1 − ${(parts-favour)**2}/${denominator} = ${numerator}/${denominator}.`,simplestRatio(numerator,denominator)],
+      ['Theoretical chance',w`${numerator} ÷ ${denominator} × 100%`,w`${probability*100}%`],
+      ['Expected successes',w`Trials × probability = ${n||100} × ${simplestRatio(numerator,denominator)}${n?'':' for a batch of 100'}. This is a long-run average.`,w`${(n||100)*probability}`],
+      n ? ['Observed chance',w`${hits} successes in ${n} trials. ${hits} ÷ ${n} × 100%`,w`${100*hits/n}%`]
+        : ['Observed chance','No trials yet. The observed proportion has a zero denominator until the first spin.'],
+      n>0 && ['Absolute gap',w`|${100*hits/n}% − ${100*probability}%|`,w`${100*Math.abs(hits/n-probability)} percentage points`],
+      ['Conclusion',probability===0||probability===1?'Here every outcome is certain, so the observed share matches from the first trial. For uncertain events the gap can grow after a spin.':'No. A new result can move the observed share away from the prediction. Larger samples usually reduce variation, but there is no guarantee for a particular batch.']
+    ];
+  },
+
+  'factor-frame'({p,q,x,target}) {
+    const b = p+q, c = p*q, value = (x+p)*(x+q);
+    const factors = (u,v)=>w`(x${signedTerm(u)})(x${signedTerm(v)})`;
+    const rows = [
+      ['Multiply',w`${factors(p,q)} gives x·x + x·(${q}) + (${p})·x + (${p})·(${q}).`],
+      ['Collect terms',w`b = ${p} + (${q}) = ${b}. The constant c = ${p} × (${q}) = ${c}.`, w`x²${signedTerm(b,'x')}${signedTerm(c)}`],
+      ['Evaluate',w`At x = ${x}, (${x}${signedTerm(p)}) × (${x}${signedTerm(q)}) = (${x+p}) × (${x+q}).`,String(value)],
+      ['Expansion check',w`${x}² + (${b}) × ${x}${signedTerm(c)} = ${x*x}${signedTerm(b*x)}${signedTerm(c)}`,String(x*x+b*x+c)]
+    ];
+    if (target) {
+      const [sum,product] = factorTargets[target];
+      const pairs = [];
+      for (let i=1; i*i<=Math.abs(product); i++) {
+        if (product%i===0) pairs.push([i,product/i],[-i,-product/i]);
+      }
+      const [u,v] = pairs.find(([a,b])=>a+b===sum);
+      rows.push(
+        ['Find the pair',w`For product ${product} and sum ${sum}, test signed factor pairs. ${pairs.map(([a,b])=>w`${a} + (${b}) = ${a+b}`).join('. ')}.`],
+        ['Challenge solution',w`${u} + (${v}) = ${sum} and ${u} × (${v}) = ${product}. ${b===sum&&c===product?'Your factors match.':'Set p to '+u+' and q to '+v+', or swap them.'}`,factors(u,v)]
+      );
+    }
+    return [...rows,['Conclusion','Yes. The pairs (2, 3) and (1, 4) both add to 5, but their products are 6 and 4. Their quadratics have the same linear term and different constants.']];
+  },
+
+  'gradient-survey'({ax,ay,bx,by}) {
+    const run = bx-ax, rise = by-ay;
+    return [
+      ['Run',w`Δx = x₂ − x₁ = ${bx} − (${ax})`, w`${run} units`],
+      ['Rise',w`Δy = y₂ − y₁ = ${by} − (${ay})`, w`${rise} units`],
+      run ? ['Gradient',w`m = Δy/Δx = ${rise} ÷ (${run}) = ${simplestRatio(rise,run)}. The coordinate units cancel.`,w`${rise/run}`]
+        : rise ? ['Gradient',w`The line is vertical at x = ${ax}. A rise of ${rise} divided by zero has no finite value.`,'Undefined']
+        : ['Gradient',w`Both points are (${ax}, ${ay}). The ratio 0/0 cannot determine a unique line.`,'Coincident points'],
+      run!==0 && ['Reverse the points',w`Both signs reverse. (${-rise}) ÷ (${-run}) gives the same gradient.`,simplestRatio(-rise,-run)],
+      ['Conclusion','For a fixed nonzero rise, the magnitude of the gradient grows as the run approaches zero. At zero run, there is no numerical gradient.']
+    ];
+  },
+
+  'square-surfaces'({a,b}) {
+    const area = a*a+b*b, length = Math.sqrt(area);
+    return [
+      ['Horizontal square',w`a² = ${a} u × ${a} u, where u is one length unit`,w`${a*a} u²`],
+      ['Vertical square',w`b² = ${b} u × ${b} u`,w`${b*b} u²`],
+      ['Pythagoras',w`The legs meet at a right angle, so c² = a² + b² = ${a*a} u² + ${b*b} u².`,w`${area} u²`],
+      ['Hypotenuse',w`Take the positive square root because a length is positive. c = √${area} u.`,w`${length} u`],
+      ['Double both legs',w`(${2*a} u)² + (${2*b} u)² = ${4*a*a} u² + ${4*b*b} u².`,w`${4*area} u²`],
+      ['Conclusion',w`Each area becomes four times as large because (2s)² = 4s². The new hypotenuse is √${4*area} u, twice the original length.`,w`${2*length} u`]
+    ];
+  },
+
+  'scale-print'({k,cx,cy}) {
+    const area = k*k;
+    return [
+      ['Dilation rule',w`For centre C = (${cx}, ${cy}), subtract C from each vertex P, multiply by ${k}, then add C back. P′ = C + k(P − C).`],
+      ...dilationTriangle.map(([x,y])=>[
+        w`Image of (${x}, ${y})`,
+        w`(${cx}, ${cy}) + (${k}) × (${x-cx}, ${y-cy}) = (${cx}, ${cy}) + (${k*(x-cx)}, ${k*(y-cy)})`,
+        w`(${cx+k*(x-cx)}, ${cy+k*(y-cy)})`
+      ]),
+      ['Length factor',w`Distances scale by |k| = |${k}|. The base changes from 4 units to ${4*Math.abs(k)} units.`,w`${Math.abs(k)}×`],
+      ['Area factor',w`Both base and height scale by |k|. Multiply the two factors. (${k})²`,w`${area}×`],
+      ['Image area',w`Original area = ½ × 4 × 3 = 6 square units. Multiply by ${area}.`,w`${6*area} square units`],
+      ['Conclusion',w`Changing the sign of k sends points to the opposite side of the centre without changing area. ${k===0?'At k = 0 the triangle collapses to its centre.':'The area factor is always nonnegative.'}`]
+    ];
+  },
+
+  'parabola-bench'({a,b,c}) {
+    const equation = a ? linearExpression(a,0).replace('x','x²')+signedTerm(b,'x')+signedTerm(c) : linearExpression(b,c);
+    const rows = [
+      ['Substitute',w`Start with y = ax² + bx + c. Use a = ${a}, b = ${b}, c = ${c} and combine terms.`,w`y = ${equation}`],
+      ['Vertical intercept',w`Set x = 0. y = (${a}) × 0² + (${b}) × 0${signedTerm(c)} = ${c}.`,w`(0, ${c})`]
+    ];
+    if (a) {
+      const x = -b/(2*a), y = a*x*x+b*x+c;
+      rows.push(
+        ['Axis of symmetry',w`Complete the square. y = a(x + b/(2a))² + c − b²/(4a). The square vanishes at x = −b/(2a) = ${-b} ÷ (${2*a}).`,w`x = ${simplestRatio(-2*b,4*a)}`],
+        ['Vertex height',w`At the axis, y = c − b²/(4a) = ${c} − (${b})² ÷ (${4*a}) = ${c} − (${b*b/(4*a)}).`,w`${y}`],
+        ['Turning point',w`a = ${a} is ${a>0?'positive, so the curve opens up and the vertex is a minimum.':'negative, so the curve opens down and the vertex is a maximum.'}`,w`(${x}, ${y})`]
+      );
+    } else {
+      rows.push(['Shape',b?w`With a = 0, only a line of gradient ${b} remains. A straight line has no turning point.`:w`Both a and b are zero. Every x gives y = ${c}, so there is no unique turning point.`,b?'Line':'Constant']);
+    }
+    return [...rows,['Conclusion','Yes. Keep c fixed and vary b while a is nonzero. The axis x = −b/(2a) moves, but substituting x = 0 still gives y = c.']];
+  },
+
+  'function-translator'({family,a,b,h,k}) {
+    const base = ['|x|','x²','sin(x)'][family];
+    const shifted = 'x'+signedTerm(-h);
+    const input = b===1 ? shifted : h ? w`${b}(${shifted})` : w`${b}x`;
+    const transformed = [w`|${input}|`,input==='x'?'x²':w`(${input})²`,w`sin(${input})`][family];
+    const scale = a===1?'':a===-1?'−':w`${a} × `;
+    const equation = a===0 ? String(k) : scale+transformed+signedTerm(k);
+    const t = family===2 ? Math.PI/2 : 1, point = family===2?'π/2':'1';
+    return [
+      ['Base function',w`f(x) = ${base}. Use y = A f(B(x − h)) + k${family===2?' with angles in radians':''}.`],
+      ['Substitute', w`Use ${b} × (x − (${h})) = ${input} inside f. Multiply the output by ${a} and add ${k}.`, w`y = ${equation}`],
+      ['Horizontal scale', w`For an original input t, solve ${input} = t. Then x = ${h} + t/${b}, so the scale is 1 ÷ ${b}.`,w`${1/b}×`],
+      ['Vertical change',w`y = ${a} × f(t)${signedTerm(k)}. ${!a?'All points now lie on a horizontal line.':a<0?'Reflect across the horizontal axis before shifting.':'Vertical distances scale by '+a+'.'}`, w`A = ${a}`],
+      ['Image of (0, 0)', w`x = ${h} + 0/${b}. y = ${a} × 0${signedTerm(k)}.`,w`(${h}, ${k})`],
+      [w`Image of (${point}, 1)`, w`f(${point}) = 1. x = ${h} + (${point})/${b}. y = ${a} × 1${signedTerm(k)}.`,w`(${h+t/b}, ${a+k})`],
+      ['Conclusion','Changing h translates the graph horizontally and changing k translates it vertically. Both move every point by the same displacement, preserving shape.']
+    ];
+  },
+
+  'ellipse-string'({a,r,angle}) {
+    const b = a*r, c = Math.sqrt(a*a-b*b), t = angle*Math.PI/180;
+    const x = a*Math.cos(t), y = b*Math.sin(t);
+    const left = Math.hypot(x+c,y), right = Math.hypot(x-c,y);
+    return [
+      ['Minor radius',w`b = a × ratio = ${a} u × ${r}`,w`${b} u`],
+      ['Pin positions',w`c = √(a² − b²) = √(${a*a} − ${b*b}) u = ${c} u. The pins are at (−c, 0) and (c, 0). Their separation is 2c.`,w`${2*c} u`],
+      ['Pencil position',w`P = (a cos θ, b sin θ) = (${a} cos ${angle}°, ${b} sin ${angle}°), in model units.`,w`(${x}, ${y})`],
+      ['Pin A to pencil',w`√((x + c)² + y²) = √((${x+c})² + (${y})²) u`,w`${left} u`],
+      ['Pin B to pencil',w`√((x − c)² + y²) = √((${x-c})² + (${y})²) u`,w`${right} u`],
+      ['Total string',w`${left} u + ${right} u. Check with 2a = 2 × ${a} u.`,w`${left+right} u`],
+      ['Conclusion',w`No. Substituting b² = a² − c² gives squared distances (a ± c cos θ)². Since |c cos θ| ≤ a, both expressions inside the squares are nonnegative. The sum is (a + c cos θ) + (a − c cos θ) = 2a. ${c===0?'Here the pins coincide and the ellipse is a circle.':''}`]
+    ];
+  },
+
+  'sampling-transect'({n,bias,show,sample}) {
+    const rows = [];
+    const sum = values=>values.reduce((a,b)=>a+b,0);
+    function distribution(values,label) {
+      const counts = [0,0,0,0,0];
+      for (const v of values) counts[Math.floor((v-1)/4)]++;
+      rows.push([label,w`For 1–4, 5–8, 9–12, 13–16 and 17–20, the counts are ${counts.join(', ')}. Divide each by ${values.length} and multiply by 100%. Shares are ${counts.map(c=>workNumber(100*c/values.length,2)+'%').join(', ')}.`]);
+    }
+    if (sample.length) {
+      rows.push(
+        ['Sample total',w`Add the ${sample.length} observations, including repeats. ${sample.join(' + ')}`,w`${sum(sample)} units`],
+        ['Sample mean',w`Sum ÷ sample size = ${sum(sample)} units ÷ ${sample.length}`,w`${sum(sample)/sample.length} units`]
+      );
+      distribution(sample,'Sample bars');
+    } else {
+      rows.push(
+        ['Practice example',w`No sample drawn yet. For a worked example of size ${n}, suppose ${n-1} observations are 1 and one is 5. Draw a random sample to replace this example.`],
+        ['Example mean',w`(${n-1} × 1 + 1 × 5) ÷ ${n} = ${n+4} ÷ ${n}`,w`${(n+4)/n} units`]
+      );
+    }
+    if (show) {
+      const pop = surveyPopulation(bias), mean = sum(pop)/pop.length;
+      const frequencies = Array.from({length:20},(_,i)=>pop.filter(v=>v===i+1).length);
+      rows.push(
+        ['Census total',w`For each value from 1 to 20, multiply by its frequency. ${frequencies.map((f,i)=>w`${i+1}×${f}`).join(' + ')}`,w`${sum(pop)} units`],
+        ['Population mean',w`${sum(pop)} units ÷ ${pop.length} individuals`,w`${mean} units`]
+      );
+      distribution(pop,'Census bars');
+      const estimate = sample.length ? sum(sample)/sample.length : (n+4)/n;
+      rows.push([sample.length?'Absolute error':'Example error',w`|estimate − population mean| = |${estimate} − ${mean}| units`,w`${Math.abs(estimate-mean)} units`]);
+    } else {
+      rows.push(['Census hidden','Reveal the census to calculate the population mean and the absolute error of the estimate.']);
+    }
+    return [...rows,['Conclusion','No. Sampling with replacement can repeat an extreme value even in a large sample. Larger samples usually give more precise estimates, but any one sample can be farther from the mean.']];
+  },
+
+  'connect-field-stations'({laid,edge}) {
+    const installed = stationLinks.filter((_,i)=>laid[i]);
+    const survey = cableSurvey(laid);
+    const shortest = [...stationLinks].sort((a,b)=>a[2]-b[2]).slice(0,stationPoints.length-1);
+    const minimum = shortest.reduce((sum,link)=>sum+link[2],0);
+    const toggled = cableSurvey(laid.map((on,i)=>i===edge?!on:on));
+    const paths = new Map([[0,'A']]);
+    for (const [from,path] of paths) {
+      for (const [a,b] of installed) {
+        if (a!==from && b!==from) continue;
+        const to = a===from?b:a;
+        if (!paths.has(to)) paths.set(to,path+'–'+stationName(to));
+      }
+    }
+    return [
+      ['Installed length',installed.length?w`Add each installed cable once. ${installed.map(linkName).join(' + ')}.`:'No cables installed. The starting length is zero.',w`${survey.length} m`],
+      ['Reachable stations',w`Start at A and follow installed cables. One path to each reachable station is ${[...paths.values()].join(', ')}.`,w`${survey.count} of 4`],
+      ['Selected change',w`${laid[edge]?'Remove':'Lay'} ${linkName(stationLinks[edge])}. ${survey.length} m ${laid[edge]?'−':'+'} ${stationLinks[edge][2]} m = ${toggled.length} m. Reachable afterwards`,w`${toggled.count} of 4`],
+      ['Lower bound','Start with four separate stations. Each link can merge at most two groups, reducing the number of groups by one. Reaching one group takes at least 4 − 1 = 3 cables.'],
+      ['Shortest three',w`Choose ${shortest.map(linkName).join(', ')}. They form A–B–C–D, so every station is connected. Add ${shortest.map(l=>l[2]).join(' + ')} metres.`,w`${minimum} m`],
+      ['Check your layout',survey.count===4?w`Your network connects all four. Excess length = ${survey.length} m − ${minimum} m.`:'Your network is incomplete. A shorter total is only a solution if every station is reachable.',survey.count===4?w`${survey.length-minimum} m extra`:'Incomplete'],
+      ['Conclusion',w`The minimum is ${minimum} m. Every connected layout needs at least three cables, and the three shortest already connect all four stations. If A–C is also installed, remove it to save 45 m while retaining A–B–C.`]
+    ];
+  },
+
+  'fit-a-line'({outlier,slope,intercept}) {
+    const points = flowFitPoints(outlier), n = points.length;
+    const total = fn=>points.reduce((s,[t,y])=>s+fn(t,y),0);
+    const sumT = total(t=>t), sumY = total((t,y)=>y);
+    const sumTY = total((t,y)=>t*y), sumTT = total(t=>t*t);
+    const numerator = n*sumTY-sumT*sumY, denominator = n*sumTT-sumT**2;
+    const m = numerator/denominator, b = (sumY-m*sumT)/n;
+    const predict = t=>slope*t+intercept;
+    const residuals = points.map(([t,y])=>y-predict(t));
+    const error = residuals.reduce((s,r)=>s+r*r,0);
+    const regular = linearFit(flowFitPoints(0)).slope, low = linearFit(flowFitPoints(1)).slope;
+    return [
+      ['Measurements', w`At times 1 to ${n} s the volumes in litres are ${points.map(p=>p[1]).join(', ')}. The selected line is V = ${slope}t${signedTerm(intercept)}, with t in seconds.`],
+      ['Predict at 6 s',w`V = mt + b = ${slope} L/s × 6 s + (${intercept} L).`,w`${predict(6)} L`],
+      ['Residuals',w`Measured − predicted. At 6 s, ${points[5][1]} − (${predict(6)}) = ${residuals[5]} L. In time order the residuals in litres are ${residuals.map(r=>workNumber(r)).join(', ')}.`],
+      ['Square and add',w`Sum of squared residuals = ${residuals.map(r=>workNumber(r*r)).join(' + ')}.`,w`${error} L²`],
+      ['Root mean squared error',w`Divide by ${n} measurements and take the square root. √(${error} L² ÷ ${n})`,w`${Math.sqrt(error/n).toFixed(2)} L`],
+      ['Least-squares sums',w`Add times, volumes, squared times and paired products. Σt = ${sumT} s, ΣV = ${sumY} L, Σt² = ${sumTT} s² and Σ(tV) = ${sumTY} L·s.`],
+      ['Best slope',w`m = [nΣ(tV) − Σt ΣV] / [nΣt² − (Σt)²] = (${n} × ${sumTY} − ${sumT} × ${sumY}) ÷ (${n} × ${sumTT} − ${sumT}²) = ${numerator} ÷ ${denominator} L/s.`,w`${m} L/s`],
+      ['Best intercept',w`b = (ΣV − mΣt)/n = (${sumY} L − ${m} L/s × ${sumT} s) ÷ ${n}. The fit button rounds both coefficients to two decimals.`,w`${b} L`],
+      ['Conclusion',w`Replacing the last reading of 24.8 L with 10.5 L lowers the fitted flow rate from ${regular} to ${low} L/s. Subtract to find the drop of ${regular-low} L/s. Check the unusual reading before using the new prediction.`]
+    ];
+  }
+};
+
+// working/worksheet.js
+// Each step contains a quantity, its working and an optional answer. Keep the
+// model's full precision between steps and round only for display.
+const worksheets = {...nswWorking, ...investigationWorking, ...fieldWorking, ...mathsWorking};
+
+function worksheetSearch(id) {
+  if (mathsWorking[id]) return 'worked solution calculations printable worksheet';
+  return worksheets[id] ? 'worked calculations printable worksheet' : '';
+}
+
+function worksheetLabel(id) {
+  if (!worksheets[id]) return '';
+  return `<span class="worksheet-label">${mathsWorking[id] ? 'Worked solution' : 'Worked calculations'}</span>`;
+}
+
+function worksheetMarkup(lab) {
+  if (!worksheets[lab.id]) return '';
+  const maths = Boolean(mathsWorking[lab.id]);
+  return `<section class="worksheet${maths ? ' maths-sheet' : ''}" aria-labelledby="worksheet-title">
+    <div class="compare-head">
+      <div><h2 id="worksheet-title">${maths ? 'Worked solution' : 'Worked calculations'}</h2>
+        <p>${maths ? lab.question : 'Check the readings for this trial. Some values are rounded, so keep full precision until your final answer.'}</p>
+      </div>
+      <button class="button" type="button" id="print-working">Print worksheet</button>
+    </div>
+    <p class="paper-only">Name ______________________________ &nbsp; Date ______________</p>
+    <p id="working-inputs"></p>
+    ${maths ? '<p class="maths-rounding">Keep full precision as you work. Decimal answers may be rounded.</p>' : ''}
+    <ol id="working-steps"></ol>
+    <div class="paper-only worksheet-notes">${maths ? '<h3>Your working</h3>' : `<h3>Check your results</h3><p>${lab.question}</p>`}
+      <div></div><div></div><div></div>
+    </div>
+  </section>`;
+}
+
+function scientificValue(n, digits) {
+  const [value, power] = n.toExponential(digits).split('e');
+  const superscript = String(Number(power)).replace(/[-0-9]/g, c => c === '-' ? '⁻' : '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]);
+  return value + ' × 10' + superscript;
+}
+
+function workNumber(n, places = 5) {
+  if (Math.abs(n) < 1e-14) return '0';
+  if (places === 5 && Math.abs(n) < 1e-5) return scientificValue(n,3);
+  return String(Number(n.toFixed(places)));
+}
+
+// Format numeric substitutions without changing the arithmetic.
+function w(strings, ...values) {
+  return values.reduce((s, v, i) => s + (typeof v === 'number' ? workNumber(v) : v) + strings[i + 1], strings[0]);
+}
+
+function motionWorking(u, a, t) {
+  return [
+    ['Velocity', w`v = u + at = ${u} m/s + (${a} m/s² × ${t} s)`, w`${u+a*t} m/s`],
+    ['Displacement', w`x = ut + ½at² = ${u} m/s × ${t} s + ½ × (${a} m/s²) × (${t} s)²`, w`${u*t+a*t*t/2} m`]
+  ];
+}
+
+function updateWorksheet(lab, inputs) {
+  const calculate = worksheets[lab.id];
+  if (!calculate) return;
+  const steps = calculate(inputs).filter(Boolean);
+  const list = $('#working-steps');
+  const given = $('#working-inputs');
+  const settings = (lab.controls || []).map(c => {
+    const value = c.options ? c.options[inputs[c.key]] : w`${inputs[c.key]} ${c.unit}`.trim();
+    return c.label + ' ' + value;
+  }).join('  ·  ');
+  if (given.textContent !== settings) given.textContent = settings;
+  // Animated trials may refresh many times a second. Keep unchanged nodes.
+  steps.forEach(([label, method, answer = ''], i) => {
+    if (!list.children[i]) list.insertAdjacentHTML('beforeend', '<li><b></b><span></span><strong></strong></li>');
+    const row = list.children[i];
+    [label, method, answer].forEach((value, j) => {
+      if (row.children[j].textContent !== value) row.children[j].textContent = value;
+    });
+  });
+  while (list.children.length > steps.length) list.lastElementChild.remove();
+}
+
 // app/simulation-view.js
 const syllabus = 'https://curriculum.nsw.edu.au/learning-areas/science/science-7-10-2023/content/';
 const teacherResources = 'https://education.nsw.gov.au/teaching-and-learning/curriculum/science/planning-programming-and-assessing-science-7-10';
@@ -12893,6 +14231,7 @@ function renderSimulation(experiment) {
       </div>
       <div class="instrument-panel"><section class="controls" id="controls" aria-labelledby="controls-title"></section></div>
     </div>
+    ${worksheetMarkup(experiment)}
     <section class="comparison" aria-labelledby="compare-title">
       <div class="compare-head">
         <div><h2 id="compare-title">Compare observations</h2><p>${experiment.question}</p></div>
@@ -13283,6 +14622,7 @@ function route() {
     const previewValue = pendingPreview?.id === id ? pendingPreview.value : undefined;
     pendingPreview = null;
     cleanupSimulation = next.setup(previewValue);
+    $('#print-working')?.addEventListener('click', () => window.print());
     setupComparison();
     window.scrollTo({top: 0, behavior: 'instant'});
     $('#sim-title').focus({preventScroll: true});

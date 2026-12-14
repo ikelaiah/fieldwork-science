@@ -57,7 +57,7 @@ function sceneContext() {
   return context;
 }
 
-function writeMeasures(entries) {
+function writeMeasures(entries, inputs) {
   const readouts = $('#readouts');
   entries.forEach(([label, value], index) => {
     if (!readouts.children[index]) {
@@ -67,6 +67,7 @@ function writeMeasures(entries) {
     if (name.textContent !== label) name.textContent = label;
     if (result.textContent !== value) result.textContent = value;
   });
+  if (inputs) updateWorksheet(activeExperiment, inputs);
 }
 
 function unitInterval(value) { return Math.max(0,Math.min(1,value)); }

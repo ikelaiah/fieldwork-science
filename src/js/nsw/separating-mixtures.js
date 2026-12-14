@@ -316,7 +316,7 @@ function setupMixture() {
       ['Water in apparatus', `${state.waterMl} mL`],
       ['Sand on filter paper', Number(retained.toFixed(1))+' g'],
       ['Salt collected', state.saltCollected ? '4 g' : '0 g']
-    ]);
+    ], {...state, poured: contents.poured});
     drawMixtureScene(ctx, state, filterProgress, receiverAside);
     if (heating && mistPhase>0) {
       const hotBeakerX=state.sandCollected && !state.saltCollected ? 360+(60+142*receiverAside)*.87 : 191;

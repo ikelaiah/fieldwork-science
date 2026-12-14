@@ -93,6 +93,7 @@ registerStemLab({
 
 function reserveSeason(s) {
   const grass=s.grass,deer=s.deer,wolves=s.wolves;
+  s.previous={grass,deer,wolves,restore:s.restore,removal:s.removal};
   s.grass=Math.max(1,Math.min(100,grass+.44*grass*(1-grass/110)-.12*deer+(s.restore?3:0)));
   s.deer=Math.max(0,deer+deer*(.25*grass/65-.11-.026*wolves)-s.removal);
   s.wolves=Math.max(0,wolves+wolves*(.011*deer-.19));

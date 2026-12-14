@@ -100,7 +100,7 @@ function setupImmunity() {
     writeMeasures([
       ['Day after exposure', String(day)], ['Response', memory ? 'Immune memory' : 'First response'],
       ['Relative antibody level', `${Math.round(responseLevel(day, selected))} / 100`]
-    ]);
+    ], {day, memory, selected});
     $('#immune-explanation').textContent=immuneDayExplanation(day,memory);
     drawImmunity(ctx, day, selected, compare.checked);
   }

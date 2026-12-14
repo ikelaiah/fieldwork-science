@@ -52,7 +52,7 @@ function setUpCatalogue() {
       <div class="card-art"><canvas width="520" height="288" aria-hidden="true"></canvas><span class="year-chip" aria-hidden="true">${catalogueYearLabel(year)}</span></div>
       <div class="card-body">
         <span class="topic"><span class="sr-only">${catalogueYearLabel(year)} · </span>${course ? `${course} (${alternate ? '2017 / 2025' : edition})` : topic}</span>
-        <h3 id="title-${id}">${name}</h3><p id="summary-${id}">${summary}</p>
+        <h3 id="title-${id}">${name}</h3><p id="summary-${id}">${summary}${worksheetLabel(id)}</p>
         <div class="card-link" aria-hidden="true">Open simulation <span>→</span></div>
       </div>
     </a>`).join('');
@@ -100,7 +100,7 @@ function updateCatalogue() {
   }
   let matching = 0;
   experiments.forEach((experiment, index) => {
-    const details = `Year ${experiment.year} ${experiment.name} ${experiment.topic} ${experiment.summary} ${experiment.code} ${experiment.course || ''} ${experiment.edition || ''} ${experiment.alternate?.code || ''} ${experiment.keywords}`.toLowerCase();
+    const details = `Year ${experiment.year} ${experiment.name} ${experiment.topic} ${experiment.summary} ${experiment.code} ${experiment.course || ''} ${experiment.edition || ''} ${experiment.alternate?.code || ''} ${experiment.keywords} ${worksheetSearch(experiment.id)}`.toLowerCase();
     const visible = (selectedYear === 'all' || String(experiment.year) === selectedYear)
       && (!selectedTopic || experiment.topic === selectedTopic)
       && (!selectedCourse || experiment.course === selectedCourse)

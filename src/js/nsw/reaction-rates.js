@@ -85,7 +85,7 @@ function setupRates() {
     writeMeasures([
       ['Time', `${elapsed.toFixed(0)} s`], ['Gas produced', `${gasVolume(rate, elapsed).toFixed(1)} mL`],
       ['Initial rate', `${(rate * reactionLimit).toFixed(1)} mL/s`], ['Eventual gas volume', `${reactionLimit} mL`]
-    ]);
+    ], {...settings, elapsed});
     drawRates(ctx, settings, elapsed, previous, Boolean(frame));
   }
   function enable(enabled) {

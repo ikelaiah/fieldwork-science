@@ -113,7 +113,7 @@ function setupSeismic() {
     writeMeasures([
       ['Station angle', `${degrees}°`], [phase === 'core' ? 'Core P arrival' : 'Direct P arrival', p === null ? 'In shadow' : `~${p.toFixed(1)} min`],
       ['Direct S arrival', s === null ? 'In shadow' : `~${s.toFixed(1)} min`]
-    ]);
+    ], {degrees});
     $('#seismic-note').textContent = phase === 'shadow'
       ? 'This station lies in both shadow zones for the arrivals shown.'
       : phase === 'core' ? 'At this distance, P waves refracted through the core can arrive. Direct S waves are blocked by the liquid outer core.'

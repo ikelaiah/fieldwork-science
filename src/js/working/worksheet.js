@@ -1,0 +1,79 @@
+// Each step contains a quantity, its working and an optional answer. Keep the
+// model's full precision between steps and round only for display.
+const worksheets = {...nswWorking, ...investigationWorking, ...fieldWorking, ...mathsWorking};
+
+function worksheetSearch(id) {
+  if (mathsWorking[id]) return 'worked solution calculations printable worksheet';
+  return worksheets[id] ? 'worked calculations printable worksheet' : '';
+}
+
+function worksheetLabel(id) {
+  if (!worksheets[id]) return '';
+  return `<span class="worksheet-label">${mathsWorking[id] ? 'Worked solution' : 'Worked calculations'}</span>`;
+}
+
+function worksheetMarkup(lab) {
+  if (!worksheets[lab.id]) return '';
+  const maths = Boolean(mathsWorking[lab.id]);
+  return `<section class="worksheet${maths ? ' maths-sheet' : ''}" aria-labelledby="worksheet-title">
+    <div class="compare-head">
+      <div><h2 id="worksheet-title">${maths ? 'Worked solution' : 'Worked calculations'}</h2>
+        <p>${maths ? lab.question : 'Check the readings for this trial. Some values are rounded, so keep full precision until your final answer.'}</p>
+      </div>
+      <button class="button" type="button" id="print-working">Print worksheet</button>
+    </div>
+    <p class="paper-only">Name ______________________________ &nbsp; Date ______________</p>
+    <p id="working-inputs"></p>
+    ${maths ? '<p class="maths-rounding">Keep full precision as you work. Decimal answers may be rounded.</p>' : ''}
+    <ol id="working-steps"></ol>
+    <div class="paper-only worksheet-notes">${maths ? '<h3>Your working</h3>' : `<h3>Check your results</h3><p>${lab.question}</p>`}
+      <div></div><div></div><div></div>
+    </div>
+  </section>`;
+}
+
+function scientificValue(n, digits) {
+  const [value, power] = n.toExponential(digits).split('e');
+  const superscript = String(Number(power)).replace(/[-0-9]/g, c => c === '-' ? '⁻' : '⁰¹²³⁴⁵⁶⁷⁸⁹'[c]);
+  return value + ' × 10' + superscript;
+}
+
+function workNumber(n, places = 5) {
+  if (Math.abs(n) < 1e-14) return '0';
+  if (places === 5 && Math.abs(n) < 1e-5) return scientificValue(n,3);
+  return String(Number(n.toFixed(places)));
+}
+
+// Format numeric substitutions without changing the arithmetic.
+function w(strings, ...values) {
+  return values.reduce((s, v, i) => s + (typeof v === 'number' ? workNumber(v) : v) + strings[i + 1], strings[0]);
+}
+
+function motionWorking(u, a, t) {
+  return [
+    ['Velocity', w`v = u + at = ${u} m/s + (${a} m/s² × ${t} s)`, w`${u+a*t} m/s`],
+    ['Displacement', w`x = ut + ½at² = ${u} m/s × ${t} s + ½ × (${a} m/s²) × (${t} s)²`, w`${u*t+a*t*t/2} m`]
+  ];
+}
+
+function updateWorksheet(lab, inputs) {
+  const calculate = worksheets[lab.id];
+  if (!calculate) return;
+  const steps = calculate(inputs).filter(Boolean);
+  const list = $('#working-steps');
+  const given = $('#working-inputs');
+  const settings = (lab.controls || []).map(c => {
+    const value = c.options ? c.options[inputs[c.key]] : w`${inputs[c.key]} ${c.unit}`.trim();
+    return c.label + ' ' + value;
+  }).join('  ·  ');
+  if (given.textContent !== settings) given.textContent = settings;
+  // Animated trials may refresh many times a second. Keep unchanged nodes.
+  steps.forEach(([label, method, answer = ''], i) => {
+    if (!list.children[i]) list.insertAdjacentHTML('beforeend', '<li><b></b><span></span><strong></strong></li>');
+    const row = list.children[i];
+    [label, method, answer].forEach((value, j) => {
+      if (row.children[j].textContent !== value) row.children[j].textContent = value;
+    });
+  });
+  while (list.children.length > steps.length) list.lastElementChild.remove();
+}

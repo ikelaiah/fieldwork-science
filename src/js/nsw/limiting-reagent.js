@@ -114,7 +114,7 @@ function setupReagents() {
       ['Carbonate ions initially', `${result.carbonate.toFixed(1)} mmol`],
       ['Limiting reagent', mixed ? result.limiting : '—'],
       ['Theoretical solid yield', mixed ? `${result.mass.toFixed(3)} g` : '—']
-    ]);
+    ], {a: +calcium.value, b: +carbonate.value, mixed});
     paint();
     return result;
   }

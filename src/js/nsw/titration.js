@@ -114,7 +114,7 @@ function setupTitration() {
       mystery ? ['Acid concentration', endpoint === null ? 'Unknown' : unknown.toFixed(3) + ' mol/L']
         : ['Equivalence volume', `${(acidVolume * a / titrantMolarity).toFixed(2)} mL`],
       ['Indicator', indicator.checked ? (ph > 8.2 ? 'Pink' : 'Colourless') : 'Off']
-    ]);
+    ], {a, v, ph, mystery, endpoint});
     drawTitration(ctx, a, v, indicator.checked, mystery ? samples : null, endpoint);
     galleryView?.paint(ctx,{v,ph,indicator:indicator.checked});
   }

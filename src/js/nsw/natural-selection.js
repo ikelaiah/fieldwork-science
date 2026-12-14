@@ -65,7 +65,7 @@ function setupSelection() {
     const darkSurvival = Math.round(rates.dark * 100);
     $('#moth-note').textContent = `Model survival each generation: pale ${paleSurvival}%, dark ${darkSurvival}%.`;
     writeMeasures([['Generation', String(generation)], ['Pale moths', `${((1 - share) * 100).toFixed(1)}%`],
-      ['Dark moths', `${(share * 100).toFixed(1)}%`]]);
+      ['Dark moths', `${(share * 100).toFixed(1)}%`]], {generation, history, rates});
     drawSelection(ctx, habitat.value, history);
   }
   habitat.addEventListener('change', render);

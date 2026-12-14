@@ -5,7 +5,8 @@ function prepareStemLibrary() {
     const a=document.createElement('a');
     a.className='card stem-entry';a.href='#'+lab.id;a.dataset.id=lab.id;
     a.setAttribute('aria-labelledby','title-'+lab.id);
-    a.innerHTML='<div class="card-art"><canvas width="480" height="280" aria-hidden="true"></canvas></div><div class="card-body"><span class="topic">'+lab.subject+' · '+lab.topic+'</span><h3 id="title-'+lab.id+'">'+lab.name+'</h3><p>'+lab.summary+'</p><div class="card-link">Open simulation <span>→</span></div></div>';
+    a.setAttribute('aria-describedby','summary-'+lab.id);
+    a.innerHTML='<div class="card-art"><canvas width="480" height="280" aria-hidden="true"></canvas></div><div class="card-body"><span class="topic">'+lab.subject+' · '+lab.topic+'</span><h3 id="title-'+lab.id+'">'+lab.name+'</h3><p id="summary-'+lab.id+'">'+lab.summary+worksheetLabel(lab.id)+'</p><div class="card-link">Open simulation <span>→</span></div></div>';
     host.append(a);
   }
   function drawPreviews(){
@@ -25,7 +26,7 @@ function prepareStemLibrary() {
     const words=search.value.toLowerCase().trim().split(/\s+/);
     let count=0;
     stemLabs.forEach((lab,i)=>{
-      const text=[lab.name,lab.sourceTopic,lab.topic,lab.subject,lab.summary].join(' ').toLowerCase();
+      const text=[lab.name,lab.sourceTopic,lab.topic,lab.subject,lab.summary,worksheetSearch(lab.id)].join(' ').toLowerCase();
       const show=(!subject.value||subject.value===lab.subject)&&words.every(word=>text.includes(word));
       host.children[i].hidden=!show;
       if(show)count++;

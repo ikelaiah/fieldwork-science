@@ -109,7 +109,7 @@ function setupGenerator() {
       ['Flux per turn', `${formatSigned(flux * 1000)} mWb`],
       ['Induced emf', `${formatSigned(emf)} V`], ['Peak emf', `${peak.toFixed(2)} V`],
       ['Signal frequency', `${state.rotation} Hz`]
-    ]);
+    ], state);
     drawGenerator(ctx, state, generator, +view.value);
   }
   function stop() {

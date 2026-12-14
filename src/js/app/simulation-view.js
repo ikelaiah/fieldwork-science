@@ -75,6 +75,7 @@ function renderSimulation(experiment) {
       </div>
       <div class="instrument-panel"><section class="controls" id="controls" aria-labelledby="controls-title"></section></div>
     </div>
+    ${worksheetMarkup(experiment)}
     <section class="comparison" aria-labelledby="compare-title">
       <div class="compare-head">
         <div><h2 id="compare-title">Compare observations</h2><p>${experiment.question}</p></div>

@@ -7,6 +7,7 @@ Fieldwork Science has 100 free, open-source virtual labs. Teachers can project a
 - **NSW science** has 34 lessons for Years 4–12. Filter by year, syllabus focus area or senior course. Each lab links to the relevant syllabus. Years 7–10 show suggested placements within Stages 4 and 5. [Browse NSW science](https://ikelaiah.github.io/fieldwork-science/#library)
 - **STEM explorations** has 66 independent maths and science investigations. Filter by subject or search for a topic such as friction, linear regression or double-slit interference. [Browse STEM explorations](https://ikelaiah.github.io/fieldwork-science/#stem-library)
 - **Turn a 3D view.** Drag across the apparatus or its background. The near side follows your mouse or finger. In labs with movable parts, drag the part itself to operate it. Use the camera sliders for precise angles.
+- **Check and print the maths.** Search either catalogue for **worksheet** to find [77 science labs with worked calculations and 18 maths explorations with fully worked solutions](tasks/calculation-worksheets.md). Adjust the controls, take any required measurements and check the working below the readings. Select **Print worksheet** to print the current trial or save it as a PDF.
 - **Compare trials.** Follow the investigation steps, adjust a control and select **Capture A**. Change one variable and select **Capture B** to compare the readings side by side.
 - **Share a lab.** Select **Share lab** next to its introduction to open your device’s share menu or copy a direct link. The link opens a fresh lab. Your control settings and captured observations stay in your session.
 - **Use it offline.** Select **Download HTML** in the catalogue footer and open the saved `index.html` in your browser. It contains both collections, including images and 3D models. From a saved copy, **Share lab** gives you the public link to that lab.
@@ -40,6 +41,7 @@ For a GitHub release, put the version heading in the release title. Start the bo
 | Page layout and styles | [`src/index.template.html`](./src/index.template.html) and [`src/styles.css`](./src/styles.css) |
 | NSW Years 7–12 lesson text and models | [NSW catalogue](./src/js/nsw/catalogue.js) and the corresponding file under [`src/js/nsw/`](./src/js/nsw/) |
 | Primary and STEM lessons, models and investigation steps | [`src/js/labs/`](./src/js/labs/) and [`src/js/labs/investigations/`](./src/js/labs/investigations/) |
+| Worked calculations and printable worksheets | [Worksheet definitions and display](./src/js/working/) |
 | 3D instruments and rendering | [`src/js/spatial/`](./src/js/spatial/) |
 | Navigation, filters, previews and observations | [`src/js/app/`](./src/js/app/) |
 | Images and catalogue previews | [`src/images/`](./src/images/) |

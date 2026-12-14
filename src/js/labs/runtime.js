@@ -39,7 +39,7 @@ function openStemExperiment(lab) {
   }
   function render() {
     const display=galleryView?.prepare?.(state) ?? state;
-    writeMeasures(lab.paint(ctx,display));
+    writeMeasures(lab.paint(ctx,display), display);
     if(dataRows){
       dataRows.replaceChildren();
       for(const values of lab.dataTable.rows(state)){

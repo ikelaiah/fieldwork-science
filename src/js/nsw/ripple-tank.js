@@ -131,7 +131,7 @@ function setupRipples() {
     speed.setAttribute('aria-valuetext', `${v.toFixed(1)} centimetres per second`);
     writeMeasures([['Frequency', `${f.toFixed(1)} Hz`], ['Wave speed', `${v.toFixed(1)} cm/s`],
       measure.checked ? ['Measured separation', Math.abs(markerA.value - markerB.value).toFixed(2) + ' cm']
-        : ['Wavelength', `${(v / f).toFixed(2)} cm`]]);
+        : ['Wavelength', `${(v / f).toFixed(2)} cm`]], {f, v, measuring: measure.checked, a: +markerA.value, b: +markerB.value});
     draw();
   }
   function pause() {

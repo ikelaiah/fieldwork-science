@@ -113,7 +113,7 @@ function setupCollisions() {
       ['Momentum after', after ? `${formatSigned(afterP)} kg·m/s` : '—'],
       ['Kinetic energy before', `${beforeK.toFixed(2)} J`],
       ['Kinetic energy after', after ? `${afterK.toFixed(2)} J` : '—']
-    ]);
+    ], {...current, after});
     const afterValues = collisionResult(current);
     $('#collision-maths').textContent = 'Before impact: (' + current.massA + ' × ' + current.velocityA + ') + (' + current.massB + ' × ' + current.velocityB + ') = '
       + formatSigned(beforeP) + ' kg·m/s. ' + (after ? 'After impact: A ' + formatSigned(afterValues.afterA) + ' m/s, B ' + formatSigned(afterValues.afterB)

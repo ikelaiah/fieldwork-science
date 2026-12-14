@@ -181,7 +181,7 @@ function setupMoon(previewDay = 0) {
     slider.value = day.toFixed(1);
     slider.setAttribute('aria-valuetext', `Day ${day.toFixed(1)} of ${lunarMonth}, ${phase}`);
     select.value = String(index);
-    writeMeasures([['Moon phase', phase], ['Lit portion seen from Earth', illuminated], ['Cycle day', day.toFixed(1)]]);
+    writeMeasures([['Moon phase', phase], ['Lit portion seen from Earth', illuminated], ['Cycle day', day.toFixed(1)]], {day});
     drawMoonScene(ctx, day);
     return `${phase}. ${illuminated} illuminated.`;
   }

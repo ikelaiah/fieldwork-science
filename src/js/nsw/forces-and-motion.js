@@ -122,7 +122,7 @@ function setupForces() {
       ['Time', `${time.toFixed(1)} s`], ['Net force', directional(net, 'N')],
       ['Acceleration', directional(acceleration, 'm/s²')], ['Velocity', directional(velocity, 'm/s')],
       ['Displacement', directional(displacement, 'm')]
-    ]);
+    ], {...current, time});
     $('#force-time').value = time;
     $('#force-time-value').textContent = time.toFixed(2) + ' s';
     drawForceScene(ctx, current, time);

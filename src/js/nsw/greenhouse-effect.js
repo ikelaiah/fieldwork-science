@@ -71,7 +71,7 @@ function setupClimate() {
       ['Model surface', `${surfaceTemperature.toFixed(1)} °C`],
       ['Sunlight absorbed', `${Math.round(absorbedSolar)} W/m²`],
       ['Total infrared to space', `${Math.round(direct + atmospheric)} W/m²`]
-    ]);
+    ], {absorption});
     drawClimate(ctx, absorption);
   }
   slider.addEventListener('input', render);
