@@ -26,7 +26,7 @@ function prepareStemLibrary() {
     const words=search.value.toLowerCase().trim().split(/\s+/);
     let count=0;
     stemLabs.forEach((lab,i)=>{
-      const text=[lab.name,lab.sourceTopic,lab.topic,lab.subject,lab.summary,worksheetSearch(lab.id)].join(' ').toLowerCase();
+      const text=[lab.name,lab.sourceTopic,lab.topic,lab.subject,lab.summary,lab.keywords,worksheetSearch(lab.id)].join(' ').toLowerCase();
       const show=(!subject.value||subject.value===lab.subject)&&words.every(word=>text.includes(word));
       host.children[i].hidden=!show;
       if(show)count++;

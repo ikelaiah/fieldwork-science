@@ -126,6 +126,7 @@ registerStemLab({
   subject: SCIENCE,
   topic: 'Electric circuits',
   sourceTopic: "Circuits",
+  keywords: 'electricity electrical current voltage resistance power ohm series parallel',
   summary: 'Configure a source, switch, fuse and two loads, then probe the circuit.',
   description: 'In series, loads share current and divide voltage. In parallel, they share voltage. The fuse opens when the model current exceeds its rating.',
   model: 'Meters and wires are ideal. This model uses positive fixed resistances and instantaneous fuse operation. Resistance is measured with the supply disconnected.',

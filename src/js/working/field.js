@@ -139,14 +139,22 @@ const fieldWorking = {
 
   'circuit-service'(s) {
     if (s.rewiring) return [['Changing connections','Wait for the new wiring to settle.']];
-    const {a,b,source,wiring,closed,blown} = s;
-    const {current,resistance,va,vb} = circuitNet({...s});
+    const {a,b,source,wiring,closed} = s;
+    const trial = {...s};
+    const {current,resistance,va,vb} = circuitNet(trial);
+    const demand = source/resistance;
+    const ia = va/a, ib = vb/b;
     return [
-      ['Resistance', wiring?w`Parallel. 1 ÷ (1/${a} + 1/${b}) Ω`:w`Series. ${a} Ω + ${b} Ω`,w`${resistance} Ω`],
-      ['Current demand',w`${source} V ÷ ${resistance} Ω. Compare with the ${s.limit} A fuse rating.`,w`${source/resistance} A`],
-      ['Supply current',!closed?'The switch is open.':blown?'The blown fuse opens the path.':'The switch is closed and the intact fuse carries the demand.',w`${current} A`],
-      ...[va,vb].map((v,i)=>[i?'Load B':'Load A',w`V = IR = ${wiring?v/(i?b:a):current} A × ${i?b:a} Ω`,w`${v} V`]),
-      closed && ['Fuse voltage',w`Supply − network = ${source} V − ${wiring?va:va+vb} V`,w`${blown?source:0} V`]
+      ['Resistance', wiring?w`Parallel. R = R₁R₂/(R₁ + R₂) = (${a} × ${b}) ÷ (${a} + ${b}) Ω`:w`Series. ${a} Ω + ${b} Ω`,w`${resistance} Ω`],
+      ['Current demand',w`With a complete path, I = V/R = ${source} V ÷ ${resistance} Ω. This ${demand>s.limit?'exceeds':'is within'} the ${s.limit} A fuse rating.`,w`${demand} A`],
+      ['Supply current',!closed?'The switch is open.':trial.blown?'The blown fuse opens the path.':'The switch is closed and the intact fuse carries the demand.',w`${current} A`],
+      ...[va,vb].map((v,i)=>[i?'Load B':'Load A',wiring
+        ? w`Each branch has ${v} V across it. I = V/R = ${v} V ÷ ${i?b:a} Ω.`
+        : w`Both loads carry ${current} A. V = IR = ${current} A × ${i?b:a} Ω.`,
+        wiring?w`${i?ib:ia} A`:w`${v} V`]),
+      wiring && ['Branch total',w`I = I₁ + I₂ = ${ia} A + ${ib} A`,w`${ia+ib} A`],
+      closed && ['Fuse voltage',w`Supply − network = ${source} V − ${wiring?va:va+vb} V`,w`${trial.blown?source:0} V`],
+      ['Load power',w`P = V₁I₁ + V₂I₂ = ${va} V × ${ia} A + ${vb} V × ${ib} A`,w`${va*ia+vb*ib} W`]
     ];
   },
 

@@ -423,6 +423,8 @@
 }
 #working-steps li::before { counter-increment:step; content:counter(step) "."; color:var(--muted); }
 #working-steps strong { color:#235747; text-align:right; }
+.worksheet-notes { border-top:1px solid var(--line); padding:12px 0; font-size:14px; color:var(--muted); }
+.worksheet-notes h3 { font:inherit; font-weight:700; color:var(--ink); }
 .maths-rounding { font-size:13px; color:var(--muted); margin-top:4px; }
 .maths-sheet #working-steps li:last-child { color:#235747; }
 .maths-sheet #working-steps strong { max-width:17em; }
@@ -456,5 +458,8 @@
   #working-steps strong, .maths-sheet #working-steps strong { color:black; max-width:11em; }
   .maths-sheet #working-steps li { padding:6pt 0; font-size:10.5pt; line-height:1.4; }
   .paper-only { display:block; margin-top:14pt; break-inside:avoid; }
-  .worksheet-notes div { height:24pt; border-bottom:1px solid #aaa; }
+  .worksheet-notes { break-inside:avoid; padding:8pt 0 0; font-size:10pt; color:black; }
+  .worksheet-notes .paper-only { margin:0 0 6pt; font-weight:600; }
+  .writing-lines { height:60pt; border-bottom:1px solid #aaa; }
+  .writing-lines::before, .writing-lines::after { content:""; display:block; height:20pt; border-bottom:1px solid #aaa; }
 }

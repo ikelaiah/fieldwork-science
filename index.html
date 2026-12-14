@@ -444,6 +444,8 @@
 }
 #working-steps li::before { counter-increment:step; content:counter(step) "."; color:var(--muted); }
 #working-steps strong { color:#235747; text-align:right; }
+.worksheet-notes { border-top:1px solid var(--line); padding:12px 0; font-size:14px; color:var(--muted); }
+.worksheet-notes h3 { font:inherit; font-weight:700; color:var(--ink); }
 .maths-rounding { font-size:13px; color:var(--muted); margin-top:4px; }
 .maths-sheet #working-steps li:last-child { color:#235747; }
 .maths-sheet #working-steps strong { max-width:17em; }
@@ -477,7 +479,10 @@
   #working-steps strong, .maths-sheet #working-steps strong { color:black; max-width:11em; }
   .maths-sheet #working-steps li { padding:6pt 0; font-size:10.5pt; line-height:1.4; }
   .paper-only { display:block; margin-top:14pt; break-inside:avoid; }
-  .worksheet-notes div { height:24pt; border-bottom:1px solid #aaa; }
+  .worksheet-notes { break-inside:avoid; padding:8pt 0 0; font-size:10pt; color:black; }
+  .worksheet-notes .paper-only { margin:0 0 6pt; font-weight:600; }
+  .writing-lines { height:60pt; border-bottom:1px solid #aaa; }
+  .writing-lines::before, .writing-lines::after { content:""; display:block; height:20pt; border-bottom:1px solid #aaa; }
 }
 </style>
 </head>
@@ -1436,7 +1441,7 @@ const year8To10Experiments = [
     id: 'circuit-builder', year: 9, theme: 'circuits', name: 'Circuit construction bench', topic: 'Energy',
     code: 'SC5-EGY-01', syllabus: 'fab404b99e',
     summary: 'Construct a DC circuit and compare the current in each branch with the total current at the battery.',
-    keywords: 'circuit builder construction free wiring electrical current voltage resistance battery lamp fuse ammeter voltmeter ohmmeter electron flow series parallel',
+    keywords: 'circuit builder construction free wiring electrical electricity current voltage resistance battery lamp fuse ammeter voltmeter ohmmeter electron flow series parallel',
     question: 'What happens to the current from the battery when you add a second branch?',
     description: 'Each brass socket joins the ends of all parts touching it. Each closed loop gives current a path. Put an ammeter in a branch to measure its current, or touch the voltmeter probes to two sockets to measure their potential difference. Remove the battery to measure resistance with the ohmmeter.',
     model: 'The board solves steady DC voltages and currents. The battery has 0.2 Ω internal resistance. Each lead, closed switch, intact fuse and ammeter adds 0.01 Ω. The lamp is a fixed 12 Ω resistance with brightness linked to power. The fuse opens immediately above its rating. OL means there is no conducting path between the probes. Floating means the two points have no common voltage reference.',
@@ -1610,7 +1615,7 @@ const year12Experiments = [
     alternate: {code: 'PY-12-02', url: 'https://curriculum.nsw.edu.au/learning-areas/science/physics-11-12-2025/content/year-12/fae740c732'},
     summary: 'Turn a coil in a magnetic field and compare flux with induced voltage.',
     question: 'At the same coil angle, what happens to the induced voltage when rotation is faster?',
-    keywords: 'Faraday Lenz law magnetic field induction turns waveform electromotive force emf flux peak',
+    keywords: 'electricity Faraday Lenz law magnetic field induction turns waveform electromotive force emf flux peak',
     description: 'A rotating coil changes the magnetic flux through its turns. The induced emf depends on how quickly the linked flux changes. It reaches its largest magnitude when the flux passes through zero.',
     model: 'A coil of fixed area rotates uniformly in a uniform field. The scope shows ideal flux and open-circuit emf at the selected rotation rate. Dragging the coil inspects a chosen angle. Automatic rotation is shown at one eighth of model speed. It omits winding resistance and losses.',
     resource: ['OpenStax · Electric generators and back emf', 'https://openstax.org/books/university-physics-volume-2/pages/13-6-electric-generators-and-back-emf'],
@@ -6717,6 +6722,7 @@ registerStemLab({
   name: 'Solar panel angle',
   subject: SCIENCE,
   topic: 'Solar energy',
+  keywords: 'electricity electrical power watts',
   summary: 'Tilt a solar panel for a low morning Sun or a high midday Sun. See how alignment affects power.',
   description: 'The same beam of sunlight spreads over more panel area when it hits at an angle. Output is highest when the panel face is perpendicular to the incoming light.',
   model: 'The example panel is 1.6 m² and converts 20% of intercepted light to electricity. The Sun stays in the same plane as the panel tilt. Direct light is modelled, with no shade, reflected light or temperature losses.',
@@ -8918,6 +8924,7 @@ registerStemLab({
   subject: SCIENCE,
   topic: 'Electric circuits',
   sourceTopic: "Circuits",
+  keywords: 'electricity electrical current voltage resistance power ohm series parallel',
   summary: 'Configure a source, switch, fuse and two loads, then probe the circuit.',
   description: 'In series, loads share current and divide voltage. In parallel, they share voltage. The fuse opens when the model current exceeds its rating.',
   model: 'Meters and wires are ideal. This model uses positive fixed resistances and instantaneous fuse operation. Resistance is measured with the supply disconnected.',
@@ -12253,7 +12260,7 @@ function prepareStemLibrary() {
     const words=search.value.toLowerCase().trim().split(/\s+/);
     let count=0;
     stemLabs.forEach((lab,i)=>{
-      const text=[lab.name,lab.sourceTopic,lab.topic,lab.subject,lab.summary,worksheetSearch(lab.id)].join(' ').toLowerCase();
+      const text=[lab.name,lab.sourceTopic,lab.topic,lab.subject,lab.summary,lab.keywords,worksheetSearch(lab.id)].join(' ').toLowerCase();
       const show=(!subject.value||subject.value===lab.subject)&&words.every(word=>text.includes(word));
       host.children[i].hidden=!show;
       if(show)count++;
@@ -12869,6 +12876,23 @@ function setupComparison() {
 }
 
 // working/nsw.js
+// Follow the supply leads up to the first loads. Count only currents crossing
+// that boundary, so two resistors in series never get added as parallel paths.
+function patchSupplyBranches(parts,cell) {
+  if (!parts[cell]) return [];
+  const supply = new Set([parts[cell].a]);
+  for (const socket of supply) {
+    for (const p of parts) {
+      if (p.open || ['cell','lamp','resistor'].includes(p.kind)) continue;
+      if (p.a===socket) supply.add(p.b);
+      if (p.b===socket) supply.add(p.a);
+    }
+  }
+  if (supply.has(parts[cell].b)) return [];
+  return parts.flatMap((p,i)=>!p.open && i!==cell && supply.has(p.a)!==supply.has(p.b)
+    ? [{index:i, sign:supply.has(p.a)?1:-1}] : []);
+}
+
 const nswWorking = {
   'seedling-light-trial'({shade, day}) {
     const light = [.25, .5, 1][shade];
@@ -12983,14 +13007,20 @@ const nswWorking = {
 
   'circuits-lab'(s) {
     if (s.rewiring) return [['Changing connections', 'Wait for the wiring to settle before taking a reading.']];
-    const series = s.mode === 'series', r = series?24:6;
+    const series = s.mode === 'series', r = series ? 2*lampResistance : lampResistance/2;
     const {totalCurrent, lampVoltage, lampPower, potentials, measuredVoltage} = circuitReadings(s);
+    const lampCurrent = lampVoltage/lampResistance, power = 2*lampPower;
     const [red,black] = s.terminals;
     return [
-      ['Lamp network', series?'Series. R = 12 Ω + 12 Ω':'Parallel. R = 1 ÷ (1/12 + 1/12) Ω', w`${r} Ω`],
+      ['Lamp network', series?w`Series. R = ${lampResistance} Ω + ${lampResistance} Ω`:w`Parallel. Two equal branches give R = ${lampResistance} Ω ÷ 2.`, w`${r} Ω`],
       ['Supply current', s.closed?w`I = V/R = ${s.voltage} V ÷ ${r} Ω`:w`Open switch at ${s.voltage} V. No complete path.`, w`${totalCurrent.toFixed(2)} A`],
-      ['Each lamp', s.closed?w`${s.voltage} V ÷ ${series?2:1}`:'No current through the lamps.', w`${lampVoltage} V`],
-      ['Lamp power', w`P = V²/R = (${lampVoltage} V)² ÷ 12 Ω`, w`${lampPower.toFixed(2)} W`],
+      ['Lamp voltage', !s.closed ? 'The open switch disconnects the lamps.' : series
+        ? w`Equal lamps share the supply voltage equally. ${s.voltage} V ÷ 2.`
+        : w`Both lamps connect across the same ${s.voltage} V supply. Each gets the full voltage.`, w`${lampVoltage} V`],
+      ['Current per lamp',w`I = V/R = ${lampVoltage} V ÷ ${lampResistance} Ω. ${series?'The same current passes through both lamps.':'Add the two branch currents to check the supply current.'}`,w`${lampCurrent} A`],
+      ['Lamp power', w`P = V²/R = (${lampVoltage} V)² ÷ ${lampResistance} Ω`, w`${lampPower.toFixed(2)} W`],
+      ['Both lamps',w`Total power = 2 × ${lampPower} W. Check with the supply. P = VI = ${s.voltage} V × ${totalCurrent} A.`,w`${power} W`],
+      ['Energy in one hour',w`Keep the switch ${s.closed?'closed':'open'}. E = Pt = ${power} W × 1 h. In joules, ${power} W × 3600 s = ${power*3600} J.`,w`${power} Wh`],
       !s.moving && ['Probe voltage', w`${circuitContacts[red]} minus ${circuitContacts[black]} = ${potentials[red]} V − ${potentials[black]} V`, w`${measuredVoltage} V`]
     ];
   },
@@ -12998,13 +13028,19 @@ const nswWorking = {
   'circuit-builder'({parts, result, cell, selected, tool, probes}) {
     const rows = [['Circuit model', 'Balance current into and out of each socket. Use 0.2 Ω inside the battery and 0.01 Ω per closed lead, switch, ammeter or fuse.']];
     const {volts,amps} = result;
-    for (const i of new Set([cell,selected])) {
+    const branches = patchSupplyBranches(parts,cell);
+    for (const i of new Set([cell,...branches.map(b=>b.index),selected])) {
       const p = parts[i];
       if (!p) continue;
       const label = w`${patchParts[p.kind]} ${patchName(p.a)}–${patchName(p.b)}`;
       rows.push([label, p.open?'Open path. No current flows.':
         w`|(${volts[p.a]} V) − (${volts[p.b]} V)${p.kind==='cell'?w` − ${p.value} V`:''}| ÷ ${patchResistance(p)} Ω`,
         w`${Math.abs(amps[i]).toFixed(2)} A`]);
+    }
+    if (branches.length) {
+      const currents = branches.map(({index,sign})=>sign*amps[index]);
+      const sum = currents.reduce((a,b)=>a+b,0);
+      rows.push(['Branch total',w`Add the currents leaving the supply through the first loads. ${currents.map(i=>w`${i} A`).join(' + ')}. Compare with ${Math.abs(amps[cell])} A at the battery.`,w`${sum} A`]);
     }
     if (!parts.length) rows.push(['Start a circuit','Add a battery and a load, then join the return path.']);
     if (probes.length===2 && ['volts','ohms'].includes(tool)) {
@@ -13686,14 +13722,22 @@ const fieldWorking = {
 
   'circuit-service'(s) {
     if (s.rewiring) return [['Changing connections','Wait for the new wiring to settle.']];
-    const {a,b,source,wiring,closed,blown} = s;
-    const {current,resistance,va,vb} = circuitNet({...s});
+    const {a,b,source,wiring,closed} = s;
+    const trial = {...s};
+    const {current,resistance,va,vb} = circuitNet(trial);
+    const demand = source/resistance;
+    const ia = va/a, ib = vb/b;
     return [
-      ['Resistance', wiring?w`Parallel. 1 ÷ (1/${a} + 1/${b}) Ω`:w`Series. ${a} Ω + ${b} Ω`,w`${resistance} Ω`],
-      ['Current demand',w`${source} V ÷ ${resistance} Ω. Compare with the ${s.limit} A fuse rating.`,w`${source/resistance} A`],
-      ['Supply current',!closed?'The switch is open.':blown?'The blown fuse opens the path.':'The switch is closed and the intact fuse carries the demand.',w`${current} A`],
-      ...[va,vb].map((v,i)=>[i?'Load B':'Load A',w`V = IR = ${wiring?v/(i?b:a):current} A × ${i?b:a} Ω`,w`${v} V`]),
-      closed && ['Fuse voltage',w`Supply − network = ${source} V − ${wiring?va:va+vb} V`,w`${blown?source:0} V`]
+      ['Resistance', wiring?w`Parallel. R = R₁R₂/(R₁ + R₂) = (${a} × ${b}) ÷ (${a} + ${b}) Ω`:w`Series. ${a} Ω + ${b} Ω`,w`${resistance} Ω`],
+      ['Current demand',w`With a complete path, I = V/R = ${source} V ÷ ${resistance} Ω. This ${demand>s.limit?'exceeds':'is within'} the ${s.limit} A fuse rating.`,w`${demand} A`],
+      ['Supply current',!closed?'The switch is open.':trial.blown?'The blown fuse opens the path.':'The switch is closed and the intact fuse carries the demand.',w`${current} A`],
+      ...[va,vb].map((v,i)=>[i?'Load B':'Load A',wiring
+        ? w`Each branch has ${v} V across it. I = V/R = ${v} V ÷ ${i?b:a} Ω.`
+        : w`Both loads carry ${current} A. V = IR = ${current} A × ${i?b:a} Ω.`,
+        wiring?w`${i?ib:ia} A`:w`${v} V`]),
+      wiring && ['Branch total',w`I = I₁ + I₂ = ${ia} A + ${ib} A`,w`${ia+ib} A`],
+      closed && ['Fuse voltage',w`Supply − network = ${source} V − ${wiring?va:va+vb} V`,w`${trial.blown?source:0} V`],
+      ['Load power',w`P = V₁I₁ + V₂I₂ = ${va} V × ${ia} A + ${vb} V × ${ib} A`,w`${va*ia+vb*ib} W`]
     ];
   },
 
@@ -14101,8 +14145,11 @@ function worksheetMarkup(lab) {
     <p id="working-inputs"></p>
     ${maths ? '<p class="maths-rounding">Keep full precision as you work. Decimal answers may be rounded.</p>' : ''}
     <ol id="working-steps"></ol>
-    <div class="paper-only worksheet-notes">${maths ? '<h3>Your working</h3>' : `<h3>Check your results</h3><p>${lab.question}</p>`}
-      <div></div><div></div><div></div>
+    <div class="worksheet-notes">
+      ${maths ? '' : `<p class="paper-only">${lab.question}</p>`}
+      <h3>Your working (optional)</h3>
+      <p>Check a step or try different inputs on paper. You don’t need to repeat the full solution.</p>
+      <div class="writing-lines" aria-hidden="true"></div>
     </div>
   </section>`;
 }

@@ -26,8 +26,11 @@ function worksheetMarkup(lab) {
     <p id="working-inputs"></p>
     ${maths ? '<p class="maths-rounding">Keep full precision as you work. Decimal answers may be rounded.</p>' : ''}
     <ol id="working-steps"></ol>
-    <div class="paper-only worksheet-notes">${maths ? '<h3>Your working</h3>' : `<h3>Check your results</h3><p>${lab.question}</p>`}
-      <div></div><div></div><div></div>
+    <div class="worksheet-notes">
+      ${maths ? '' : `<p class="paper-only">${lab.question}</p>`}
+      <h3>Your working (optional)</h3>
+      <p>Check a step or try different inputs on paper. You don’t need to repeat the full solution.</p>
+      <div class="writing-lines" aria-hidden="true"></div>
     </div>
   </section>`;
 }

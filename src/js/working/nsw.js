@@ -1,3 +1,20 @@
+// Follow the supply leads up to the first loads. Count only currents crossing
+// that boundary, so two resistors in series never get added as parallel paths.
+function patchSupplyBranches(parts,cell) {
+  if (!parts[cell]) return [];
+  const supply = new Set([parts[cell].a]);
+  for (const socket of supply) {
+    for (const p of parts) {
+      if (p.open || ['cell','lamp','resistor'].includes(p.kind)) continue;
+      if (p.a===socket) supply.add(p.b);
+      if (p.b===socket) supply.add(p.a);
+    }
+  }
+  if (supply.has(parts[cell].b)) return [];
+  return parts.flatMap((p,i)=>!p.open && i!==cell && supply.has(p.a)!==supply.has(p.b)
+    ? [{index:i, sign:supply.has(p.a)?1:-1}] : []);
+}
+
 const nswWorking = {
   'seedling-light-trial'({shade, day}) {
     const light = [.25, .5, 1][shade];
@@ -112,14 +129,20 @@ const nswWorking = {
 
   'circuits-lab'(s) {
     if (s.rewiring) return [['Changing connections', 'Wait for the wiring to settle before taking a reading.']];
-    const series = s.mode === 'series', r = series?24:6;
+    const series = s.mode === 'series', r = series ? 2*lampResistance : lampResistance/2;
     const {totalCurrent, lampVoltage, lampPower, potentials, measuredVoltage} = circuitReadings(s);
+    const lampCurrent = lampVoltage/lampResistance, power = 2*lampPower;
     const [red,black] = s.terminals;
     return [
-      ['Lamp network', series?'Series. R = 12 Ω + 12 Ω':'Parallel. R = 1 ÷ (1/12 + 1/12) Ω', w`${r} Ω`],
+      ['Lamp network', series?w`Series. R = ${lampResistance} Ω + ${lampResistance} Ω`:w`Parallel. Two equal branches give R = ${lampResistance} Ω ÷ 2.`, w`${r} Ω`],
       ['Supply current', s.closed?w`I = V/R = ${s.voltage} V ÷ ${r} Ω`:w`Open switch at ${s.voltage} V. No complete path.`, w`${totalCurrent.toFixed(2)} A`],
-      ['Each lamp', s.closed?w`${s.voltage} V ÷ ${series?2:1}`:'No current through the lamps.', w`${lampVoltage} V`],
-      ['Lamp power', w`P = V²/R = (${lampVoltage} V)² ÷ 12 Ω`, w`${lampPower.toFixed(2)} W`],
+      ['Lamp voltage', !s.closed ? 'The open switch disconnects the lamps.' : series
+        ? w`Equal lamps share the supply voltage equally. ${s.voltage} V ÷ 2.`
+        : w`Both lamps connect across the same ${s.voltage} V supply. Each gets the full voltage.`, w`${lampVoltage} V`],
+      ['Current per lamp',w`I = V/R = ${lampVoltage} V ÷ ${lampResistance} Ω. ${series?'The same current passes through both lamps.':'Add the two branch currents to check the supply current.'}`,w`${lampCurrent} A`],
+      ['Lamp power', w`P = V²/R = (${lampVoltage} V)² ÷ ${lampResistance} Ω`, w`${lampPower.toFixed(2)} W`],
+      ['Both lamps',w`Total power = 2 × ${lampPower} W. Check with the supply. P = VI = ${s.voltage} V × ${totalCurrent} A.`,w`${power} W`],
+      ['Energy in one hour',w`Keep the switch ${s.closed?'closed':'open'}. E = Pt = ${power} W × 1 h. In joules, ${power} W × 3600 s = ${power*3600} J.`,w`${power} Wh`],
       !s.moving && ['Probe voltage', w`${circuitContacts[red]} minus ${circuitContacts[black]} = ${potentials[red]} V − ${potentials[black]} V`, w`${measuredVoltage} V`]
     ];
   },
@@ -127,13 +150,19 @@ const nswWorking = {
   'circuit-builder'({parts, result, cell, selected, tool, probes}) {
     const rows = [['Circuit model', 'Balance current into and out of each socket. Use 0.2 Ω inside the battery and 0.01 Ω per closed lead, switch, ammeter or fuse.']];
     const {volts,amps} = result;
-    for (const i of new Set([cell,selected])) {
+    const branches = patchSupplyBranches(parts,cell);
+    for (const i of new Set([cell,...branches.map(b=>b.index),selected])) {
       const p = parts[i];
       if (!p) continue;
       const label = w`${patchParts[p.kind]} ${patchName(p.a)}–${patchName(p.b)}`;
       rows.push([label, p.open?'Open path. No current flows.':
         w`|(${volts[p.a]} V) − (${volts[p.b]} V)${p.kind==='cell'?w` − ${p.value} V`:''}| ÷ ${patchResistance(p)} Ω`,
         w`${Math.abs(amps[i]).toFixed(2)} A`]);
+    }
+    if (branches.length) {
+      const currents = branches.map(({index,sign})=>sign*amps[index]);
+      const sum = currents.reduce((a,b)=>a+b,0);
+      rows.push(['Branch total',w`Add the currents leaving the supply through the first loads. ${currents.map(i=>w`${i} A`).join(' + ')}. Compare with ${Math.abs(amps[cell])} A at the battery.`,w`${sum} A`]);
     }
     if (!parts.length) rows.push(['Start a circuit','Add a battery and a load, then join the return path.']);
     if (probes.length===2 && ['volts','ohms'].includes(tool)) {

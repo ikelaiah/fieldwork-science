@@ -12,6 +12,7 @@ registerStemLab({
   name: 'Solar panel angle',
   subject: SCIENCE,
   topic: 'Solar energy',
+  keywords: 'electricity electrical power watts',
   summary: 'Tilt a solar panel for a low morning Sun or a high midday Sun. See how alignment affects power.',
   description: 'The same beam of sunlight spreads over more panel area when it hits at an angle. Output is highest when the panel face is perpendicular to the incoming light.',
   model: 'The example panel is 1.6 m² and converts 20% of intercepted light to electricity. The Sun stays in the same plane as the panel tilt. Direct light is modelled, with no shade, reflected light or temperature losses.',

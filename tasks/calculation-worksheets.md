@@ -2,7 +2,7 @@
 
 **95 labs have worksheets** across NSW science (30), STEM science (47) and mathematics (18). Search either catalogue for **worksheet**, or use the links below. The links open a fresh trial in the local [Fieldwork Science build](../index.html).
 
-Change a setting, collect any required measurements and pause moving experiments at the time you want to study. Below the controls, look for **Worked calculations** in science or **Worked solution** in mathematics. **Print worksheet** prints the current trial with a study question and space for your own working. Choose Save as PDF in the print dialog to keep a digital copy.
+Change a setting, collect any required measurements and pause moving experiments at the time you want to study. Below the controls, look for **Worked calculations** in science or **Worked solution** in mathematics. **Print worksheet** prints the current trial with a study question and optional space to check a step or try different inputs on paper. Students can use the worked solution without repeating it. Choose Save as PDF in the print dialog to keep a digital copy.
 
 The sheets use the lab models and their current inputs. Some values are rounded for display. A numerical match checks the calculation within the model. For assumptions and limitations, see the [lesson review](lesson-review.md).
 
@@ -21,8 +21,8 @@ The sheets use the lab models and their current inputs. Some values are rounded 
 | [Pendulum data lab](../index.html#pendulum-data-lab) | Period, trial mean and range (s) |
 | [Breathing and blood flow](../index.html#breathing-and-blood-flow) | Time per breath and heartbeat (s) |
 | [Inside the first 18 elements](../index.html#first-18-elements) | Proton, neutron and electron counts |
-| [Circuits on a lab bench](../index.html#circuits-lab) | Equivalent resistance, current, voltage and lamp power (Ω, A, V, W) |
-| [Circuit construction bench](../index.html#circuit-builder) | Branch currents and meter readings (A, V, Ω) |
+| [Circuits on a lab bench](../index.html#circuits-lab) | Equivalent resistance, current, voltage, lamp power and energy over one hour (Ω, A, V, W, Wh, J) |
+| [Circuit construction bench](../index.html#circuit-builder) | Branch currents, current balance and meter readings (A, V, Ω) |
 | [How the body remembers](../index.html#immune-memory) | Antibody response over time (relative scale) |
 | [Greenhouse effect explorer](../index.html#greenhouse-effect) | Radiation balance and temperature (W/m², °C) |
 | [Rainfall evidence lab](../index.html#rainfall-evidence) | Mean rainfall and fitted trend (mm, mm/decade) |
@@ -94,7 +94,7 @@ The sheets use the lab models and their current inputs. Some values are rounded 
 | [Seedling growth window](../index.html#seedling-window) | Expected trait frequency and plant height (%, cm) |
 | [Unknown parent test cross](../index.html#parent-detective) | Test cross probabilities and observed frequencies (%) |
 | [Coastal carbonate lab](../index.html#coastal-carbon) | pH, carbonate species and saturation (µmol/L, unitless indices) |
-| [Fused circuit workbench](../index.html#circuit-service) | Network resistance, current, load and fuse voltages (Ω, A, V) |
+| [Fused circuit workbench](../index.html#circuit-service) | Network resistance, branch currents, load and fuse voltages and power (Ω, A, V, W) |
 | [Paired crop plots](../index.html#trait-plots) | Control and trait yields and difference (index points) |
 | [Optical prism table](../index.html#prism-table) | Dispersion, refraction and deviation (nm, °) |
 

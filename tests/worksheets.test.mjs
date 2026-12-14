@@ -214,3 +214,57 @@ test('the cable minimum holds for all 32 networks and fitted lines agree with bo
   assert.equal(answer('fit-a-line',line,'Best slope'),'2.8619 L/s');
   assert.equal(answer('fit-a-line',{...line,outlier:1},'Best slope'),'1.67024 L/s');
 });
+
+test('practice space is explicitly optional in the shared on-screen and printed content',()=>{
+  for (const lab of [...nsw,...stemLabs].filter(lab=>worksheets[lab.id])) {
+    const markup = model.worksheetMarkup(lab);
+    assert.match(markup,/<div class="worksheet-notes">/,lab.id);
+    assert.match(markup,/<h3>Your working \(optional\)<\/h3>/,lab.id);
+    assert.match(markup,/Check a step or try different inputs on paper/,lab.id);
+    assert.match(markup,/You don’t need to repeat the full solution/,lab.id);
+  }
+});
+
+test('electricity worksheets are searchable and account for both lamps over one hour',()=>{
+  const labs = [...nsw,...stemLabs].filter(lab=>worksheets[lab.id] && lab.keywords?.includes('electricity'));
+  assert.deepEqual(labs.map(lab=>lab.id).sort(),['ac-generator','circuit-builder','circuit-service','circuits-lab','solar-panel-angle']);
+  const s = {mode:'series',voltage:5,closed:true,terminals:[2,3]};
+  assert.equal(answer('circuits-lab',s,'Energy in one hour'),'1.04167 Wh');
+  const parallel = {...s,mode:'parallel'};
+  assert.equal(answer('circuits-lab',parallel,'Energy in one hour'),'4.16667 Wh');
+  assert.match(steps('circuits-lab',parallel).find(r=>r[0]==='Energy in one hour')[1],/15000 J/);
+  assert.equal(answer('circuits-lab',{...s,closed:false},'Energy in one hour'),'0 Wh');
+});
+
+test('the circuit construction sheet adds parallel currents without double counting series loads',()=>{
+  function check(parts,expected) {
+    const result = model.patchSettle(parts);
+    const board = {parts,result,cell:0,selected:1,probes:[],tool:'inspect'};
+    assert.equal(model.patchSupplyBranches(parts,0).length,expected);
+    const total = answer('circuit-builder',board,'Branch total');
+    assert.equal(total,expected ? model.workNumber(Math.abs(result.amps[0]))+' A' : undefined);
+  }
+  const parallel = model.patchExample('parallel');
+  check(parallel,2);
+  const resistor = parallel.find(p=>p.kind==='resistor');
+  [resistor.a,resistor.b] = [resistor.b,resistor.a];
+  check(parallel,2);
+  resistor.open = true;
+  check(parallel,1);
+  const series = model.patchExample('lamp');
+  series[4] = model.patchPart('resistor',8,13,12);
+  check(series,1);
+  series[1].open = true;
+  check(series,0);
+});
+
+test('fused circuit shows actual branch currents and load power separately from demand',()=>{
+  const s = {closed:1,blown:false,source:6,a:6,b:12,wiring:1,limit:2};
+  assert.equal(answer('circuit-service',s,'Load A'),'1 A');
+  assert.equal(answer('circuit-service',s,'Load B'),'0.5 A');
+  assert.equal(answer('circuit-service',s,'Branch total'),'1.5 A');
+  assert.equal(answer('circuit-service',s,'Load power'),'9 W');
+  assert.equal(answer('circuit-service',{...s,limit:1},'Load power'),'0 W');
+  assert.equal(answer('circuit-service',{...s,closed:0},'Branch total'),'0 A');
+  assert.equal(answer('circuit-service',{...s,wiring:0},'Load power'),'2 W');
+});
