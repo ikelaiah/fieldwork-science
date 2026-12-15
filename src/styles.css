@@ -38,10 +38,10 @@
     background: #202d33; color: #fff9ec;
   }
   .cover-image, .cover::after { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; }
-  .cover-image { object-fit: cover; object-position: 61% center; }
+  .cover-image { object-fit: cover; object-position: 70% 54%; }
   .cover::after {
-    content: ''; background: linear-gradient(180deg, #101b2ca8, transparent 22%, transparent 47%, #0a172186),
-      linear-gradient(90deg, #101a2575, transparent 68%);
+    content: ''; background: linear-gradient(180deg, #101b2cc9, transparent 23%, transparent 58%, #0a17218c),
+      linear-gradient(90deg, #101a259e, transparent 66%);
   }
   .cover .wrap { width: min(1650px, 89%); }
   .cover-nav { justify-content: flex-start; gap: 28px; border-bottom: 1px solid #fff9ec66; }
@@ -155,8 +155,11 @@
   .collection-switch a:hover { color: #284b39; }
   @media (max-width: 700px) {
     .cover { min-height: clamp(510px,90svh,850px); }
-    .cover-image { object-position: 78% center; }
-    .cover-story h1 { font-size: clamp(70px,16vw,112px); }
+    .cover::after {
+      background: linear-gradient(180deg, #101b2ccc, transparent 25%, #0a17213d 43%, #0a1721c7 87%),
+        linear-gradient(90deg, #101a254d, transparent 75%);
+    }
+    .cover-story h1 { font-size: clamp(56px,16vw,112px); }
     .cover-story p { max-width: 31ch; }
     .cover-nav.nav { gap: 13px; }
     .cover-nav .brand { font-size: 16px; gap: 7px; }

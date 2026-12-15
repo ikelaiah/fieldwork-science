@@ -123,7 +123,7 @@ async function embedImages() {
 }
 
 async function build() {
-  const coverPath = 'artwork/blue-mountains-dawn.jpg';
+  const coverPath = 'artwork/wentworth-falls.jpg';
   const [template, styles, vendor, images, cover, guideStyles, ...sources] = await Promise.all([
     readText(new URL('index.template.html', source)),
     readText(new URL('styles.css', source)),
