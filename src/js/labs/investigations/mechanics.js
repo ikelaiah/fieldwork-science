@@ -10,8 +10,8 @@ registerStemLab({
   description:'Each hanging load turns the beam about its pivot. Compare force multiplied by perpendicular distance with the beam horizontal.',
   model:'The beam is uniform and pivoted at its centre. The display shows the initial turning direction and a small stop-limited tilt.',
   investigation:['Put 2 N at 30 cm on the left and 3 N at 30 cm on the right. Predict which side will fall and capture A.',
-    'Move just the right load until the beam balances. Capture B and calculate each moment in N m.',
-    'Double one force and halve its distance. Predict whether the balance changes, then check.'],
+    'Keep the left side fixed. Move only the right load until the beam balances. Capture B. Which load is nearer the pivot?',
+    'Double the left force and halve its distance. Predict and check the balance. Extension. Divide centimetres by 100, then multiply force by distance in metres to compare turning moments in N m.'],
   controls:[rangeControl('leftForce','Left load',1,6,2,1,'N'),rangeControl('leftArm','Left distance',5,40,30,5,'cm'),rangeControl('rightForce','Right load',1,6,3,1,'N'),rangeControl('rightArm','Right distance',5,40,20,5,'cm')],
   paint(ctx,s){
     const m=leverTrial(s), angle=-m.tilt*.09;
@@ -21,7 +21,9 @@ registerStemLab({
     roundBox(ctx,-151,-5,302,10,2,'#d6b078');
     for(let cm=-40;cm<=40;cm+=5)line(ctx,cm*3.5,-7,cm*3.5,cm%10?0:5,'#514941',2);
     for(const [x,f] of [[-s.leftArm*3.5,s.leftForce],[s.rightArm*3.5,s.rightForce]]){
-      line(ctx,x,6,x,29,pale);roundBox(ctx,x-14,28,28,8+5*f,4,gold);
+      ctx.save();ctx.translate(x,5);ctx.rotate(-angle);
+      line(ctx,0,0,0,24,pale);roundBox(ctx,-14,23,28,8+5*f,4,gold);
+      ctx.restore();
     }
     ctx.restore();
     labText(ctx,'Moments about the pivot',359,96,20);
@@ -42,11 +44,11 @@ registerStemLab({
   id:'springs-and-elastic-limits',name:'Springs and elastic limits',subject:SCIENCE,topic:'Elasticity',book:'physics',
   summary:'Load a spring, measure its extension and look for a permanent change after unloading.',
   question:'How can a force–extension graph reveal a stretched spring?',
-  description:'Measure from the original unloaded length. On the plot, the slope of force against extension in metres gives stiffness in N/m.',
+  description:'Measure from the original unloaded length. On a straight elastic segment, the slope of force against extension in metres gives stiffness in N/m. Beyond the elastic limit, permanent stretching also contributes to the extension.',
   model:'The spring is elastic to 4 N. Beyond that point the model adds 2 cm of permanent extension for each extra newton of maximum load. It omits oscillations.',
   investigation:['On a fresh 50 N/m spring, capture the extension at 2 N. Predict the extension at 4 N and capture B there.',
-    'Divide the change in force by the change in extension in metres. Compare your fitted slope with the selected stiffness.',
-    'Increase the load to 6 N and unload to 0 N. Measure the permanent extension, then use Reset for a fresh spring.'],
+    'Convert the extensions from cm to m. Divide the change in force by the change in extension and compare with the stiffness in N/m.',
+    'Increase the load to 6 N, then unload to 0 N. Does the graph return to zero extension? Compare the remaining stretch with a fresh spring after Reset.'],
   controls:[rangeControl('force','Applied load',0,8,2,.5,'N'),rangeControl('k','Fresh spring stiffness',40,100,50,5,'N/m')],
   initial:()=>({peak:2}),changed(s,key){s.peak=key==='k'?s.force:Math.max(s.force,s.peak);},
   paint(ctx,s){
@@ -54,7 +56,7 @@ registerStemLab({
     apparatusPlate(ctx,'Load and extension','Reference length is the length of the original unloaded spring.');
     line(ctx,70,87,245,87,pale,7);
     for(let i=0;i<26;i++)line(ctx,155+(i===0?0:i%2?14:-14),91+(end-91)*i/26,155+(i===25?0:i%2?-14:14),91+(end-91)*(i+1)/26,blue,3);
-    roundBox(ctx,137,end,36,15+s.force*2,4,gold);
+    if(s.force>0)roundBox(ctx,137,end,36,15+s.force*2,4,gold);
     labText(ctx,'Force (N)',365,94,16);
     const x=v=>389+v*950,y=f=>328-f*25;
     for(let f=0;f<=8;f+=2){line(ctx,389,y(f),670,y(f),'#49616e');labText(ctx,f,378,y(f),13,pale,'right');}
@@ -81,16 +83,19 @@ registerStemLab({
   description:'The water closes one end of the air column. Resonance occurs when an odd number of quarter wavelengths fits between the water and the open end.',
   model:'The scale ignores end correction. The response is a normalised resonance indicator, and the speed is uniform throughout the air column.',
   investigation:['Set 400 Hz and 336 m/s. Move the air-column length slowly from 10 cm towards the first peak. Mark it.',
-    'Find and mark the next peak. Capture the two marks and double their separation in metres to estimate wavelength.',
+    'Find and mark the next peak. Subtract the marked lengths and convert cm to m. The gap is half a wavelength in this tube. Use it to estimate the wavelength.',
     'Multiply that wavelength by the frequency. Compare your result with the sound-speed setting.'],
   controls:[rangeControl('length','Air-column length',10,120,21,.5,'cm'),rangeControl('frequency','Tone frequency',350,600,400,10,'Hz'),rangeControl('speed','Sound speed',320,360,336,2,'m/s')],
   initial:()=>({marks:[]}),changed(s,key){if(key!=='length')s.marks=[];},
-  actions:[['Mark this length',s=>{s.marks=[...s.marks.slice(-1),s.length];}]],
+  actions:[['Mark this length',s=>{
+    if(s.marks.at(-1)===s.length){s.message='Move to the next peak before marking again.';return;}
+    s.marks=[...s.marks.slice(-1),s.length];
+  }]],
   paint(ctx,s){
     const response=l=>tubeResponse(l/100,s.frequency,s.speed),x=l=>375+(l-10)*2.75,y=v=>326-176*v;
     apparatusPlate(ctx,'Resonance tube','Measure the distance between two neighbouring response peaks.');
     line(ctx,122,89,122,357,blue,4);line(ctx,122,357,194,357,blue,4);line(ctx,194,357,194,89,blue,4);
-    const surface=97+2*s.length;
+    const surface=89+2*s.length;
     roundBox(ctx,126,surface,64,353-surface,3,'#5399b3');
     labText(ctx,'Open end',155,72,15,pale,'center');labText(ctx,'Water seal',155,377,15,pale,'center');
     labText(ctx,'Relative response',367,99,18);

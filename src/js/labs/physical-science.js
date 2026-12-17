@@ -4,6 +4,10 @@ function spectrumColour(l) {
 }
 const spectralLines=[[410.2,434.0,486.1,656.3],[447.1,501.6,587.6,667.8],[518.4,589.0,589.6]];
 registerStemLab({
+  describe(s) {
+    return 'Rest and observed wavelengths in nm. '+spectralLines[s.kind].map(line=>
+      line+' shifts to '+fmt(line*(1+s.v/299792.458),1)).join('. ');
+  },
   id: 'stellar-fingerprint',
   name: 'Stellar fingerprint',
   subject: SCIENCE,
@@ -11,7 +15,7 @@ registerStemLab({
   sourceTopic: "Star Spectra",
   summary: 'Match absorption lines and see how motion shifts their wavelengths.',
   description: 'Elements absorb at characteristic wavelengths. Radial motion shifts their lines together. Wien’s law relates the continuum peak to surface temperature.',
-  model: 'Line strengths are illustrative. The spectrum shows selected lines, and low-speed Doppler shifts use v/c. Temperature and line selection can be varied independently.',
+  model: 'The continuum and its peak are shown in the star’s rest frame. Only the selected lines show the low-speed Doppler shift v/c. In real spectra the continuum shifts too. Line strengths are illustrative.',
   question: 'Does increasing temperature shift a spectral line in the same way as radial motion?',
   book: 'astronomy',
   controls: [choiceControl('kind','Line set',['Hydrogen','Helium','Magnesium and sodium']),rangeControl('v','Receding velocity',-3000,3000,1200,100,'km/s'),rangeControl('temp','Temperature',3000,12000,5700,100,'K')],
@@ -28,11 +32,16 @@ registerStemLab({
     for(let l=400;l<=700;l+=50)labText(ctx,l,x(l),330,14,pale,'center');labText(ctx,'Wavelength (nm)',357,367,17,pale,'center');
     return [['First rest line',fmt(lines[0],1)+' nm'],['Observed line',fmt(lines[0]*(1+s.v/299792.458),1)+' nm'],['Continuum peak',fmt(2897772/s.temp,0)+' nm']];}
 });
-const alleles=['PP','Pp','pp'];
+
+const alleleLabels=['PP (two capitals)','Pp (one capital)','pp (both lowercase)'];
 function purpleChance(a,b){return 1-[0,.5,1][a]*[0,.5,1][b];}
 function plantGrow(s){s.day=Math.min(28,s.day+1);}
 function sow(s){s.day=0;s.seeds=Array.from({length:18},()=>Math.random()<purpleChance(s.a,s.b));}
 registerStemLab({
+  describe(s) {
+    const genotype=i=>['two capital P alleles','one capital P and one lowercase p','two lowercase p alleles'][i];
+    return 'Parent A has '+genotype(s.a)+'. Parent B has '+genotype(s.b)+'.';
+  },
   id: 'seedling-window',
   name: 'Seedling growth window',
   subject: SCIENCE,
@@ -40,10 +49,10 @@ registerStemLab({
   sourceTopic: "Fast Plants 1 - Growth and Genetics",
   summary: 'Cross two model parents, grow a tray and compare inherited stem colour with height.',
   description: 'Each offspring receives one allele from each parent. In this single-locus model P is dominant. Light changes the model growth rate while the inherited alleles stay fixed.',
-  model: 'Height follows an illustrative growth curve under constant light. Stem colour becomes scorable after the third day.',
+  model: 'Height follows an illustrative growth curve under constant light. Stem colour can be scored from day 3.',
   question: 'Which affects the inherited ratio in this model: changing the light or changing a parent?',
   book: 'biology',
-  controls: [choiceControl('a','Parent A',alleles,1),choiceControl('b','Parent B',alleles,1),rangeControl('light','Light index',.25,1,.75,.05)],
+  controls: [choiceControl('a','Parent A',alleleLabels,1),choiceControl('b','Parent B',alleleLabels,1),rangeControl('light','Light index',.25,1,.75,.05)],
   paint: (ctx,s)=>{
     const h=18*s.light*(1-Math.exp(-s.day/12)),observed=s.seeds.filter(Boolean).length;
     plate(ctx,'Greenhouse tray','Day '+s.day+' · individual stems are colour-coded after germination.');
@@ -65,21 +74,21 @@ registerStemLab({
   topic: 'Genetic inference',
   sourceTopic: "Fast Plants 2 - Mystery Parent",
   summary: 'Use offspring counts to infer the genotype of a purple-stemmed parent.',
-  description: 'A purple plant can be PP or Pp in this model. Crossing it with pp can reveal a recessive allele. Several purple offspring alone cannot prove that the parent is PP.',
+  description: 'A purple plant can have two dominant alleles (PP) or just one (Pp). Crossing it with a green plant (pp, two recessive alleles) can reveal a recessive allele. Several purple offspring alone cannot prove the parent has two dominant alleles.',
   model: 'Draws are independent. Every offspring is equally likely to survive and be scored.',
   question: 'How much evidence do five purple offspring provide compared with twenty?',
   book: 'biology',
-  controls: [choiceControl('guess','Your hypothesis',['PP','Pp'])],
+  controls: [choiceControl('guess','Your hypothesis',alleleLabels.slice(0,2))],
   paint: (ctx,s)=>{
     const purple=s.results.filter(Boolean).length;
-    plate(ctx,'Test cross · unknown × pp','Gold rim · recent seedlings     Violet stem · dominant phenotype');
+    plate(ctx,'Test cross · unknown × pp','Violet dots show the dominant phenotype. Only the latest 40 offspring are shown.');
     fieldPanel(ctx,stemPhotos.seedling,16,90,250,276);
     s.results.slice(-40).forEach((v,i)=>{const x=299+i%8*51,y=129+Math.floor(i/8)*48;circle(ctx,x,y,13,v?'#ad81c4':'#85b47c',gold,1.3);});
     if(!s.results.length)labText(ctx,'Grow a batch to inspect its stems.',290,219,17);
-    return [['Offspring',String(s.results.length)],['Purple',String(purple)],['Green',String(s.results.length-purple)],['Parent',s.revealed?alleles[s.parent]:'Unknown']];},
+    return [['Offspring',String(s.results.length)],['Purple',String(purple)],['Green',String(s.results.length-purple)],['Parent',s.revealed?alleleLabels[s.parent]:'Unknown']];},
   initial:()=>{const s={};newParent(s);return s;},
   actions:[['Grow 5 offspring',s=>{for(let i=0;i<5;i++)s.results.push(Math.random()<purpleChance(s.parent,2));s.message='Compare the two possible test crosses.';}],
-   ['Reveal parent',s=>{s.revealed=true;s.message=(s.guess===s.parent?'Your hypothesis matches. ':'This sample came from a different genotype. ')+'The parent was '+alleles[s.parent]+'.';}],['New unknown',newParent]]
+   ['Reveal parent',s=>{s.revealed=true;s.message=(s.guess===s.parent?'Your hypothesis matches. ':'This sample came from a different genotype. ')+'The parent was '+alleleLabels[s.parent]+'.';}],['New unknown',newParent]]
 });
 
 function carbonWater(ppm,alk) {
@@ -113,14 +122,20 @@ registerStemLab({
 });
 
 function circuitNet(s){
-  const parallel=s.wiring===1, resistance=parallel?1/(1/s.a+1/s.b):s.a+s.b;
-  const prospective=s.source/resistance;
+  // Divide once so exact half-amp demands stay equal to the selected rating.
+  const sum=s.a+s.b,product=s.a*s.b,parallel=s.wiring===1;
+  const resistance=parallel?product/sum:sum;
+  const prospective=parallel?s.source*sum/product:s.source/sum;
   if(s.closed&&!s.blown&&prospective>s.limit)s.blown=true;
   const active=s.closed&&!s.blown,current=active?prospective:0;
   const va=parallel?(active?s.source:0):current*s.a, vb=parallel?(active?s.source:0):current*s.b;
-  return {current,resistance,va,vb};
+  return {current,resistance,va,vb,prospective};
 }
 registerStemLab({
+  describe(s) {
+    return (s.wiring?'Loads on parallel branches. ':'Loads in one series path. ')+
+      (s.closed?'Switch closed. ':'Switch open. ')+(s.blown?'Fuse blown.':'Fuse intact.');
+  },
   id: 'circuit-service',
   name: 'Fused circuit workbench',
   subject: SCIENCE,
@@ -188,6 +203,14 @@ function prismRay(apex,incident,n) {
   const e=Math.asin(sinE);return {r1,r2,e,delta:(i+e-A)/rad,internal:false};
 }
 registerStemLab({
+  describe(s) {
+    const wavelengths=s.beam?[s.lambda]:[400,550,700];
+    return wavelengths.map(lambda=>{
+      const ray=prismRay(s.angle,s.inc,s.n+.016*((550/lambda)**2-1));
+      return lambda+' nm. Internal incidence at the second face '+fmt(ray.r2*180/Math.PI,1)+' degrees, '+
+        (ray.internal?'reflected inside the prism':'emerges at '+fmt(ray.e*180/Math.PI,1)+' degrees from the normal');
+    }).join('. ');
+  },
   id: 'prism-table',
   name: 'Optical prism table',
   subject: SCIENCE,

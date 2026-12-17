@@ -4,14 +4,18 @@ function densityReading(s){
   return {volume,mass,balance:12+(s.place===1?mass:0)-s.tare,level:40+(s.place===2?volume:0)};
 }
 registerStemLab({
+  describe(s) {
+    return 'Bottom of water meniscus at '+densityReading(s).level+' mL. Reference densities in grams per cubic centimetre. '+
+      densitySamples.map(([name,d])=>name+' '+d.toFixed(2)).join(', ')+'.';
+  },
   id:'unknown-density',name:'Identify an unknown by density',subject:SCIENCE,topic:'Measurement and materials',book:'physics',
   summary:'Weigh an irregular solid, measure displaced water and identify the material from your readings.',
   description:'A fully submerged solid displaces its own volume of water. Divide its mass by that volume, using 1 mL = 1 cm³.',
   model:'Each unknown is a pure sinking solid. The dry weighing tray is 12.0 g. The balance resolves 0.1 g and the cylinder has 1 mL divisions. Density alone cannot uniquely identify every real material.',
   question:'Does a different-sized piece of the same unknown give the same density?',
-  investigation:['Leave the specimen beside the instruments. Tare the tray and record the initial cylinder level at the bottom of the meniscus.',
-    'Move the specimen to the tray and record its mass. Submerge it, record the final cylinder level, then divide mass by displaced volume. Capture A.',
-    'Compare with the reference densities. Change the piece size, repeat and capture B. Which material fits both trials? For which piece does a one-division reading error matter more?'],
+  investigation:['Choose specimen A, Large, beside the instruments. Use Tare empty tray to zero the balance. Read the bottom of the curved water surface and choose Record reading.',
+    'Move the specimen onto the tray and record the mass. Then submerge it and record the final water level. Use Record reading in both positions. Capture A.',
+    'Subtract the starting water level from the final level. Divide mass by this volume. Change only the size to Small, repeat the three readings and capture B. Which reference fits both? Which piece is more sensitive to a one-division error?'],
   controls:[choiceControl('sample','Unknown specimen',['A','B','C']),choiceControl('size','Piece size',['Large','Small','Medium']),choiceControl('place','Specimen position',['Beside instruments','On weighing tray','Submerged in cylinder'])],
   initial:()=>({tare:0,record:{}}),
   changed(s,key){if(key!=='place'){s.record={};s.place=0;}},
@@ -57,12 +61,16 @@ function carbonMolecule(ctx,kind,x,y){
   else {atom(0,0,'C',gold);atom(0,-18,'O',coral);atom(-19,8,'O',coral);atom(19,8,'O',coral);atom(-29,19,'H',pale);atom(29,19,'H',pale);}
 }
 registerStemLab({
+  describe(s) {
+    return 'One reaction event. H₂CO₃ becomes H₂O and CO₂. The vessel and collector are on the balance. '+
+      (s.progress===0?'No gas formed yet.':s.closed?'Gas remains inside the collector.':'Gas leaves through the open valve.');
+  },
   id:'where-did-mass-go',name:'Where did the mass go?',subject:SCIENCE,topic:'Conservation of mass',book:'chemistry',
   summary:'Follow gas released by a fizzy solution and decide which atoms are still on the balance.',
   description:'The model follows carbonic acid converting to water and carbon dioxide. The collector is part of the weighed apparatus in both trials. A valve controls whether the product gas stays inside.',
   model:'The complete apparatus and solution start at 150.0 g. The reaction produces 0.8 g of CO₂ at completion. Molecular symbols represent one reaction event. Evaporation and air buoyancy are omitted.',
   question:'How can a balance reading fall while every atom is accounted for?',
-  investigation:['Choose Closed, predict the final reading and move reaction progress to 100%. Count C, H and O in the particle view. Capture A.',
+  investigation:['Choose Closed. Record the initial mass and count carbon, hydrogen and oxygen atoms. Predict the final mass. Set progress to 100%, count again and capture A.',
     'Select Open and repeat to 100%. Capture B. Subtract the final reading from 150.0 g and compare with escaped gas.',
     'Draw the weighing boundary around vessel and collector. Which product crosses it, and how many atoms of each element does it carry per molecule?'],
   controls:[choiceControl('closed','Collector valve',['Open','Closed'],1),rangeControl('progress','Reaction progress',0,100,0,1,'%')],

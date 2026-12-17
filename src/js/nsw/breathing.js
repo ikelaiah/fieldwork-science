@@ -15,8 +15,12 @@ function drawBreathing(ctx, step, exercise, progress, inflation, inhaling) {
   roundBox(ctx,8,10,322,42,7,'#263e49');
   textAt(ctx,inhaling ? 'Inhale · air moves in' : 'Exhale · air moves out',24,32,'#f4faf8',18);
   const dir=inhaling ? 1 : -1;
-  arrow(ctx,170,114-23*dir,170,114+23*dir,'#bff6ee',3,8);
-  for (const side of [-1,1]) arrow(ctx,170+side*24,155-8*dir,170+side*(24+15*dir),155+8*dir,'#bff6ee',2.5,7);
+  // Keep the flow visible against the pale windpipe and follow the two bronchi.
+  arrow(ctx,170,132-23*dir,170,132+23*dir,'#143849',3,8);
+  for (const side of [-1,1]) {
+    const branch = 171 + 7 * inflation;
+    arrow(ctx,170+side*(23-15*dir),branch-10*dir,170+side*(23+15*dir),branch+10*dir,'#143849',3,7);
+  }
   const diaphragm=288+inflation*19;
   ctx.beginPath();ctx.moveTo(92,310);ctx.quadraticCurveTo(128,diaphragm-31*(1-inflation),170,diaphragm);
   ctx.quadraticCurveTo(220,diaphragm-31*(1-inflation),248,310);
@@ -38,7 +42,8 @@ function drawBreathing(ctx, step, exercise, progress, inflation, inhaling) {
   // Exchange at the boundary is magnified. Gas molecules and blood cells use separate tracks.
   if(step===0 || step===3) {
     const outward=step===0;
-    const a=outward?[505,159]:[573,233], b=outward?[573,233]:[505,159];
+    const air=[505,159], blood=[599,242];
+    const a=outward?air:blood, b=outward?blood:air;
     arrow(ctx,...a,...b,'#fff4c7',2.8,9);
     const x=a[0]+(b[0]-a[0])*progress,y=a[1]+(b[1]-a[1])*progress;
     circle(ctx,x,y,13,'#153e49','#fff4c7',1.4);

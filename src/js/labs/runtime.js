@@ -39,7 +39,7 @@ function openStemExperiment(lab) {
   }
   function render() {
     const display=galleryView?.prepare?.(state) ?? state;
-    writeMeasures(lab.paint(ctx,display), display);
+    writeMeasures(lab.paint(ctx,display), display, lab.describe?.(display));
     if(dataRows){
       dataRows.replaceChildren();
       for(const values of lab.dataTable.rows(state)){
@@ -49,7 +49,11 @@ function openStemExperiment(lab) {
     galleryView?.paint(ctx,display);
     for(const c of lab.controls){
       const input=$('#stem-'+c.key);input.value=state[c.key];
-      if(!c.options)$('#out-'+c.key).textContent=fmt(state[c.key],3)+(c.unit?' '+c.unit:'');
+      if(!c.options){
+        const text=fmt(state[c.key],3)+(c.unit?' '+c.unit:'');
+        $('#out-'+c.key).textContent=text;
+        if(c.unit)input.setAttribute('aria-valuetext',text);
+      }
     }
     const msg=state.message||lab.hint||lab.question;
     if($('#stem-note').textContent!==msg)$('#stem-note').textContent=msg;

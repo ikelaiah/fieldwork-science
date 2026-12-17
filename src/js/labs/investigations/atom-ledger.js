@@ -11,7 +11,11 @@ function atomLedger(s){
   });
 }
 registerStemLab({
-  id:'atom-ledger',name:'Where did every atom go?',subject:SCIENCE,topic:'Chemical equations · Years 7–10',book:'chemistry',
+  describe(s) {
+    return s.show ? 'The atom counts are covered.' : atomLedger(s).map(({element,left,right})=>
+      element+', '+left+' atoms on the left and '+right+' on the right.').join(' ');
+  },
+  id:'atom-ledger',name:'Where did every atom go?',subject:SCIENCE,topic:'Chemical equations · Suggested Years 9–10',book:'chemistry',
   summary:'Build a balanced equation with formula tiles, then check every element in the atom ledger.',
   question:'Which smallest whole-number coefficients conserve each element?',
   description:'Each tile represents an atom, molecule or formula unit. Add whole tiles to each group and compare the two sides.',

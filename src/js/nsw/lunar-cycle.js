@@ -4,6 +4,13 @@ const phaseNames = [
 ];
 const lunarMonth = 29.5;
 
+// Orientation in the lab's simplified Southern Hemisphere view.
+function moonBrightSide(index) {
+  if (index === 0) return 'No lit face';
+  if (index === 4) return 'Whole disc';
+  return index < 4 ? 'Left side' : 'Right side';
+}
+
 function moonAngle(day) {
   return (day % lunarMonth) / lunarMonth * Math.PI * 2;
 }

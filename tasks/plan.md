@@ -1,4 +1,76 @@
-# From 90 to 100 classroom labs
+# Fieldwork Science maintenance plan
+
+Fieldwork Science offers 100 free virtual labs. Teachers can pick one to demonstrate a concept, share a link or run it offline. The purpose of maintenance is to help a teacher judge whether a particular lab is accurate, suitable and reliable for their class. Choosing a different resource is a valid outcome.
+
+## Project commitments
+
+- Keep the resource free and open source.
+- Keep all labs accessible without sign-in. Do not offer student accounts.
+- Include no advertising or analytics.
+- Keep no persistent student records. Settings and observations stay in the open page.
+- Preserve offline functionality. The downloaded `index.html` must run all 100 simulations without a network connection.
+
+**Permanent exclusions** apply to every future change. The collection is complete at 34 NSW science labs and 66 independent STEM explorations. Never add more simulations, student registration, teacher dashboards, AI tutoring, cloud storage or gamification. Corrections and improvements to existing labs remain in scope.
+
+## What might make an NSW teacher hesitate?
+
+17 December 2026 · [Maintenance checklist](todo.md#teacher-confidence-checklist)
+
+The review at `d9388cb` checked the source, catalogue searches, reference calculations and generated files. All 69 automated tests passed. The questions below are plausible concerns based on that review. No teachers were interviewed, no school network was tested and the staff-only Software Hub listing is unknown.
+
+### 1. Can I trust what the model shows?
+
+A plausible animation can teach a misconception if its labels, readings and explanation disagree. Start with the [lesson review](lesson-review.md) and the [NSW accuracy review](nsw-2027-accuracy-review.md). When a model changes, verify a known result and a boundary case independently, then compare both with the visual, readouts and any worked solution. State which real effects are omitted.
+
+For example, in [Forces and motion](../src/js/nsw/forces-and-motion.js), start from rest with 6 N right and 2 N left for two seconds. The net force stays at 4 N right. Doubling the mass from 2 kg to 4 kg reduces the displacement from 4 m to 2 m. Equal pushes should preserve an existing velocity. The ideal track omits friction and the animation compresses distances. A teacher should be able to see those limits before relying on the picture.
+
+Check illustrations against the science they communicate, especially anatomy and apparatus. Keep AI-generated illustrations identified in the credits. Make clear when a learner is looking at an illustration, an actual photograph or a modelled result.
+
+### 2. Who maintains this resource and how can I report a mistake?
+
+Provide a short About note accessible from the catalogue and a direct lab link. Explain the project purpose, identify the maintainer using public information, link the source and licences, and give a working route for reporting errors. Describe which checks were performed and when. Claim independent review or classroom validation only where documented.
+
+### 3. Can my school use it and what happens to student data?
+
+Make the [privacy and school IT notes](../README.md#privacy-and-school-it) easy to find. Explain that Share lab opens a fresh lab, captures disappear when the session ends, and the offline file runs locally. Identify external links and the public host. [GitHub Pages logs visitor IP addresses](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages). Distinguish host logging from what the simulations do.
+
+For NSW public schools, the [school operations procedures](https://education.nsw.gov.au/policy-library/policies/pd-2024-0481-01) cover web-based learning applications. Point staff to the Software Hub to check approval, conditions and applicable consent requirements. Student access is a separate [web filtering check](https://education.nsw.gov.au/policy-library/policies/pd-2020-0471-01). Avoid implying that free access, projection or a local download establishes permission. Catholic and independent schools follow their own processes.
+
+### 4. Does this fit the syllabus I teach?
+
+**Search defect corrected on 17 December 2026.** The old search matched the word “stage” and a year number independently. The [catalogue](../src/js/app/nsw-library.js) now matches stages separately and indexes both senior syllabus editions. The [regression tests](../tests/nsw-accuracy.test.mjs) cover the following cases.
+
+| Search | Before correction | Verified result |
+| --- | --- | --- |
+| Stage 4 | Two Year 4 primary labs | Eight Stage 4 labs across Years 7–8 |
+| Stage 5 | Two Year 5 primary labs | Nine Stage 5 labs across Years 9–10 |
+| Stage 4 forces | No matches | Forces and motion |
+| SC4-FOR-01 | Forces and motion | Forces and motion |
+| 2025 | Two Year 11 labs | Two Year 11 labs and two Year 12 labs with alternate 2025 links |
+
+Treat stage as a distinct field. Retain suggested years and make the relevant stage, outcome and syllabus edition easy to check. Describe the particular part of an outcome supported by a lab. Keep independent STEM explorations clearly labelled.
+
+[NSW guidance](https://education.nsw.gov.au/teaching-and-learning/curriculum/science/planning-programming-and-assessing-science-7-10) recommends staggered implementation reaching Years 8 and 10 in 2027. [K–6 implementation](https://curriculum.nsw.edu.au/learning-areas/science/science-and-technology-k-6-2024/overview) starts in 2027. For senior science, retain the existing cohort notes and surface them before opening the lab. [Year 11 Biology and Physics change in 2027, Chemistry and Earth and Environmental Science in 2028](https://education.nsw.gov.au/teaching-and-learning/curriculum/science/planning-programming-and-assessing-science-11-12). A syllabus publication year alone does not tell a teacher which HSC cohort to select.
+
+### 5. Can my students understand and operate it?
+
+Keep the investigation question easy to find before optional calculations. For example, a student comparing the two quarter Moons can reason about illumination without evaluating a cosine. Both readings show 50%, so a text alternative needs to describe which side appears bright in each modelled view. Check that keyboard and screen-reader users can answer the same question as a student looking at the canvas.
+
+[NESA includes simulations among practical investigations](https://curriculum.nsw.edu.au/learning-areas/science/science-7-10-2023/overview/course). Explain what each activity models and what still needs physical practice. For example, the virtual microscope supports comparing cell features in photographs. It gives no practice preparing a slide.
+
+### 6. Will it work in front of a class?
+
+The standalone file was 8.25 MB before transfer compression at review time. Check a cold start, a projected view, a smaller laptop screen, touch controls and operation without WebGL. Verify a direct link opens the intended lab and a saved copy works with the network disabled. Document any device or browser limitations observed. Leave school-specific performance unverified until tested.
+
+Close each maintenance task when its scientific, curriculum, privacy or usability check passes. Leave teachers free to decide how often, if ever, to use the resource.
+
+---
+
+## Project history
+
+The sections below preserve release decisions, reference trials and technical notes. Earlier proposals to build labs describe work already delivered. Only the [maintenance checklist](todo.md#teacher-confidence-checklist) defines current work.
+
+### From 90 to 100 classroom labs
 
 All ten investigations in this release are available in the STEM catalogue. The standalone site now contains 34 NSW lessons and 66 STEM explorations. Friction, erosion, pollination, relative dating and double-slit interference include optional spatial views. The reference trials and original priority order are recorded below.
 
@@ -262,7 +334,7 @@ Use the [Search Console](https://search.google.com/search-console/) URL-prefix p
 
 | Inspection result | Next action |
 | --- | --- |
-| Indexed under the intended URL | Check Performance for impressions and queries. Treat visibility and lesson discovery separately from homepage indexing. |
+| Indexed under the intended URL | Confirm that direct links still open the intended labs. |
 | Unknown or discovered but waiting for crawl | Check that the live fetch works. Request indexing once if the URL is unknown and eligible. Check for a later crawl before diagnosing a rendering failure. |
 | Crawled but excluded | Compare the crawled HTML with the live result. Prioritise the catalogue change below if lesson text is absent. |
 | Alternate canonical, blocked or failed fetch | Inspect the selected URL or the reported failure first. Correct conflicting links or access problems and repeat the live test. |
@@ -283,7 +355,7 @@ Give each guide its own title, heading, description, canonical URL, investigatio
 
 Generate [a sitemap](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap) at `/fieldwork-science/sitemap.xml` from the published page list. Include the homepage and canonical guide URLs only. Exclude fragments, duplicate filenames and download copies. Extend the build check to cover the generated guides and sitemap.
 
-**Checkpoint** — Verify all three URLs return 200 directly, their canonicals match the sitemap and each guide opens the correct lab. Submit the sitemap in Search Console. Check the homepage and one guide after the next crawl, then review indexing reasons and impressions in two to four weeks. [Crawling can take days to weeks](https://developers.google.com/search/docs/crawling-indexing/ask-google-to-recrawl). Repeated submissions do not speed it up and inclusion is never guaranteed.
+**Checkpoint** — Verify all three URLs return 200 directly, their canonicals match the sitemap and each guide opens the correct lab. Submit the sitemap in Search Console. Check the homepage and one guide after the next crawl, then check for indexing errors. [Crawling can take days to weeks](https://developers.google.com/search/docs/crawling-indexing/ask-google-to-recrawl). Repeated submissions do not speed it up and inclusion is never guaranteed.
 
 ### Optional follow-up for the full interactive catalogue
 

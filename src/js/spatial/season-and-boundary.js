@@ -62,7 +62,7 @@ function seismicTransectRig(ui){
   const section=r.mesh(new THREE.PlaneGeometry(1,1),0xe4ba77,{side:THREE.DoubleSide,transparent:true,opacity:.13,depthWrite:false});
   const highlight=r.ell(0,0,0,.055,.055,.055,0xffaf56,{emissive:0x945129});
   return {pointer:camera.pointer,paint(ctx,s){
-    const selected=sectionEvents(s),picked=selected[Math.round(s.pick/100*(selected.length-1))];
+    const selected=sectionEvents(s),picked=sectionPick(s,selected);
     marginEvents(s.margin).forEach((event,i)=>{
       const p=points[i],visible=selected.some(e=>e.x===event.x&&e.y===event.y);
       p.position.set(sx(event.x),sy(event.depth),sz(event.y));

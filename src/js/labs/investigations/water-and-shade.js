@@ -10,9 +10,9 @@ registerStemLab({
   question:'For the same storm, which surface delays runoff longest?',
   description:'Water infiltrates at a surface-dependent maximum rate. Water left above ground fills shallow depressions before it runs off.',
   model:'This one-square-metre plot starts dry. Rainfall intensity and infiltration capacity stay constant. Evaporation and inflow from neighbouring plots are omitted.',
-  investigation:['Set rain to 30 mm/h for 30 minutes on paving. Capture A and add infiltration, storage and runoff.',
-    'Keep the storm fixed and select woodland. Capture B. Where did the difference in runoff go?',
-    'On woodland, raise the intensity to 40 mm/h. Move elapsed time from zero, estimate when runoff starts and explain the bend in the curve.'],
+  investigation:['Use 40 mm/h throughout. Choose Paving. Move elapsed time from 0 towards 30 min. Record the first whole minute when Runoff is above zero.',
+    'Repeat for Lawn and Woodland, starting each at 0 min. Which surface delayed runoff longest? Was water soaking in or collecting on the surface before runoff began?',
+    'Compare paving and woodland at 30 min. For each, add water soaked in, stored on the surface and lost as runoff. How does the sum compare with rainfall?'],
   controls:[choiceControl('cover','Plot surface',['Paving','Lawn','Woodland']),rangeControl('rain','Rainfall intensity',5,60,30,1,'mm/h'),rangeControl('minutes','Minutes of rain',0,60,30,1,'min')],
   paint(ctx,s){
     const b=catchmentBudget(s);
@@ -36,7 +36,7 @@ registerStemLab({
   description:'A leafy shoot draws water through a sealed tube. Multiply bubble displacement by tube cross-sectional area to estimate uptake.',
   model:'The capillary area is 2 mm². Temperature, leaf area and airflow are fixed. Water uptake estimates transpiration because some water can remain in the plant.',
   investigation:['Set humidity to 25% and elapsed time to 20 min. Read bubble displacement from zero and capture A.',
-    'Repeat at 75% humidity for the same time. Capture B. Calculate both uptake rates in µL/min.',
+    'Repeat at 75% humidity for 20 min. Capture B. Compare the bubble movements. Divide each uptake volume in µL by 20 min to check the rates.',
     'Explain why the air bubble measures water entering the shoot and why this can differ from water lost by the leaves.'],
   controls:[rangeControl('humidity','Relative humidity',0,100,25,5,'%'),rangeControl('time','Elapsed time',0,30,20,1,'min')],
   paint(ctx,s){
@@ -45,6 +45,8 @@ registerStemLab({
     line(ctx,215,281,215,133,teal,9);
     for(let i=0;i<5;i++){const side=i%2?1:-1;oval(ctx,215+side*17,140+22*i,27,11,side*-.52,'#71a989');}
     roundBox(ctx,122,267,165,55,18,'#628fa0',pale,2);
+    line(ctx,264,268,264,223,pale,12);line(ctx,264,223,358,223,pale,12);
+    line(ctx,264,269,264,223,'#6fa5b6',8);line(ctx,264,223,358,223,'#6fa5b6',8);
     labText(ctx,'Sealed shoot',196,356,16,pale,'center');
     labText(ctx,'Capillary scale (mm)',360,143,18);
     roundBox(ctx,355,208,327,30,14,'#6fa5b6',pale,2);
@@ -57,9 +59,21 @@ registerStemLab({
 });
 
 function mixingTrial(s){
-  const c=4.18, vessel=s.vessel?105:0;
-  const final=(c*s.coldMass*s.cold+c*s.hotMass*s.hot+vessel*s.cold)/(c*(s.coldMass+s.hotMass)+vessel);
-  return {final,lost:c*s.hotMass*(s.hot-final),gained:c*s.coldMass*(final-s.cold),cup:vessel*(final-s.cold)};
+  // Integer heat capacities in hundredths of J/K keep exact 5 J ties intact.
+  // Compute Q from the initial temperature difference, avoiding cancellation
+  // when the final temperature is close to one sample's starting temperature.
+  const cold=418*s.coldMass,hot=418*s.hotMass,cup=s.vessel?10500:0;
+  const total=cold+hot+cup,delta=s.hot-s.cold;
+  const final=((cold+cup)*s.cold+hot*s.hot)/total;
+  const heat=capacity=>capacity*hot*delta/(100*total);
+  return {final,lost:heat(cold+cup),gained:heat(cold),cup:heat(cup)};
+}
+function mixingHeatText(joules){
+  return (Math.round(joules/10)/100).toFixed(2)+' kJ';
+}
+function mixingTemperatureText(celsius, fixed=false){
+  const rounded=Math.round(celsius*10)/10;
+  return (fixed?rounded.toFixed(1):rounded)+' °C';
 }
 registerStemLab({
   id:'mix-hot-and-cold-water',name:'Mix hot and cold water',subject:SCIENCE,topic:'Thermal equilibrium',book:'physics',
@@ -68,14 +82,19 @@ registerStemLab({
   description:'Both samples have the same specific heat capacity. An optional cup begins at the cold-water temperature and absorbs some heat.',
   model:'No energy escapes to the room. Water has a constant specific heat capacity of 4.18 J/(g °C). The optional cup has heat capacity 105 J/°C.',
   investigation:['Choose 100 g at 20 °C and 100 g at 60 °C, with the ideal cup. Predict the result and mix. Capture A.',
-    'Double only the cold mass. Mix and capture B. Compare the energy lost by hot water with the energy gained by cold water.',
-    'Repeat with the heat-absorbing cup. Where does the remaining energy go?'],
+    'Double only the cold mass. Mix and capture B. Is the final temperature still halfway between the starting temperatures? Which starting temperature is it closer to?',
+    'Extension. Compare the energy lost by hot water with the energy gained by cold water. Repeat with the heat-absorbing cup. Where does the remaining energy go?'],
   controls:[rangeControl('coldMass','Cold-water mass',25,200,100,25,'g'),rangeControl('cold','Cold temperature',0,35,20,1,'°C'),rangeControl('hotMass','Hot-water mass',25,200,100,25,'g'),rangeControl('hot','Hot temperature',40,90,60,1,'°C'),choiceControl('vessel','Mixing cup',['Ideal insulated cup','Heat-absorbing cup'])],
   initial:()=>({mixed:false}),changed(s){s.mixed=false;},actions:[['Mix samples',s=>{s.mixed=true;}]],
   paint(ctx,s){
     const m=mixingTrial(s);
-    apparatusPlate(ctx,'Mixing calorimeter','Predict the final temperature before mixing.');
-    for(const [i,mass] of [s.coldMass,s.hotMass].entries()){
+    apparatusPlate(ctx,'Mixing calorimeter',s.mixed?'Combined water in the mixing cup.':'Predict the final temperature before mixing.');
+    if(s.mixed){
+      const total=s.coldMass+s.hotMass;
+      roundBox(ctx,69,142,194,146,8,null,pale,3);
+      roundBox(ctx,72,284-total*.3,188,total*.3,3,teal);
+      labText(ctx,fmt(total)+' g',166,320,18,pale,'center');
+    }else for(const [i,mass] of [s.coldMass,s.hotMass].entries()){
       const x=44+145*i;
       roundBox(ctx,x,142,100,146,8,null,pale,3);
       roundBox(ctx,x+3,284-mass*.6,94,mass*.6,3,i?coral:blue);
@@ -84,8 +103,8 @@ registerStemLab({
     labText(ctx,'Temperature (°C)',362,93,20);
     const values=[['Cold',s.cold,blue],['Hot',s.hot,coral]];
     if(s.mixed)values.push(['Mixture',m.final,teal]);
-    values.forEach(([label,t,c],i)=>stemBar(ctx,365,159+75*i,292,16,t/100,c,label+'   '+fmt(t,1)+' °C'));
-    return [['Equilibrium',s.mixed?fmt(m.final,1)+' °C':'Awaiting mix'],...Object.entries({'Hot water lost':m.lost,'Cold water gained':m.gained,'Cup gained':m.cup}).map(([k,v])=>[k,s.mixed?fmt(v/1000,2)+' kJ':'—'])];
+    values.forEach(([label,t,c],i)=>stemBar(ctx,365,159+75*i,292,16,t/100,c,label+'   '+mixingTemperatureText(t)));
+    return [['Equilibrium',s.mixed?mixingTemperatureText(m.final):'Awaiting mix'],...Object.entries({'Hot water lost':m.lost,'Cold water gained':m.gained,'Cup gained':m.cup}).map(([k,v])=>[k,s.mixed?mixingHeatText(v):'—'])];
   }
 });
 
@@ -97,7 +116,7 @@ registerStemLab({
   description:'Parallel rays form similar triangles for both objects. Use the measured post height and the ratio of shadow lengths to estimate flagpole height.',
   model:'Both objects stand vertically on level ground. The Sun is treated as a distant point source, giving a sharp shadow tip.',
   investigation:['Set a 2 m post and a Sun elevation of 45°. Capture A and compare post height with shadow length.',
-    'Lower the Sun to 30°. Capture B and estimate flagpole height using the two shadow lengths.',
+    'Lower the Sun to 30°. Capture B. Divide the flagpole shadow by the post shadow and multiply by the known post height. Explain why the two triangles have matching angles.',
     'Check your estimate and change the Sun angle again. Why should the estimated height stay the same?'],
   controls:[rangeControl('post','Reference post height',1,3,2,.25,'m'),rangeControl('sun','Solar elevation',20,75,45,1,'°')],
   initial:()=>({revealed:false}),actions:[['Check flagpole height',s=>{s.revealed=true;}]],

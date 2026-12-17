@@ -31,6 +31,7 @@
     <nav class="cover-nav wrap nav" aria-label="Main navigation">
       <a class="brand" href="#library" aria-label="Fieldwork Science home"><span class="brand-mark" aria-hidden="true"></span> Fieldwork Science</a>
       <a class="nav-link" href="#nsw-labs">Lab library</a>
+      <button type="button" class="nav-link" data-about aria-haspopup="dialog">About<span> &amp; privacy</span></button>
       <a class="nav-link" href="https://curriculum.nsw.edu.au/learning-areas/science" target="_blank" rel="noopener noreferrer">NSW syllabuses <span class="external-icon" aria-hidden="true"></span></a>
     </nav>
     <div class="cover-story wrap">
@@ -88,17 +89,17 @@
     </section>
     <section class="library" id="nsw-labs" aria-labelledby="library-title" tabindex="-1">
       <div class="library-heading">
-        <div><h2 id="library-title">Simulation library</h2><p>Free, hands-on investigations for NSW Years 4–12.</p></div>
+        <div><h2 id="library-title">Simulation library</h2><p>NSW science for 2027. Each lab explores part of a syllabus outcome. Years 4–10 are suggested placements within a stage.</p></div>
         <p class="result-count" id="result-count" role="status"></p>
       </div>
       <div class="toolbar">
         <div class="filters" id="filters" role="group" aria-label="Year level"></div>
         <div class="toolbar-inputs">
           <label class="focus-filter" id="course-filter-wrap" hidden><span class="sr-only" id="course-filter-label">Year 11 course</span><select id="course-filter"></select></label>
-          <label class="focus-filter"><span class="sr-only">Syllabus focus area</span><select id="focus-filter"></select></label>
+          <label class="focus-filter"><span class="sr-only">Topic or syllabus focus area</span><select id="focus-filter"></select></label>
           <label class="search">
             <span class="sr-only">Search simulations</span><span class="search-mark" aria-hidden="true"></span>
-            <input id="search" type="search" placeholder="Search simulations…">
+            <input id="search" type="search" placeholder="Stage, topic or outcome…">
           </label>
         </div>
       </div>
@@ -112,27 +113,48 @@
       <p>Free, open-source simulations for NSW classrooms. Student observations stay in the open page.</p>
       <div class="footer-links">
         <a href="./index.html" download="index.html" id="download">Download HTML</a>
+        <button type="button" class="link-button" data-about aria-haspopup="dialog">About &amp; privacy</button>
         <button type="button" class="link-button" id="open-credits">Credits and licences</button>
       </div>
     </div>
   </footer>
 </div>
-<section class="sim-page" id="simulation" hidden aria-label="Simulation workspace">
+<div class="sim-page" id="simulation" hidden>
   <header class="sim-top">
     <div class="wrap sim-bar">
       <a class="back" href="#library"><span aria-hidden="true">←</span> All simulations</a>
+      <button type="button" class="link-button" data-about aria-haspopup="dialog">About &amp; privacy</button>
       <button type="button" id="fullscreen" class="button" hidden><span aria-hidden="true">⛶</span> <span id="fullscreen-label">Full screen</span></button>
     </div>
   </header>
   <main class="wrap sim-inner" id="sim-content"></main>
-</section>
+</div>
+<dialog id="about" aria-labelledby="about-title">
+  <form method="dialog" class="about-heading">
+    <h2 id="about-title">About Fieldwork Science</h2>
+    <button class="button" autofocus>Close</button>
+  </form>
+  <p><a href="https://github.com/ikelaiah" target="_blank" rel="noopener noreferrer">@ikelaiah</a> maintains these 100 free, open-source virtual labs for classroom demonstrations and independent exploration.</p>
+  <p>Use these labs alongside your teacher’s explanations, required textbooks and practical work. Your teacher can help you decide where the model fits and what it leaves out.</p>
+  <h3>Checking the science</h3>
+  <p>The <a href="https://github.com/ikelaiah/fieldwork-science/blob/main/tasks/lesson-review.md" target="_blank" rel="noopener noreferrer">lesson review</a> lists NSW syllabus connections, examples and model limits for all 100 labs. Project checks cover selected calculations and browser behaviour. They do not establish independent classroom validation.</p>
+  <p><a href="https://github.com/ikelaiah/fieldwork-science/issues" target="_blank" rel="noopener noreferrer">Report an error on GitHub</a> with the lab name, settings and expected result. Reports are public. Leave out student details.</p>
+  <h3>Privacy and school IT</h3>
+  <p>No accounts, advertising or analytics. The app keeps searches, settings and observations in the open page. It does not transmit them or create persistent student records. Leaving a lab removes its trial and captures from the page.</p>
+  <p><strong>Share lab</strong> shares only the lab link and title, or copies the link. Printed worksheets and PDFs include the current trial.</p>
+  <p>GitHub Pages logs visitor IP addresses for security. External sites have their own privacy practices. Use <strong>Download HTML</strong> in the catalogue footer to run all labs locally. External links need internet access.</p>
+  <p>NSW public school staff should check Software Hub approval and consent conditions, then check student web filtering separately. Other schools should follow their own procedures.</p>
+  <p><a href="https://github.com/ikelaiah/fieldwork-science" target="_blank" rel="noopener noreferrer">Source code</a> ·
+    <a href="https://github.com/ikelaiah/fieldwork-science#privacy-and-school-it" target="_blank" rel="noopener noreferrer">School IT notes</a> ·
+    <button class="link-button" type="button" id="about-credits">Credits and licences</button></p>
+</dialog>
 <dialog id="credits" aria-labelledby="credits-title">
   <h2 id="credits-title">Credits and licences</h2>
   <p>The source code is available under the <a href="https://opensource.org/license/mit" target="_blank" rel="noopener noreferrer">MIT License</a>. This file includes the licence text in its source.</p>
   <p>Original explanations and diagrams are available under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>. Syllabus references link to the NSW Education Standards Authority.</p>
   <p>Moon photograph by Gregory H. Revera, cropped and resized from <a href="https://commons.wikimedia.org/wiki/File:FullMoon2010.jpg" target="_blank" rel="noopener noreferrer">FullMoon2010.jpg</a>, licensed under <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>.</p>
   <p>Elodea leaf micrograph by Daemon Canchig, cropped and resized from <a href="https://commons.wikimedia.org/wiki/File:C%C3%A9lulas_de_Elodea_40x_(Daemon_Canchig).png" target="_blank" rel="noopener noreferrer">Células de Elodea 40x</a>, licensed under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>. Cheek cell micrograph by Kyreb, cropped and resized from <a href="https://commons.wikimedia.org/wiki/File:Human_cheek_cells_from_science_class.jpg" target="_blank" rel="noopener noreferrer">Human cheek cells from science class</a>, released under <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0</a>.</p>
-  <p>The trolley lab, electronics mat, lungs illustration, pea specimens, and the reaction, cooling, ripple-tank, titration, and coastline backdrops use AI-generated imagery. The process diagrams, labels and readings are part of the simulation models.</p>
+  <p>The trolley lab, electronics mat, medical illustrations, pea specimens, and the reaction, cooling, ripple-tank, titration, and coastline backdrops use AI-generated imagery. The models supply the process diagrams, labels and calculated readings. External sources require internet access.</p>
   <details id="image-credits">
     <summary>Photo and dataset credits</summary>
     <ul class="asset-credits">

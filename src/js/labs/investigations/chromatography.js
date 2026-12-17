@@ -4,15 +4,20 @@ function inkBands(solvent) {
 }
 
 registerStemLab({
+  describe(s) {
+    const [a,b]=inkBands(s.solvent).map(r=>fmt(s.front*r,2));
+    return 'Distances above the pencil line. Reference A, '+a+' cm. Reference B, '+b+
+      ' cm. The unknown has spots at '+[a,b].sort((x,y)=>Number(x)-Number(y)).join(' and ')+' cm.';
+  },
   id:'paper-chromatography', name:'Paper chromatography', subject:SCIENCE, topic:'Mixtures', book:'chemistry',
   summary:'Develop an unknown ink beside two references. Measure how far each pigment travels.',
   question:'Which reference dyes could be in the unknown ink?',
   description:'The solvent rises through the paper. Each dye spends a different fraction of its time moving with the solvent.',
   model:'The unknown contains two ideal dyes. In a real run, different compounds can share a retention factor and spots have finite widths.',
   investigation:[
-    'Select Water and develop the solvent front to 6 cm. Read from the pencil origin to the centre of reference A.',
-    'Use the cursor to mark the origin, front and both spot centres. Capture A and divide each spot distance by the front distance. Which unknown spots line up?',
-    'Switch solvent and measure both references again. Capture B. Which matches survive both tests?'
+    'Select Water and set the solvent front (the furthest point reached by the liquid) to 5 cm. Use the ruler cursor to measure upwards from the pencil line.',
+    'Select each position in turn and use Mark ruler position at the origin, solvent front and centre of each reference spot. Divide the distance each spot travelled by the distance the solvent travelled. Capture A.',
+    'Which spots in the unknown line up with the references? Select Second solvent, keep the front at 5 cm and repeat all four marks. Capture B. Which possible matches remain?'
   ],
   controls:[choiceControl('solvent','Solvent',['Water','Second solvent']),rangeControl('front','Solvent-front distance',1,8,6,.1,'cm'),rangeControl('cursor','Ruler cursor above origin',0,8,3,.1,'cm'),choiceControl('mark','Position to mark',['Origin','Solvent front','Ref A centre','Ref B centre'])],
   initial:()=>({marks:[null,null,null,null]}),
@@ -27,7 +32,9 @@ registerStemLab({
     const chamberY=d=>308-23*d;
     line(ctx,117,chamberY(0),197,chamberY(0),'#685b52');
     line(ctx,117,chamberY(s.front),197,chamberY(s.front),'#347e89',2);
-    for(const [i,rf] of bands.entries()) oval(ctx,157,chamberY(s.front*rf),17,4,0,i?'#397aaf':'#bc476a');
+    for(const [i,rf] of bands.entries()){
+      for(const lane of [i,2])oval(ctx,132+lane*25,chamberY(s.front*rf),9,4,0,i?'#397aaf':'#bc476a');
+    }
     labText(ctx,'Developing chamber',164,382,17,pale,'center');
     roundBox(ctx,352,63,345,326,9,'#f4ead3');
     for(let cm=0;cm<=8;cm++){

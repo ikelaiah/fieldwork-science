@@ -187,14 +187,29 @@ function setupPatchBench() {
       btn.draggable=true;btn.addEventListener('dragstart',e=>{choose(key);e.dataTransfer.setData('text/plain','patch:'+key);e.dataTransfer.effectAllowed='copy';});
     }
   }
+  const socketMenu=document.createElement('select');
+  socketMenu.id='patch-socket';
+  for(let n=0;n<20;n++)socketMenu.add(new Option(patchName(n),n));
+  const label=document.createElement('label');
+  label.htmlFor=socketMenu.id;
+  label.textContent='Board socket';
+  const use=document.createElement('button');
+  use.className='button';
+  use.type='button';
+  use.textContent='Choose socket';
+  use.onclick=()=>socket(+socketMenu.value);
+  const entry=document.createElement('details');
+  entry.innerHTML='<summary>Choose sockets by name</summary><p class="hint">Select a tool, then choose each socket in turn. Use neighbouring sockets for parts.</p>';
+  entry.append(label,socketMenu,use);
+  $('#patch-inspector').before(entry);
   const inspector=$('#patch-inspector'),preset=$('#patch-example'),flow=$('#patch-flow');
   function status(message){hint.textContent=message;}
   function choose(key){
     const prev=tool;tool=key;start=null;
     if(key==='volts'||key==='ohms'){
       if(prev!==key)probes=[];
-      status('Touch two sockets. The first is the red probe (+) and the second is the black probe (−).');
-    }else if(key==='inspect')status('Tap a part to inspect it. Tap a switch to open or close it.');
+      status('Choose two sockets. The first is the red probe (+) and the second is the black probe (−).');
+    }else if(key==='inspect')status('Choose a part or its two sockets to inspect it. Select a switch to open or close it.');
     else status('Place '+tools[key].toLowerCase()+' on a dotted gap, or join two neighbouring sockets.');
     render();
   }
@@ -217,15 +232,28 @@ function setupPatchBench() {
     const cell=parts.findIndex(p=>p.kind==='cell'),p=parts[selected];
     const current=i=>Math.abs(result.amps[i]||0).toFixed(2)+' A';
     const metering=tool==='volts'||tool==='ohms';
-    writeMeasures([['Battery current',cell>=0?current(cell):'No battery'],['Selected branch',p?current(selected):'—'],[tool==='ohms'?'Ohmmeter':'Voltmeter',metering?patchMeter(parts,result,tool,probes):'—']], {parts, result, cell, selected, tool, probes});
-    $('#patch-undo').disabled=!history.length;
+    writeMeasures([['Battery current',cell>=0?current(cell):'No battery'],['Selected branch',p?current(selected):'—'],[tool==='ohms'?'Ohmmeter':'Voltmeter',metering?patchMeter(parts,result,tool,probes):'—']], {parts, result, cell, selected, tool, probes},
+      'Rows A to D, columns 1 to 5. ' + (parts.length ? parts.map((part,i) => {
+        const state = part.kind === 'switch' || part.kind === 'fuse' ? (part.open ? ' open' : ' closed') : '';
+        const rating = {cell:' V', resistor:' Ω', lamp:' Ω', fuse:' A'}[part.kind];
+        return patchParts[part.kind] + ' ' + patchName(part.a) + ' to ' + patchName(part.b) +
+          (rating ? ' ' + part.value + rating : '') + state + ', current ' + current(i);
+      }).join('. ') : 'Empty board.'));
+    const undo=$('#patch-undo');
+    if(!history.length && document.activeElement===undo) {
+      (entry.open ? socketMenu : buttons.get(tool)).focus();
+    }
+    undo.disabled=!history.length;
     // Preserve focus while an inspector control is being adjusted.
     const signature=JSON.stringify([selected,p]);
     if(inspector.dataset.state===signature)return;
     const focused=inspector.contains(document.activeElement)?document.activeElement.id:'';
     inspector.dataset.state=signature;inspector.replaceChildren();
     const heading=document.createElement('strong');heading.textContent=p?patchParts[p.kind]+' · '+patchName(p.a)+'–'+patchName(p.b):'Select a part to inspect it';inspector.append(heading);
-    if(!p)return;
+    if(!p){
+      if(focused)undo.focus();
+      return;
+    }
     const action=(label,id,change)=>{const b=document.createElement('button');b.className='button';b.textContent=label;b.id=id;b.onclick=()=>{snapshot();change();render();};inspector.append(b);};
     const values=p.kind==='resistor'?[10,12,20,100,200]:p.kind==='fuse'?[.15,.3]:p.kind==='cell'?[1.5,3,4.5,6,9,12]:null;
     if(values){
@@ -240,7 +268,7 @@ function setupPatchBench() {
     if(p.kind==='cell')action('Reverse battery','patch-flip',()=>{[p.a,p.b]=[p.b,p.a];});
     if(p.kind==='fuse'&&p.open)action('Replace blown fuse','patch-replace',()=>p.open=false);
     action('Remove part','patch-remove',()=>{parts.splice(selected,1);selected=-1;});
-    if(focused)document.getElementById(focused)?.focus();
+    if(focused)(document.getElementById(focused) || undo).focus();
   }
   function atSlot(a,b){
     const idx=parts.findIndex(p=>(p.a===a&&p.b===b)||(p.a===b&&p.b===a));
@@ -257,6 +285,7 @@ function setupPatchBench() {
   }
   function socket(n){
     focus=n;
+    socketMenu.value=String(n);
     if(tool==='volts'||tool==='ohms'){
       probes=probes.length===1?[probes[0],n]:[n];status(probes.length===1?'Red probe at '+patchName(n)+'. Choose the black probe socket.':'Probes at '+probes.map(patchName).join(' and ')+'. '+patchMeter(parts,result,tool,probes));render();return;
     }

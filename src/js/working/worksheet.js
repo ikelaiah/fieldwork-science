@@ -19,6 +19,7 @@ function worksheetMarkup(lab) {
     <div class="compare-head">
       <div><h2 id="worksheet-title">${maths ? 'Worked solution' : 'Worked calculations'}</h2>
         <p>${maths ? lab.question : 'Check the readings for this trial. Some values are rounded, so keep full precision until your final answer.'}</p>
+        <p class="print-scope">Print the current trial and its working. Record A and B separately before leaving the lab.</p>
       </div>
       <button class="button" type="button" id="print-working">Print worksheet</button>
     </div>

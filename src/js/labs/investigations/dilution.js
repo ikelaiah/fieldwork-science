@@ -17,9 +17,9 @@ registerStemLab({
   model: 'The model dilutes a fully dissociated acid with pure water at 25 °C. It includes water self-ionisation and assumes ideal mixing. It leaves out dissolved carbon dioxide and other solutes.',
   question: 'Does a tenfold dilution always add one pH unit?',
   investigation: [
-    'Set starting pH to 3 and choose one tenfold dilution. Capture A.',
-    'Keep starting pH at 3. Raise the number of tenfold dilutions to five and capture B.',
-    'Compare the hydronium concentrations and pH changes from zero to one dilution and from five to six. Why does the contribution from water matter in the last pair?'
+    'Start at pH 3 and set Tenfold dilutions to 0. Record pH and hydronium concentration. Predict the pH after one dilution, then check.',
+    'Record the same two readings after five and six dilutions. Keep starting pH fixed.',
+    'Subtract the earlier pH from the later one in each pair. Does each tenfold dilution have the same effect? Explain why ions from water matter near neutral pH.'
   ],
   resource: ['OpenStax · pH and pOH', 'https://openstax.org/books/chemistry-2e/pages/14-2-ph-and-poh'],
   controls: [

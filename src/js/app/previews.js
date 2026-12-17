@@ -1,5 +1,9 @@
 const queueCardArt=onNextFrame(drawCardArt);
+let cardArtPending = true;
 function drawCardArt() {
+  // Opening a shared lab should not paint 34 offscreen thumbnails.
+  cardArtPending = catalogue.hidden || $('#nsw-labs').hidden;
+  if (cardArtPending) return;
   for (const card of cardBox.children) {
     if(card.dataset.id==='circuit-builder'){
       const canvas=card.querySelector('canvas'),ctx=canvas.getContext('2d'),parts=patchExample('parallel');

@@ -87,7 +87,7 @@ function focusRailRig(ui){
       if(signature===previous)return;previous=signature;
       pen.fillStyle='#dce0d0';pen.fillRect(0,0,128,128);pen.save();
       pen.filter='blur('+Math.min(25,reading.blur*8)+'px)';
-      if(reading.image>0 && Number.isFinite(reading.image))arrow(pen,64,30,64,30+Math.min(110,48*reading.screen/reading.object),'#6e5b31',5,8);
+      if(reading.image>0 && Number.isFinite(reading.image))arrow(pen,64,20,64,20+Math.min(94,50*reading.screen/reading.object),'#6e5b31',5,8);
       pen.restore();map.needsUpdate=true;
     };
   });

@@ -60,7 +60,7 @@ registerStemLab({
   model:'Original Fieldwork Science illustrations show six representative specimens. Scale bars are specimen-specific. Real members of a group vary. The mystery is a second, smaller nymph. A covered tail can leave its identity unresolved.',
   question:'Which observations are sufficient to identify the mystery specimen?',
   investigation:['Inspect all six reference plates. Choose a question and add it to your key. Repeat until all six groups have unique paths.',
-    'Switch to Mystery. Ask a partner to follow your questions and enter Yes or No using the drawing. Capture the remaining match.',
+    'Select Mystery. Follow your questions using the drawing. Enter Yes or No for each visible feature and capture the remaining match.',
     'Try the covered mystery and record Insufficient evidence for hidden tail traits. Which groups are still possible?'],
   controls:[choiceControl('specimen','Specimen plate',[...bugSpecimens.map(b=>b.name),'Mystery','Mystery · tail covered']),choiceControl('trait','Question to add',bugQuestions),rangeControl('zoom','Specimen magnification',1,2,1,.25,'×')],
   initial:()=>({order:[],answers:[],step:0}),
@@ -99,12 +99,18 @@ function recordQuadrat(s,i){
   s.cells.push(i);s.column=i%10+1;s.row=Math.floor(i/10)+1;
 }
 registerStemLab({
+  describe(s) {
+    const selected=(s.row-1)*10+s.column-1;
+    return 'The path runs along the north edge by row 1. Selected square, column '+s.column+
+      ', row '+s.row+', '+ovalCounts[selected]+' daisy centres. '+
+      (s.cells.includes(selected)?'Already sampled.':'Not sampled yet.');
+  },
   id:'school-oval-quadrats',name:'Quadrat survey of a school oval',subject:SCIENCE,topic:'Ecological sampling',book:'biology',
   summary:'Compare path-side and random sampling on the same patch of grass, then reveal the daisy census.',
   description:'Estimate abundance by multiplying mean density in your quadrats by the whole field area. Each square covers one square metre.',
   model:'The same synthetic 10 × 10 m oval is used for every sample. Count plants whose centres lie inside the square, including its top and left edges and excluding its bottom and right edges. Random draws are without replacement.',
   question:'How does choosing where to put a quadrat affect your estimate?',
-  investigation:['Place quadrats at columns 1 to 4 in row 1 beside the path. Record each square and capture the estimate after all four.',
+  investigation:['A quadrat is a square used to count plants. At row 1, use Record selected square once in each of columns 1 to 4 beside the path. Capture A and record the estimated total.',
     'Start a new sample on the same oval and draw four random squares. Capture B and compare estimates from equal areas.',
     'Reveal the census and repeat random samples. Why can a single estimate be close by chance even if placement is biased?'],
   controls:[rangeControl('column','Column',1,10,1),rangeControl('row','Row',1,10,1),choiceControl('reveal','Census',['Hidden','Reveal'])],
@@ -141,6 +147,10 @@ function marginEvents(margin){
   }
   return events;
 }
+function sectionPick(s,events){
+  const target=Math.hypot(200,s.end-s.start)*s.pick/100;
+  return events.reduce((best,e)=>!best || Math.abs(e.along-target)<Math.abs(best.along-target)?e:best, null);
+}
 function sectionEvents(s){
   const dy=s.end-s.start,len=Math.hypot(200,dy);
   return marginEvents(s.margin).map(e=>({...e,along:(200*e.x+dy*(e.y-s.start))/len,offset:(200*(e.y-s.start)-dy*e.x)/len}))
@@ -152,17 +162,17 @@ registerStemLab({
   description:'The map shows epicentres. A vertical section projects events near a selected line onto distance and depth. A dipping zone of deepening earthquakes can trace a descending slab.',
   model:'Both event catalogues are synthetic teaching examples. The section includes events within 9 km of the chosen line. Depth and along-section distance are displayed in kilometres.',
   question:'Which combination of plate movement and earthquake depths distinguishes the margins?',
-  investigation:['Select Margin A and set both transect endpoints to 0 km. Inspect the first and last event. Calculate dip from the change in depth over horizontal distance. Capture A.',
-    'Keep the transect and change to Margin B. Capture B. Compare event depths and plate arrows.',
-    'Move one endpoint and inspect the selected band in plan and section. State two observations that support your classification.'],
+  investigation:['Choose Margin A. Set both endpoints to 0 km. Move Inspect section position from 0% to 100%. Record depth and distance at both ends, then capture A.',
+    'Keep the same section for Margin B. Repeat and capture B. Compare depth patterns and the direction the plates move. Which margin suggests one plate sinking beneath another?',
+    'Move one endpoint. Do the events in the selected strip still support your interpretation? Extension. For the original Margin A section, take the inverse tangent of depth change divided by horizontal distance to estimate dip in degrees.'],
   controls:[choiceControl('margin','Unknown margin',['Margin A','Margin B']),rangeControl('start','West endpoint · northing',-40,40,0,10,'km'),rangeControl('end','East endpoint · northing',-40,40,0,10,'km'),rangeControl('pick','Inspect section position',0,100,0,1,'%')],
   gesture:{bounds:[24,150,294,166],hint:'Drag the west or east end of the gold transect, or use its northing controls.',
-    move(s,x,y,start){if(start)s.dragEnd=x<169?'start':'end';s[s.dragEnd]=Math.max(-40,Math.min(40,Math.round((235-y)/18)*10));}},
+    move(s,x,y,start){if(start)s.dragEnd=x<169?'start':'end';s[s.dragEnd]=Math.max(-40,Math.min(40,Math.round((235-y)/13.7)*10));}},
   dataTable:{title:'Selected earthquake catalogue',columns:['East (km)','North (km)','Along section (km)','Depth (km)'],
     rows:s=>sectionEvents(s).map(e=>[e.x,e.y,fmt(e.along,1),fmt(e.depth,1)])},
   paint(ctx,s){
-    const events=sectionEvents(s),e=events[Math.round(s.pick/100*(events.length-1))];
-    const mx=x=>32+1.37*x,my=y=>235-1.8*y;
+    const events=sectionEvents(s),e=sectionPick(s,events);
+    const mx=x=>32+1.37*x,my=y=>235-1.37*y;
     apparatusPlate(ctx,'Earthquake transect','Plan view of epicentres. Gold marks the chosen transect.');
     for(const q of marginEvents(s.margin))circle(ctx,mx(q.x),my(q.y),3,blue);
     line(ctx,mx(0),my(s.start),mx(200),my(s.end),gold,2);

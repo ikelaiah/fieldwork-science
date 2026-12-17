@@ -1,6 +1,7 @@
 const year7Experiments = [
   {
-    year: 7, id: 'moon-phases', theme: 'moon', name: 'Moon phases', topic: 'Observing the Universe',
+    year: 7, syllabusFocus: 'Explain the changing appearance of the Moon using the relative positions of the Sun, Earth and Moon.',
+    id: 'moon-phases', theme: 'moon', name: 'Moon phases', topic: 'Observing the Universe',
     code: 'SC4-OTU-01', syllabus: 'fa535dc20d',
     summary: 'Move the Moon around Earth and see its changing phase.',
     question: 'Which two positions show a half-lit Moon from Earth?',
@@ -12,10 +13,11 @@ const year7Experiments = [
     setup: setupMoon
   },
   {
-    year: 7, id: 'forces-and-motion', theme: 'forces', name: 'Forces and motion', topic: 'Forces',
+    year: 7, syllabusFocus: 'Use force arrows to predict motion. Calculating acceleration with F = ma extends into Stage 5.',
+    id: 'forces-and-motion', theme: 'forces', name: 'Forces and motion', topic: 'Forces',
     code: 'SC4-FOR-01', syllabus: 'fa71c2a852',
     summary: 'Push a trolley in opposite directions and compare its motion.',
-    question: 'Double the trolley mass. With the same pushes, how far does it travel in two seconds?',
+    question: 'From rest, how do equal and unequal pushes affect the motion of the same trolley?',
     keywords: 'physics cart push pull acceleration speed velocity mass balanced newton friction',
     description: 'The net force is the total of the forces including their directions. When the opposing pushes are equal, the trolley’s velocity stays the same. When they are unequal, its velocity changes in the direction of the net force.',
     model: 'The track is flat and friction and air resistance are excluded. The pushes stay constant during each two-second run. A larger mass gives a smaller acceleration for the same net force. The lab illustration compresses the distance travelled to fit the screen.',
@@ -23,13 +25,14 @@ const year7Experiments = [
     setup: setupForces
   },
   {
-    year: 7, id: 'virtual-microscope', theme: 'cells', name: 'Virtual microscope', topic: 'Cells and classification',
+    year: 7, syllabusFocus: 'Compare visible features of plant and animal cells. Practise handling a microscope separately.',
+    id: 'virtual-microscope', theme: 'cells', name: 'Virtual microscope', topic: 'Cells and classification',
     code: 'SC4-CLS-01', syllabus: 'fa3acda8f7',
     summary: 'Explore real micrographs of a plant leaf and human cheek cells.',
     question: 'Compare a leaf and a cheek cell. Which visible structures distinguish them?',
     keywords: 'biology organelles microscopic micrograph chloroplast nucleus membrane photosynthesis magnification leaf cheek elodea',
     description: 'Plant and animal cells both have a cell membrane, cytoplasm and usually a nucleus. The green Elodea leaf shows rigid cell walls and green chloroplasts. The stained cheek specimen shows an irregular cell outline and a dark purple nucleus.',
-    model: 'These photographs were taken through a light microscope. The zoom shows a closer view of the same photograph. The scale differs between specimens, and the dark pointer is part of each original photograph.',
+    model: 'These are light micrographs of an Elodea leaf and stained human cheek cells. Digital zoom enlarges the photograph without changing optical magnification or revealing finer detail. The scales differ, so equal zoom does not imply equal cell size. Focus simulates blur. Preparing a slide and focusing a real microscope require hands-on practice.',
     resource: ['OpenStax · Eukaryotic cells', 'https://openstax.org/books/biology-2e/pages/4-3-eukaryotic-cells'],
     imageSources: [
       ['Elodea micrograph · CC BY-SA 4.0', 'https://commons.wikimedia.org/wiki/File:C%C3%A9lulas_de_Elodea_40x_(Daemon_Canchig).png'],
@@ -38,7 +41,8 @@ const year7Experiments = [
     setup: setupCells
   },
   {
-    year: 7, id: 'separate-a-mixture', theme: 'mixtures', name: 'Separate a mixture', topic: 'Solutions and mixtures',
+    year: 7, syllabusFocus: 'Use differences in physical properties to justify a sequence of separation techniques.',
+    id: 'separate-a-mixture', theme: 'mixtures', name: 'Separate a mixture', topic: 'Solutions and mixtures',
     code: 'SC4-SOL-01', syllabus: 'fa8f5a0412',
     summary: 'Use separation techniques to recover sand and salt from water.',
     question: 'What happens to the solids if you evaporate the water before filtering?',
@@ -52,6 +56,7 @@ const year7Experiments = [
 
 const year8To10Experiments = [
   {
+    syllabusFocus: 'Compare a model prediction with repeated measurements and discuss the variation.',
     id: 'pendulum-data-lab', year: 8, theme: 'pendulum', name: 'Pendulum data lab', topic: 'Data science 1',
     code: 'SC4-DA1-01', syllabus: 'fa33bba598',
     summary: 'Time five swings, repeat the trial, and compare the results.',
@@ -63,6 +68,7 @@ const year8To10Experiments = [
     setup: setupPendulum
   },
   {
+    syllabusFocus: 'Explain how two body systems work together to deliver oxygen.',
     id: 'breathing-and-blood-flow', year: 8, theme: 'breathing', name: 'Breathing and blood flow', topic: 'Living systems',
     code: 'SC4-LIV-01', syllabus: 'fae99583e2',
     summary: 'Follow oxygen from the lungs to muscles at rest and during exercise.',
@@ -74,6 +80,7 @@ const year8To10Experiments = [
     setup: setupBreathing
   },
   {
+    syllabusFocus: 'Relate electron arrangements to periodic patterns and connect a property to a use.',
     id: 'first-18-elements', year: 8, theme: 'atoms', name: 'Inside the first 18 elements', topic: 'Periodic table and atomic structure',
     code: 'SC4-PRT-01', syllabus: 'fa47f3178b',
     summary: 'Compare protons, neutrons, and electron shells as atomic number increases.',
@@ -86,6 +93,7 @@ const year8To10Experiments = [
     setup: setupAtoms
   },
   {
+    syllabusFocus: 'Explain how heat, pressure and cooling change rocks.',
     id: 'rock-cycle', year: 8, theme: 'rocks', name: 'Rock cycle explorer', topic: 'Change',
     code: 'SC4-CHG-01', syllabus: 'fafa172269',
     summary: 'Choose processes and explore different routes through the rock cycle.',
@@ -98,6 +106,7 @@ const year8To10Experiments = [
     setup: setupRocks
   },
   {
+    syllabusFocus: 'Compare current, voltage and energy use when lamps are wired in different ways.',
     id: 'circuits-lab', year: 9, theme: 'circuits', name: 'Circuits on a lab bench', topic: 'Energy',
     code: 'SC5-EGY-01', syllabus: 'fab404b99e',
     summary: 'Compare current and voltage in series and parallel lamp circuits, then use the readings to explain lamp power.',
@@ -109,6 +118,7 @@ const year8To10Experiments = [
     setup: setupCircuits
   },
   {
+    syllabusFocus: 'Trace complete paths and explain how switching one branch affects the others.',
     id: 'circuit-builder', year: 9, theme: 'circuits', name: 'Circuit construction bench', topic: 'Energy',
     code: 'SC5-EGY-01', syllabus: 'fab404b99e',
     summary: 'Construct a DC circuit and compare the current in each branch with the total current at the battery.',
@@ -120,6 +130,7 @@ const year8To10Experiments = [
     setup: setupPatchBench
   },
   {
+    syllabusFocus: 'Use immune memory to explain how vaccination can help prevent disease.',
     id: 'immune-memory', year: 9, theme: 'immune', name: 'How the body remembers', topic: 'Disease',
     code: 'SC5-DIS-01', syllabus: 'fa8c24a583',
     summary: 'Compare how quickly antibodies rise on first and repeat exposure.',
@@ -131,6 +142,7 @@ const year8To10Experiments = [
     setup: setupImmunity
   },
   {
+    syllabusFocus: 'Use test results to justify a choice of material for a particular purpose.',
     id: 'materials-test-bench', year: 9, theme: 'materials', name: 'Materials test bench', topic: 'Materials',
     code: 'SC5-MAT-01', syllabus: 'faefd9a576',
     summary: 'Compare how copper, plastic, and salt behave in three virtual tests.',
@@ -142,6 +154,7 @@ const year8To10Experiments = [
     setup: setupMaterials
   },
   {
+    syllabusFocus: 'Link human emissions to changes in energy transfer. Use real climate data to assess observed warming.',
     id: 'greenhouse-effect', year: 9, theme: 'climate', name: 'Greenhouse effect explorer', topic: 'Environmental sustainability',
     code: 'SC5-ENV-01', syllabus: 'fa4cd11113',
     summary: 'Change infrared absorption and compare Earth’s energy flows.',
@@ -157,6 +170,7 @@ const year8To10Experiments = [
 
 const year10And11Experiments = [
   {
+    syllabusFocus: 'Evaluate how the choice of dates and graph scale affects a rainfall claim.',
     id: 'rainfall-evidence', year: 10, theme: 'rainfall', name: 'Rainfall evidence lab', topic: 'Data science 2',
     code: 'SC5-DA2-01', syllabus: 'fa1c7cc867',
     summary: 'Test how the year range and graph scale affect a rainfall claim.',
@@ -169,6 +183,7 @@ const year10And11Experiments = [
     setup: setupRainfall
   },
   {
+    syllabusFocus: 'Compare the effects of temperature and surface area on reaction rate.',
     id: 'reaction-rates', year: 10, theme: 'rates', name: 'Reaction rates', topic: 'Reactions',
     code: 'SC5-RXN-02', syllabus: 'fa0b85b7a2',
     summary: 'Compare whole and crushed tablets as gas forms at different rates.',
@@ -180,6 +195,7 @@ const year10And11Experiments = [
     setup: setupRates
   },
   {
+    syllabusFocus: 'Relate wavelength and frequency at a fixed wave speed.',
     id: 'ripple-tank', year: 10, theme: 'ripples', name: 'Ripple tank', topic: 'Waves and motion',
     code: 'SC5-WAM-01', syllabus: 'faafd3c3df',
     summary: 'Make waves, measure the crest spacing, and test the wave equation.',
@@ -191,6 +207,7 @@ const year10And11Experiments = [
     setup: setupRipples
   },
   {
+    syllabusFocus: 'Explain changes in population proportions through differential survival and reproduction.',
     id: 'natural-selection', year: 10, theme: 'selection', name: 'Natural selection across generations', topic: 'Genetics and evolutionary change',
     code: 'SC5-GEV-01', syllabus: 'fa16e6f2bd',
     summary: 'Change the habitat and track light and dark moths across generations.',
@@ -203,6 +220,7 @@ const year10And11Experiments = [
     setup: setupSelection
   },
   {
+    syllabusFocus: 'Predict net water movement and cell volume in solutions of different concentrations.',
     id: 'osmosis', year: 11, theme: 'osmosis', name: 'Osmosis across a membrane', topic: 'Cells as the basis of life',
     course: 'Biology', edition: 2025, code: 'BI-11-01',
     syllabusUrl: 'https://curriculum.nsw.edu.au/learning-areas/science/biology-11-12-2025/content/year-11/fa0edb304c',
@@ -210,12 +228,13 @@ const year10And11Experiments = [
     question: 'Compare the same cell in two solutions. Which way does water move?',
     keywords: 'cell membrane water osmosis diffusion concentration isotonic hypotonic hypertonic water potential',
     description: 'Water moves in both directions across a selectively permeable membrane. If the solution outside has a higher concentration of solute that cannot cross, there is net movement of water out. Reversing the concentration difference reverses net movement.',
-    model: 'The model starts with a flexible cell and a fixed amount of solute inside. The outside solution is a large reservoir. The cheek micrograph is a reference view of a real cell. The animation and volume readings are schematic.',
+    model: 'Only water crosses this ideal membrane. The model holds the amount of solute inside fixed and treats the outside as a large reservoir. It assumes equal pressures and ignores membrane tension and rupture, so equilibrium occurs at equal solute concentrations. The cheek micrograph is a reference image. The time course is illustrative.',
     resource: ['OpenStax · Passive transport', 'https://openstax.org/books/biology-2e/pages/5-2-passive-transport'],
     imageSources: [['Human cheek cell micrograph · CC0', 'https://commons.wikimedia.org/wiki/File:Human_cheek_cells_from_science_class.jpg']],
     setup: setupOsmosis
   },
   {
+    syllabusFocus: 'Check conservation of momentum and compare kinetic energy before and after two kinds of collision.',
     id: 'trolley-collisions', year: 11, theme: 'collisions', name: 'Trolley collisions', topic: 'Fundamentals of mechanics',
     course: 'Physics', edition: 2025, code: 'PY-11-01',
     syllabusUrl: 'https://curriculum.nsw.edu.au/learning-areas/science/physics-11-12-2025/content/year-11/fa874ba975',
@@ -228,6 +247,7 @@ const year10And11Experiments = [
     setup: setupCollisions
   },
   {
+    syllabusFocus: 'Use the mole ratio to identify the limiting reactant and predict precipitate yield.',
     id: 'limiting-reagent', year: 11, theme: 'reagent', name: 'Limiting reagent bench', topic: 'Introduction to Quantitative Chemistry',
     course: 'Chemistry', edition: 2017, code: 'CH11-9',
     syllabusUrl: 'https://www.nsw.gov.au/education-and-training/nesa/curriculum/science/chemistry-stage-6-2017',
@@ -240,6 +260,7 @@ const year10And11Experiments = [
     setup: setupReagents
   },
   {
+    syllabusFocus: 'Infer features of Earth’s interior from the paths and absence of seismic waves.',
     id: 'seismic-waves', year: 11, theme: 'seismic', name: 'Seismic waves through Earth', topic: 'Earth’s Resources',
     course: 'Earth and Environmental Science', edition: 2017, code: 'EES11-8',
     syllabusUrl: 'https://www.nsw.gov.au/education-and-training/nesa/curriculum/science/earth-and-environmental-science-stage-6-2017',
@@ -252,6 +273,7 @@ const year10And11Experiments = [
     setup: setupSeismic
   },
   {
+    syllabusFocus: 'Evaluate competing models against data held back from fitting.',
     id: 'cooling-models', year: 11, theme: 'cooling', name: 'Which cooling model fits?', topic: 'Scientific Models',
     course: 'Investigating Science', edition: 2017, code: 'INS11-10',
     syllabusUrl: 'https://www.nsw.gov.au/education-and-training/nesa/curriculum/science/investigating-science-stage-6-2017',
@@ -267,10 +289,11 @@ const year10And11Experiments = [
 
 const year12Experiments = [
   {
+    syllabusFocus: 'Compare predicted inheritance probabilities with observed offspring counts in a single-gene cross.',
     id: 'pea-inheritance', year: 12, theme: 'inheritance', name: 'Pea inheritance lab', topic: 'Heredity',
     course: 'Biology', edition: 2017, code: 'BIO12-12',
     syllabusUrl: 'https://www.nsw.gov.au/education-and-training/nesa/curriculum/science/biology-stage-6-2017',
-    alternate: {code: 'BI-12-01', url: 'https://curriculum.nsw.edu.au/learning-areas/science/biology-11-12-2025/content/year-12/fab2288036'},
+    alternate: {edition: 2025, code: 'BI-12-01', url: 'https://curriculum.nsw.edu.au/learning-areas/science/biology-11-12-2025/content/year-12/fab2288036'},
     summary: 'Cross pea plants, predict seed shapes, and compare sampled offspring.',
     question: 'For the same parents, how close are a small and a large sample to the expected ratio?',
     keywords: 'monohybrid dominant recessive Punnett square probability round wrinkled allele phenotype',
@@ -280,10 +303,11 @@ const year12Experiments = [
     setup: setupInheritance
   },
   {
+    syllabusFocus: 'Explain induced emf in a rotating coil using the rate of change of magnetic flux.',
     id: 'ac-generator', year: 12, theme: 'generator', name: 'AC generator lab', topic: 'Electromagnetism',
     course: 'Physics', edition: 2017, code: 'PH12-13',
     syllabusUrl: 'https://www.nsw.gov.au/education-and-training/nesa/curriculum/science/physics-stage-6-2017',
-    alternate: {code: 'PY-12-02', url: 'https://curriculum.nsw.edu.au/learning-areas/science/physics-11-12-2025/content/year-12/fae740c732'},
+    alternate: {edition: 2025, code: 'PY-12-02', url: 'https://curriculum.nsw.edu.au/learning-areas/science/physics-11-12-2025/content/year-12/fae740c732'},
     summary: 'Turn a coil in a magnetic field and compare flux with induced voltage.',
     question: 'At the same coil angle, what happens to the induced voltage when rotation is faster?',
     keywords: 'electricity Faraday Lenz law magnetic field induction turns waveform electromotive force emf flux peak',
@@ -293,7 +317,8 @@ const year12Experiments = [
     setup: setupGenerator
   },
   {
-    id: 'acid-base-titration', year: 12, theme: 'titration', name: 'Acid–base titration', topic: 'Acid/base reactions',
+    syllabusFocus: 'Distinguish the indicator endpoint from equivalence. Practise using a real burette separately.',
+    id: 'acid-base-titration', year: 12, theme: 'titration', name: 'Acid–base titration', topic: 'Acid/Base Reactions',
     course: 'Chemistry', edition: 2017, code: 'CH12-13',
     syllabusUrl: 'https://www.nsw.gov.au/education-and-training/nesa/curriculum/science/chemistry-stage-6-2017',
     summary: 'Add base to a strong acid, track pH, and compare endpoint and equivalence.',
@@ -305,6 +330,7 @@ const year12Experiments = [
     setup: setupTitration
   },
   {
+    syllabusFocus: 'Explain why a tsunami changes as it approaches shore. Assessing local risk also requires coastal and exposure data.',
     id: 'tsunami-shoaling', year: 12, theme: 'shoaling', name: 'Tsunami shoaling', topic: 'Hazards',
     course: 'Earth and Environmental Science', edition: 2017, code: 'EES12-13',
     syllabusUrl: 'https://www.nsw.gov.au/education-and-training/nesa/curriculum/science/earth-and-environmental-science-stage-6-2017',
@@ -312,11 +338,12 @@ const year12Experiments = [
     question: 'As a wave reaches shallower water, what happens to its speed and height?',
     keywords: 'seafloor earthquake tsunami depth shallow wave coastal hazard Green law wavelength shoaling',
     description: 'A tsunami can be generated when an earthquake displaces the seafloor and overlying water. As a long wave enters shallower water, it slows down. With the period held constant, the wavelength shortens. The wave can also grow taller as it shoals.',
-    model: 'This idealised section uses the shallow-water wave-speed formula and Green’s law for gradual shoaling over a gently changing depth. It omits breaking, reflection, coastal geometry, and flooding. Wave height is exaggerated in the section.',
+    model: 'This model uses the shallow-water wave-speed formula and Green’s law for gradual shoaling. It omits breaking, reflection, coastal geometry and flooding. Depths and distances in the section are schematic. Compare relative wave heights using the exaggerated crests and use the readings for wavelength.',
     resource: ['NOAA JetStream · Tsunami propagation', 'https://www.noaa.gov/jetstream/tsunamis/tsunami-propagation'],
     setup: setupShoaling
   },
   {
+    syllabusFocus: 'Evaluate whether a group difference supports a treatment claim when allocation or blinding changes.',
     id: 'fair-trial', year: 12, theme: 'trial', name: 'Can we trust this trial?', topic: 'Fact or Fallacy?',
     course: 'Investigating Science', edition: 2017, code: 'INS12-14',
     syllabusUrl: 'https://www.nsw.gov.au/education-and-training/nesa/curriculum/science/investigating-science-stage-6-2017',
@@ -329,6 +356,7 @@ const year12Experiments = [
     setup: setupFairTrial
   },
   {
+    syllabusFocus: 'Interpret variability and uncertainty in repeated samples. Confidence intervals are one example of statistical analysis, not a prescribed method.',
     id: 'confidence-intervals', year: 12, theme: 'confidence', name: 'Confidence interval lab', topic: 'The Data, Evidence and Decisions',
     course: 'Science Extension', edition: 2017, code: 'SE-4',
     syllabusUrl: 'https://www.nsw.gov.au/education-and-training/nesa/curriculum/science/science-extension-stage-6-2017',

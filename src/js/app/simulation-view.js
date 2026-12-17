@@ -10,10 +10,14 @@ function simulationTopic(experiment) {
   if (experiment.stem) return `${experiment.subject} · ${experiment.topic}`;
 
   const parts = [catalogueYearLabel(experiment.year)];
-  const stage = experiment.stage || secondaryStage(experiment.year);
-  if (stage) parts.push(`Stage ${stage}`);
-  if (experiment.course) parts.push(`${experiment.course} (${experiment.edition})`);
-  parts.push(experiment.topic, experiment.code);
+  parts.push(`Stage ${nswStage(experiment)}`);
+  if (experiment.course) parts.push(experiment.course);
+  parts.push(experiment.topic);
+  if (experiment.alternate) {
+    parts.push(`HSC 2027 · ${experiment.code}`, `HSC 2028 · ${experiment.alternate.code}`);
+  } else {
+    parts.push(`${experiment.code} (${syllabusEdition(experiment)})`);
+  }
   return parts.join(' · ');
 }
 
@@ -32,8 +36,8 @@ function simulationResources(experiment) {
     links.push(externalLink(`${syllabusLabel} · ${code}`, syllabusUrl));
 
     if (alternate) {
-      links.push(externalLink(`NESA · Term 4, 2027 Year 12 start · ${alternate.code}`, alternate.url));
-      links.push('<p class="cohort-note">The second link is for students starting the 2025 Year 12 syllabus in Term 4, 2027, for the 2028 HSC.</p>');
+      links.push(externalLink(`NESA · HSC 2028 syllabus · ${alternate.code}`, alternate.url));
+      links.push('<p class="cohort-note">Use the 2017 syllabus for the 2027 HSC. Year 12 students starting in Term 4, 2027 follow the 2025 syllabus for the 2028 HSC.</p>');
     }
 
     const teachingUrl = stage ? primaryBase + 'teaching-and-learning' : year >= 11 ? seniorTeacherResources : teacherResources;
@@ -50,11 +54,12 @@ function renderSimulation(experiment) {
   } else if (experiment.year === 11 && experiment.edition === 2025) {
     stageNote = '<p>The 2025 syllabus starts with Year 11 in Term 1, 2027.</p>';
   } else if (!experiment.stem && secondaryStage(experiment.year)) {
-    stageNote = `<p>The NSW Science 7–10 syllabus sets this outcome for Stage ${secondaryStage(experiment.year)} (Years ${experiment.year < 9 ? '7–8' : '9–10'}). Schools choose the teaching sequence within the stage.</p>`;
+    stageNote = `<p>The NSW Science 7–10 (2023) syllabus sets this outcome for Stage ${secondaryStage(experiment.year)} (Years ${experiment.year < 9 ? '7–8' : '9–10'}). Schools choose the teaching sequence within the stage.</p>`;
   }
+  if (!experiment.stem) stageNote += `<p><strong>Outcome focus</strong> · ${experiment.syllabusFocus}</p>`;
   const steps = experiment.investigation || classroomGuides[experiment.id];
   const investigation = steps
-    ? `<details class="investigation-steps" open>
+    ? `<details class="investigation-steps" id="lab-steps" open>
         <summary>Investigation steps</summary>
         <ol>${steps.map(step => `<li>${step}</li>`).join('')}</ol>
       </details>`
@@ -64,6 +69,7 @@ function renderSimulation(experiment) {
     <div class="sim-heading"><div><span class="topic">${simulationTopic(experiment)}</span>
     <h1 tabindex="-1" id="sim-title">${experiment.name}</h1><p>${experiment.summary}</p></div>
     <div class="lab-share">
+      <button type="button" class="link-button" id="go-steps" aria-controls="lab-steps">Investigation steps</button>
       <button type="button" class="button" id="share-lab">Share lab</button>
       <span role="status" id="share-status"></span>
       <label id="manual-share" hidden>Copy this lab link <input type="url" readonly></label>
@@ -71,14 +77,16 @@ function renderSimulation(experiment) {
     <div class="sim-grid">
       <div class="scene">
         <div class="stage"><canvas id="scene" width="1440" height="840" aria-hidden="true"></canvas></div>
-        <div class="readouts" id="readouts" aria-label="Simulation readings"></div>
+        <div class="readouts" id="readouts" role="region" tabindex="-1" aria-label="Simulation readings"></div>
+        <details class="scene-description" hidden><summary>Scene in words</summary><p id="scene-text"></p></details>
       </div>
-      <div class="instrument-panel"><section class="controls" id="controls" aria-labelledby="controls-title"></section></div>
+      <div class="instrument-panel"><section class="controls" id="controls" aria-labelledby="controls-title"></section>
+        <button type="button" class="link-button" id="review-readings">Review readings</button>
+      </div>
     </div>
-    ${worksheetMarkup(experiment)}
     <section class="comparison" aria-labelledby="compare-title">
       <div class="compare-head">
-        <div><h2 id="compare-title">Compare observations</h2><p>${experiment.question}</p></div>
+        <div><h2 id="compare-title" tabindex="-1" aria-describedby="lab-question">Compare observations</h2><p id="lab-question">${experiment.question}</p></div>
         <div class="compare-actions">
           <button class="button primary" type="button" id="capture">Capture A</button>
           <button class="button" type="button" id="clear-captures" hidden>Clear pair</button>
@@ -87,8 +95,9 @@ function renderSimulation(experiment) {
       ${investigation}
       <div id="comparison-result"></div><p role="status" id="capture-status" class="sr-only"></p>
     </section>
+    ${worksheetMarkup(experiment)}
     <div class="sim-more">
       <section class="info-box"><h2>How it works</h2><p>${experiment.description}</p><p>${experiment.model}</p>${stageNote}</section>
-      <section class="info-box"><h2>Useful links</h2><div class="resources">${simulationResources(experiment)}</div></section>
+      <section class="info-box"><h2>Useful links</h2><p>External sites need internet access.</p><div class="resources">${simulationResources(experiment)}</div></section>
     </div>`;
 }

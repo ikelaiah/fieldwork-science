@@ -50,15 +50,15 @@ function flowerSectionRig(ui){
     const ovule=r.ell(0,.64,.16,.066,.078,.051,0xf2dd9c,{roughness:.93});
     const style=r.rod([0,.78,0],[0,1.38,0],.05,0x88b576,{roughness:.98});
     const stigma=r.ell(0,1.38,0,.14,.067,.092,0xc3cd83,{roughness:1});
-    const petals=[];
+    const petalsAndStamens=[];
     for(let i=0;i<5;i++){
       const a=-Math.PI/2+i*Math.PI/4,x=.48*Math.sin(a),z=-.36*Math.cos(a);
       const petal=r.ell(x,1.03,z,.21,.57,.09,i%2?0xd48699:0xe3a1ae,{roughness:.97});
-      petal.rotation.z=-.65*Math.sin(a);petal.rotation.x=-.64*Math.cos(a);petals.push(petal);
+      petal.rotation.z=-.65*Math.sin(a);petal.rotation.x=-.64*Math.cos(a);petalsAndStamens.push(petal);
     }
     for(const side of [-1,1]){
-      r.rod([0,.67,0],[side*.32,1.15,.10],.019,0xbbad66);
-      r.ell(side*.32,1.17,.10,.09,.048,.055,0xe6b558,{roughness:1});
+      petalsAndStamens.push(r.rod([0,.67,0],[side*.32,1.15,.10],.019,0xbbad66));
+      petalsAndStamens.push(r.ell(side*.32,1.17,.10,.09,.048,.055,0xe6b558,{roughness:1}));
     }
     const grains=r.group();
     for(let i=0;i<9;i++)r.ell(Math.cos(i*2.4)*.083,1.448,.005+Math.sin(i*2.4)*.045,.021,.018,.021,0xf5c760,{roughness:1},grains);
@@ -67,7 +67,7 @@ function flowerSectionRig(ui){
       const v=flowerGroup(s);grains.visible=v.deposit;tube.visible=v.tube;
       const fruit=v.fruit>0;ovary.scale.set(fruit?.38:.27,fruit?.35:.24,fruit?.28:.18);
       ovary.material.color.setHex(fruit?0xc58146:0x7eaa68);
-      ovule.visible=style.visible=stigma.visible=!fruit;for(const p of petals)p.visible=!fruit;
+      ovule.visible=style.visible=stigma.visible=!fruit;for(const p of petalsAndStamens)p.visible=!fruit;
       if(fruit){tube.visible=grains.visible=false;}
     };
   },(r,ctx,s)=>{
@@ -89,7 +89,7 @@ function outcropBlockRig(ui){
           for(let i=0;i<3;i++)r.box(x,y-.125+i*.085,0,1.351,.009,1.282,0x8e735e,{roughness:1},group);
         });
         const left=side<0?-1.35:0,right=left+1.35;
-        const h=t=>.62+.23*t+outcropShift(k,side);
+        const h=t=>.62+.23*t+outcropShift(k,drop);
         const shape=new THREE.Shape();
         shape.moveTo(left,h(left));shape.lineTo(right,h(right));shape.lineTo(right,h(right)+.073);shape.lineTo(left,h(left)+.073);shape.closePath();
         const slab=r.mesh(new THREE.ExtrudeGeometry(shape,{depth:1.29,bevelEnabled:false}),0x484151,{roughness:.85},group);slab.position.z=-.645;

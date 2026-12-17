@@ -17,13 +17,23 @@ function drawRates(ctx, settings, elapsed, previous, active) {
   const rate = rateConstant(temperature, crushed);
   scenePanel(ctx, '#eee5dd', '#a87a6930');
   fitImage(ctx, seniorAssets.reaction, 0, 0, 325, 420);
-  if (!hasImage(seniorAssets.reaction)) beaker(ctx, 164, 321, 144, 161, {waterLevel: .63});
+  if (!hasImage(seniorAssets.reaction)) beaker(ctx, 162.5, 337, 211, 238, {waterLevel: .685});
   const {left, right, surface, bottom} = reactionGlass;
-  if (!elapsed) {
-    roundBox(ctx, (left + right) / 2 - 19, bottom - 13, 38, 9, 4, '#fcf7ef', '#9f8c80');
+  const remaining=Math.exp(-rate*elapsed),scale=Math.cbrt(remaining);
+  ctx.save();
+  ctx.translate((left+right)/2,bottom-3);
+  ctx.scale(scale,scale);
+  if (crushed) {
+    for(let i=0;i<20;i++){
+      const x=(i%10-4.5)*7+(i%3),y=-3-Math.floor(i/10)*5;
+      oval(ctx,x,y,3.2,2.6,i*.76,'#fcf7ef','#9f8c80',.7);
+    }
   } else {
-    const activity = Math.exp(-rate * elapsed);
-    const bubbles = Math.round(Math.min(30, 16 + rate * 120) * activity);
+    roundBox(ctx,-19,-9,38,9,4,'#fcf7ef','#9f8c80');
+  }
+  ctx.restore();
+  if (elapsed>0) {
+    const bubbles = Math.min(48,Math.round(220*rate*remaining));
     for (let index = 0; index < bubbles; index++) {
       const drift = ((elapsed * (1.3 + index * .03) + index * .37) % 1 + 1) % 1;
       const y = bottom - 10 - drift * (bottom - surface - 15);

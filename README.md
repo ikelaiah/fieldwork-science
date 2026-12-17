@@ -2,24 +2,31 @@
 
 Fieldwork Science has 100 free, open-source virtual labs. Teachers can project a lab for a demonstration or share a direct link so students can run their own trials. All labs work in a browser without an account. [Open Fieldwork Science](https://ikelaiah.github.io/fieldwork-science/)
 
+These labs supplement teacher instruction, required textbooks and hands-on practical work. Choose a question that fits your lesson, compare two trials and discuss where the model differs from the real system.
+
 ## Start learning
 
-- **NSW science** has 34 lessons for Years 4–12. Filter by year, syllabus focus area or senior course. Each lab links to the relevant syllabus. Years 7–10 show suggested placements within Stages 4 and 5. [Browse NSW science](https://ikelaiah.github.io/fieldwork-science/#library)
+- **NSW science** has 34 lessons for Years 4–12. Filter by year, topic or senior course. Each lab links to the relevant syllabus for 2027 teaching. Years 4–10 show suggested placements within Stages 2–5. [Browse NSW science](https://ikelaiah.github.io/fieldwork-science/#library)
 - **STEM explorations** has 66 independent maths and science investigations. Filter by subject or search for a topic such as friction, linear regression or double-slit interference. [Browse STEM explorations](https://ikelaiah.github.io/fieldwork-science/#stem-library)
 - **Online lesson guides.** Compare the two half-lit views in [Moon phases](https://ikelaiah.github.io/fieldwork-science/labs/moon-phases/) or calculate a wavelength in [Double-slit interference](https://ikelaiah.github.io/fieldwork-science/labs/double-slit/). Each guide includes a diagram, an investigation and a worked example. Select **Open simulation** to try it.
 - **Turn a 3D view.** Drag across the apparatus or its background. The near side follows your mouse or finger. In labs with movable parts, drag the part itself to operate it. Use the camera sliders for precise angles.
 - **Check and print the maths.** Search either catalogue for **worksheet** to find [77 science labs with worked calculations and 18 maths explorations with fully worked solutions](tasks/calculation-worksheets.md). Adjust the controls, take any required measurements and check the working below the readings. Select **Print worksheet** to print the current trial or save it as a PDF.
 - **Compare trials.** Follow the investigation steps, adjust a control and select **Capture A**. Change one variable and select **Capture B** to compare the readings side by side.
+- **Retry a trial.** Reset the experiment to restore its starting settings. A new random sample may differ. Captures stay available through a reset. **Replace B** updates the second observation. **Clear pair** removes both without changing the experiment.
 - **Share a lab.** Select **Share lab** next to its introduction to open your device’s share menu or copy a direct link. The link opens a fresh lab. Your control settings and captured observations stay in your session.
 - **Use it offline.** Select **Download HTML** in the catalogue footer and open the saved `index.html` in your browser. It contains both collections, including images and 3D models. From a saved copy, **Share lab** gives you the public link to that lab.
 
 ## Teaching notes
 
+Select **About & privacy** in the catalogue or a lab for project details, school IT notes and licences. To [report an error](https://github.com/ikelaiah/fieldwork-science/issues), include the lab name, settings, observed result and expected result. Issues are public. Omit student information.
+
 The [lesson review](tasks/lesson-review.md) includes a reference example and limitations for each lab. NSW outcomes identify relevant curriculum links. The independent STEM investigations are additional practice.
 
 ## Privacy and school IT
 
-- **Student privacy.** Fieldwork Science collects and stores zero personal information. It has no student accounts, profile fields, or uploads. Search terms, control settings, and trial results are handled inside the open page. The app does not save or send them.
+- **School access.** NSW public school staff can check [application approval and consent conditions](https://education.nsw.gov.au/policy-library/policies/pd-2024-0481-01) in Software Hub and check [student web filtering](https://education.nsw.gov.au/policy-library/policies/pd-2020-0471-01) separately. The project makes no claim of departmental approval. Other schools follow their own procedures.
+- **Student privacy.** The labs require no accounts, names, profile fields or uploads. The app processes searches, settings and observations in the open page. It does not transmit them or create persistent student records. Leaving a lab removes its trial and captures from the page.
+- **Sharing and printing.** **Share lab** shares only the lab link and title, or copies the link. It excludes settings and results. Printed worksheets and PDFs include the current trial. Handle those copies under your school’s usual procedures.
 - **A single file.** The simulation code, styles, images, and datasets are embedded in `index.html`. School IT can inspect the same file students use. The app does not use analytics, tracking scripts, cookies, persistent browser storage, or a database. It does not request access to the camera, microphone, or location.
 - **Hosting and resource links.** The public site host handles the request for the file. GitHub Pages logs visitor IP addresses for security. Resource links open separate sites subject to their own privacy practices. Opening the saved file locally allows the simulations to run without contacting the host. [GitHub Pages documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)
 

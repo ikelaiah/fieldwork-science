@@ -13,14 +13,17 @@ function cableSurvey(selected){
   return {count:reachable.size,length};
 }
 registerStemLab({
+  describe(s) {
+    return 'Installed routes. '+(stationLinks.filter((_,i)=>s.laid[i]).map(linkName).join(', ')||'None')+'.';
+  },
   id:'connect-field-stations',name:'Connect the field stations',subject:MATHEMATICS,topic:'Networks',book:'algebra',
   summary:'Lay cable between four field stations and find the shortest connected network.',
   question:'What is the smallest total cable length that connects every station?',
   description:'The labelled distances are surveyed cable routes. A working network needs a path from the base at A to every other station.',
   model:'Routes have fixed lengths. The map is schematic. Flat installation costs and identical cable are assumed.',
   investigation:['Lay A–B, B–C, C–D and A–C. Capture A and trace two paths from A to C.',
-    'Remove one link while keeping every station reachable. Capture B. Which removal saves the most cable?',
-    'Find a connected solution using the three shortest links. Why must any four-station network have at least three links?'],
+    'Try removing each link in turn, restoring it before the next test. Check Reachable from A each time. Which removal saves the most cable while keeping all four stations connected? Capture B.',
+    'Record your shortest total in metres. Why are at least three links needed? Check whether the three shortest available cables connect all four stations. How does that test your answer?'],
   controls:[choiceControl('edge','Cable route',stationLinks.map(linkName))],initial:()=>({laid:stationLinks.map(()=>false)}),
   actions:[['Lay or remove selected cable',s=>{s.laid[s.edge]=!s.laid[s.edge];}]],
   paint(ctx,s){
@@ -57,9 +60,9 @@ registerStemLab({
   question:'How does background affect a half-life estimate from counts?',
   description:'Each point is the number of events in an equal counting window. Subtract the expected background before comparing the signal at two times.',
   model:'The expected source count halves every model half-life. The noisy mode samples an independent Poisson count at each time. Detector efficiency is constant.',
-  investigation:['Start with reference counts and a 6 min half-life. Compare the net count at 0, 6 and 12 min.',
-    'Enable counting noise. Switch the source off and take several repeat series to estimate background. Switch it on and capture a reading.',
-    'Find when the net signal first falls to half its initial value. Repeat the series and compare estimates. Why do late readings vary so much in relative terms?'],
+  investigation:['Use Source On, Noiseless reference, a 6 min half-life and background of 8 counts. Record Total count and Background subtracted at 0, 6 and 12 min.',
+    'For each column, find the first whole minute at or below half its own starting value. Why do the estimates differ? Repeat with background set to 0.',
+    'Restore 8 counts and switch on counting noise. With the source off, repeat the series to estimate the background. With the source on, repeat the half-life estimate. Why are late readings less reliable?'],
   controls:[choiceControl('source','Source',['On','Off']),choiceControl('noise','Count mode',['Noiseless reference','Counting noise']),rangeControl('half','Model half-life',3,12,6,1,'min'),rangeControl('background','Mean background per window',0,24,8,1,'counts'),rangeControl('time','Inspect time',0,24,0,1,'min')],
   initial:()=>({trial:0}),actions:[['Repeat count series',s=>{s.trial++;}]],
   paint(ctx,s){

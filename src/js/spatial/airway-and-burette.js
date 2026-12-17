@@ -137,7 +137,7 @@ function buretteStand(ui){
   const dispose=scenePanorama(r.scene,'chemistry-lab',ui.redraw,{brightness:.67});
   r.box(0,-.28,0,6.8,.18,3.9,0x847e72,{roughness:.7,bevel:.03});
   const orbit=benchOrbit(ui,r,'burette',{target:[0,1.70,0],radius:6.6,heading:15,minPitch:0,maxPitch:15,initialPitch:3});
-  const glass={...r.glass,roughness:.07,envMapIntensity:1.25};
+  const glass={...r.glass,side:THREE.DoubleSide,opacity:.14,roughness:.07,envMapIntensity:1.25};
   r.box(0,-.10,0,2.5,.18,1.55,0x46575d,{...r.steel,bevel:.035});r.box(.22,.02,.10,1.2,.06,1.12,0xf3f3e6,{roughness:.27,bevel:.013});
   const contact=r.shadow(.15,.05,1.2,1.0);contact.position.y=.052;
   r.rod([-.68,0,-.26],[-.68,3.45,-.26],.043,0xaab7ba,r.steel);
@@ -149,6 +149,8 @@ function buretteStand(ui){
   const tubeProfile=[[.108,1.36],[.123,1.38],[.123,3.388],[.127,3.396],[.123,3.404],[.111,3.404],[.108,3.394]];
   const burette=r.mesh(new THREE.LatheGeometry(tubeProfile.map(p=>new THREE.Vector2(...p)),48),0xd9ebeb,{...glass,envMapIntensity:.48});
   burette.position.x=cx;burette.renderOrder=2;
+  const rim=r.mesh(new THREE.TorusGeometry(.12,.009,8,48),0xcce3e4,glass);
+  rim.rotation.x=Math.PI/2;rim.position.set(cx,3.40,0);
   r.scaleMarks(51,0x314447,(mark,i)=>{
     mark.position.set(cx+.064,3.30-i*.036,.108);mark.scale.set(i%5===0?.097:.044,.006,.009);
   });
@@ -156,7 +158,7 @@ function buretteStand(ui){
     const tenth=i%9+1, ml=Math.floor(i/9)+tenth/10;
     mark.position.set(cx+.081,3.30-ml*.036,.108);mark.scale.set(tenth===5?.035:.020,.0010,.004);
   });
-  const liquid=r.cyl(cx,2.38,0,.102,.102,1,0xaeccd2,{transparent:true,opacity:.29,roughness:.15,metalness:0,depthWrite:false});
+  const liquid=r.cyl(cx,2.38,0,.102,.102,1,0xaeccd2,{transparent:true,opacity:.46,roughness:.15,metalness:0,depthWrite:false});
   const meniscusProfile=[[0,0],[.052,.0005],[.08,.002],[.095,.005],[.103,.012]];
   const meniscus=r.mesh(new THREE.LatheGeometry(meniscusProfile.map(a=>new THREE.Vector2(...a)),64),0x81b4bf,{roughness:.18,side:THREE.DoubleSide});
   meniscus.position.x=cx;
@@ -184,7 +186,7 @@ function buretteStand(ui){
     }
     const coloured=s.indicator && s.ph>8.2;
     solution.material.color.set(!coloured?0xd4e3e0:s.ph<10?0xf19fc2:0xd35494);
-    solution.material.opacity=coloured?.68:.29;
+    solution.material.opacity=coloured?.68:.46;
     flask.rotation.z=swirl*.12;
     falling.visible=dropPhase<1;falling.position.y=1.12-.34*dropPhase*dropPhase;tap.rotation.z=.8*Math.sin(Math.PI*dropPhase);
     const eyeLevel=view.value==='Eye-level meniscus';

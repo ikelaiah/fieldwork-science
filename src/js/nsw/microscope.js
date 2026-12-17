@@ -87,7 +87,8 @@ function setupCells(initialZoom = 1) {
       <button class="button" type="button" id="plant-cell" aria-pressed="true">Plant cells</button>
       <button class="button" type="button" id="animal-cell" aria-pressed="false">Animal cells</button></div>
     </fieldset>
-    <div class="control"><label for="cell-zoom">Zoom <output id="zoom-value" for="cell-zoom">1.0×</output></label><input type="range" min="1" max="2.5" step="0.1" value="1" id="cell-zoom"></div>
+    <div class="control"><label for="cell-zoom">Digital zoom <output id="zoom-value" for="cell-zoom">1.0×</output></label><input type="range" min="1" max="2.5" step="0.1" value="1" id="cell-zoom"></div>
+    <p class="hint">Zoom enlarges a photograph. The two specimens have different scales. The dark pointer belongs to the microscope.</p>
     <div class="control"><label for="cell-focus">Fine focus <output id="focus-out"></output></label><input type="range" id="cell-focus" min="-4" max="4" step=".25" value="0"></div>
     <div class="control"><label class="check-label" for="cell-labels"><input type="checkbox" id="cell-labels" checked> Show structure labels</label></div>
     <div class="control-pairs" id="slide-position" hidden>
@@ -130,9 +131,16 @@ function setupCells(initialZoom = 1) {
       item.textContent = name;
       return item;
     }));
-    writeMeasures([['Specimen', plant ? 'Elodea leaf' : 'Cheek cells'], ['Digital zoom', displayZoom]]);
+    const focus = +$('#cell-focus').value;
+    const clarity = Math.abs(focus) < .5 ? 'Sharp' : 'Defocused';
+    const features = plant
+      ? 'The leaf photograph shows rows of box-shaped cells with distinct walls and small green bodies inside.'
+      : 'The cheek photograph shows irregular, flattened cells with thin edges and a darker spot inside the cells.';
+    writeMeasures([['Specimen', plant ? 'Elodea leaf' : 'Cheek cells'], ['Digital zoom', displayZoom]], undefined,
+      clarity + '. ' + features + (labels.checked ? ' Labelled structures include ' + structures.map(s=>s.name).join(', ') + '.' : ''));
     $('#slide-position').hidden = magnification === 1;
-    const focus=+$('#cell-focus').value;$('#focus-out').textContent=Math.abs(focus)<.5?'Sharp':'Defocused';
+    $('#focus-out').textContent = clarity;
+    $('#cell-focus').setAttribute('aria-valuetext', focus + ', ' + clarity);
     drawCellsScene(ctx,specimen,magnification,labels.checked,+slideX.value/100,+slideY.value/100,focus);
   }
 

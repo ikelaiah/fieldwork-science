@@ -37,7 +37,7 @@ function setupRainfall() {
     <div class="control"><label for="rain-scale">Vertical scale</label>
       <select id="rain-scale"><option value="zero">Start at zero</option><option value="tight">Focus on selected data</option></select></div>
     <div class="control"><label class="check-label" for="rain-trend"><input type="checkbox" id="rain-trend" checked> Show trend line</label></div>
-    <div class="control-rows"><button class="button" type="button" id="rain-reset">Full record</button></div>
+    <div class="control-rows"><button class="button" type="button" id="rain-reset">Reset to full record</button></div>
     <p class="hint">Test the claim that rainfall increased. Change the years and compare the slopes. The fitted slope is independent of the vertical scale.</p>`);
   const first = $('#rain-first');
   const last = $('#rain-last');
@@ -56,12 +56,12 @@ function setupRainfall() {
     writeMeasures([
       ['Selected years', `${start}–${end}`], ['Annual average', `${mean.toFixed(0)} mm`],
       ['Fitted trend', `${formatSigned(slope * 10, 1)} mm/decade`], ['Annual readings', String(points.length)]
-    ], {points});
+    ], {points}, 'Annual rainfall in mm. ' + points.map(([year,mm]) => year + ', ' + mm.toFixed(1)).join('. '));
     drawRainfall(ctx, start, end, scale.value === 'zero', trend.checked);
   }
   for (const slider of [first, last]) slider.addEventListener('input', render);
   let brushStart=null,brushDomain;
-  sceneGesture([94,96,568,218],'Drag across the rainfall record to select a range of years. Full record restores the complete dataset.',(x,y,startGesture)=>{
+  sceneGesture([94,96,568,218],'Drag across the rainfall record to select a range of years. Reset to full record restores the complete dataset.',(x,y,startGesture)=>{
     if(startGesture){brushDomain=[+first.value,+last.value];brushStart=brushDomain[0]+unitInterval((x-94)/568)*(brushDomain[1]-brushDomain[0]);return;}
     const year=brushDomain[0]+unitInterval((x-94)/568)*(brushDomain[1]-brushDomain[0]);
     if(Math.abs(year-brushStart)<minYears)return;

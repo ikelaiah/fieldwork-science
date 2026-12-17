@@ -28,6 +28,37 @@ test('every activity has a distinct link, teaching steps and explicit model assu
   for(const lab of nsw)assert.ok(lab.code && (lab.syllabus||lab.syllabusUrl),lab.id);
 });
 
+for(const title of ['Classroom usability and reliability','Accessibility review']){
+  test(title+' identifies evidence for each live lab exactly once',()=>checkEvidence(title));
+}
+
+function checkEvidence(title){
+  const section=read('tasks/lesson-review.md').split('## '+title)[1].split(/\n## /)[0];
+  const rows=section.split('\n').filter(line=>line.startsWith('| ['));
+  assert.equal(rows.length,100);
+  for(const lab of [...nsw,...stem]){
+    const matches=rows.filter(row=>row.includes('/#'+lab.id+')'));
+    assert.equal(matches.length,1,lab.id);
+    const [,link,evidence]=matches[0].split('|').map(s=>s.trim());
+    assert.ok(link.startsWith('['+lab.name+'](') && evidence,lab.id);
+  }
+}
+
+test('the investigation review has one age and task note per live lab',()=>{
+  const section=read('tasks/lesson-review.md').split('## Investigation quality and age appropriateness')[1].split(/\n## /)[0];
+  const rows=section.split('\n').filter(line=>line.startsWith('| ['));
+  assert.equal(rows.length,100);
+  for(const lab of [...nsw,...stem]){
+    const matches=rows.filter(row=>row.includes('/#'+lab.id+')'));
+    assert.equal(matches.length,1,lab.id);
+    const [,link,entry,note]=matches[0].split('|').map(s=>s.trim());
+    assert.ok(link.startsWith('['+lab.name+']('),lab.id);
+    if(lab.stem)assert.match(entry,/^Years? \d/,lab.id);
+    else assert.equal(entry,'Year '+lab.year,lab.id);
+    assert.ok(note,lab.id);
+  }
+});
+
 test('all defined control defaults can be selected again after adjustment',()=>{
   for(const lab of [...nsw,...stem])for(const c of lab.controls||[]){
     const label=lab.id+' / '+c.key;

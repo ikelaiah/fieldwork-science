@@ -3,7 +3,7 @@ function blockStudio(ui){
   const dispose=setBenchEnvironment(ui,r,'workshop',0x86776a,5.5,5.4);
   for(let row=0;row<3;row++)for(let col=0;col<3;col++){
     const index=row*3+col,tile=r.box(col-1,-.012,row-1,.97,.05,.97,0x455e68,{roughness:.64,bevel:.009});tile.userData.index=index;tiles.push(tile);
-    for(let k=0;k<4;k++){const b=r.box(col-1,.40+k*.80,row-1,.95,.78,.95,0x499c91,{roughness:.7,bevel:.022});b.userData.index=index;blocks.push(b);}
+    for(let k=0;k<4;k++){const b=r.box(col-1,.50+k,row-1,.95,.95,.95,0x499c91,{roughness:.7,bevel:.022});b.userData.index=index;blocks.push(b);}
   }
   const view=ui.select('direction','Viewpoint',['Orbit','Top','Front','Side']);
   const turn=ui.range('orbit','Turn table',-180,180,32);
@@ -12,8 +12,9 @@ function blockStudio(ui){
   ui.button('Reset camera',()=>{view.value='Orbit';turn.value=32;ui.redraw();});
   return {paint(ctx,s){const a=+turn.value*Math.PI/180;
     turn.disabled=view.value!=='Orbit';
-    const positions={Top:[0,9,.001],Front:[0,1.15,9],Side:[-9,1.15,0],Orbit:[7.6*Math.sin(a),5.1,7.6*Math.cos(a)]};
-    r.aim(positions[view.value],[0,1.15,0]);
+    const centre=view.value==='Orbit'?Math.max(1.15,Math.max(...s.h)/2):1.85;
+    const positions={Top:[0,9,.001],Front:[0,centre,9],Side:[-9,centre,0],Orbit:[8.2*Math.sin(a),centre+4,8.2*Math.cos(a)]};
+    r.aim(positions[view.value],[0,centre,0]);
     viewCamera=view.value==='Orbit'?r.camera:ortho;
     if(viewCamera===ortho){ortho.position.copy(r.camera.position);ortho.quaternion.copy(r.camera.quaternion);ortho.updateMatrixWorld();}
     blocks.forEach((b,i)=>{const n=b.userData.index;b.visible=i%4<s.h[n];b.material.color.set(n===s.row*3+s.col?0xe3a24e:0x47998a);});
@@ -118,12 +119,15 @@ function alignmentRig(ui){
   lunarCone.position.x=earth.position.x+lunarDistance/2;
   solarCone.rotation.z=lunarCone.rotation.z=-Math.PI/2;
   const cam=ui.range('orbit','Viewing angle',-50,55,18);
-  const guide=ui.select('shadow-guide','Shadow guide',['Show shadow cone','Hide shadow cone']);
+  const guide=ui.select('shadow-guide','Shadow cone',['Visible','Hidden']);
   const orbitDrag=horizontalOrbitDrag(cam, .19, ui.redraw);
   let sx,sy,off,miss,dragMoon;
   return {paint(ctx,s){
     ctx.save();ctx.beginPath();ctx.rect(365,0,355,420);ctx.clip();
-    ctx.fillStyle='#0b1420';ctx.fillRect(365,0,355,420);eclipseObserver(ctx,541,217,64,s);ctx.restore();
+    ctx.fillStyle='#0b1420';ctx.fillRect(365,0,355,420);
+    // Frame the two centres together, including a Moon clear of the umbra.
+    const radiusPx=Math.min(64,335/(Math.abs(s.offset)+2.12));
+    eclipseObserver(ctx,542-s.offset*radiusPx/2,234-s.miss*radiusPx/2,radiusPx,s);ctx.restore();
     const a=(+cam.value-41)*Math.PI/180;
     const distance=s.mode?10.7:9.3;
     // Lift the camera near a lengthwise view to keep the Moon accessible.
@@ -137,8 +141,11 @@ function alignmentRig(ui){
     moon.scale.setScalar(.19*(s.mode?1:s.size));
     solarCone.visible=!s.mode && guide.selectedIndex===0;
     lunarCone.visible=!!s.mode && guide.selectedIndex===0;
-    solarCone.position.copy(moon.position);solarCone.position.x+=.95;
-    solarCone.scale.set(.19*s.size,1.9,.19*s.size);
+    // For centred discs the umbra just reaches the facing surface at
+    // equal apparent radii. A smaller Moon leaves an annular view.
+    const length=(earth.position.x-.63-moon.position.x)*s.size;
+    solarCone.position.copy(moon.position);solarCone.position.x+=length/2;
+    solarCone.scale.set(.19*s.size,length,.19*s.size);
     r.draw(ctx);
     // Offset labels across the apparent line of the eclipse as the camera turns.
     const [sx,sy]=r.project(sun.position.toArray()),[ex,ey]=r.project(earth.position.toArray());

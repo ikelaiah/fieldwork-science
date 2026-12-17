@@ -49,9 +49,9 @@ function setupFairTrial() {
   const ctx = sceneContext();
   simulationControls(`
     <div class="control"><label for="trial-assignment">Group allocation</label><select id="trial-assignment">
-      <option value="random">Random allocation</option><option value="selected">Higher scorers choose treatment</option></select></div>
+      <option value="random">Random allocation</option><option value="selected">Higher scorers opt in</option></select></div>
     <div class="control"><label for="trial-labels">Blinding</label><select id="trial-labels">
-      <option value="blinded">Matched drinks, identities hidden</option><option value="open">Participants know their drink</option></select></div>
+      <option value="blinded">Drink identity hidden</option><option value="open">Drink identity known</option></select></div>
     <div class="control"><label for="trial-effect">True treatment effect in model</label>
       <select id="trial-effect"><option value="0">0 points</option><option value="4">+4 points</option></select></div>
     <div class="control-rows"><button class="button primary" type="button" id="trial-resample">Draw another sample</button></div>
@@ -70,7 +70,8 @@ function setupFairTrial() {
       ['Comparison average', `${meanB.toFixed(1)} pts`],
       ['Observed difference', `${formatSigned(meanA - meanB, 1)} pts`],
       ['Model treatment effect', `${design.effect} pts`]
-    ], {result, design});
+    ], {result, design}, ['treatment','control'].map(group =>
+      group + ' group scores, ' + result[group].map(score=>score.toFixed(1)).join(', ')).join('. '));
     const contributions = [];
     if (design.allocation === 'selected') contributions.push('Participant selection favours the treatment group.');
     if (design.labels === 'open') contributions.push('Known labels add a modelled expectation effect.');

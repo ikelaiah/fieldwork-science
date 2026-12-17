@@ -11,14 +11,14 @@ function sledPull(s, time=s.time) {
 }
 
 registerStemLab({
-  id:'friction-sled',name:'Which surface takes the most pull?',subject:SCIENCE,topic:'Friction · Years 4–8',book:'physics',
+  id:'friction-sled',name:'Which surface takes the most pull?',subject:SCIENCE,topic:'Friction · Suggested Years 7–8',book:'physics',
   summary:'Pull a weighted sled across three surfaces and read the force needed to start and sustain motion.',
   question:'Which surface needs the greatest steady pull for the same load?',
   description:'Read the horizontal force meter as tension rises. Once the sled breaks free, the operator pulls it at constant speed.',
   model:'A level track, horizontal pull and ideal force meter. The material pairs have illustrative friction coefficients. The brief acceleration at breakaway is omitted.',
-  investigation:['Keep the weight at 10 N. Pull the sled on timber and capture the reading at 2 s.',
-    'Advance to 5 s. Capture B and explain why the force changes even though the sled keeps moving.',
-    'Predict the order of the three surfaces. Compare their 5 s readings with the same load.'],
+  investigation:['Use Timber and a weight of 10 N. Move Pull time to 2 s. Capture A and check whether the sled has started moving.',
+    'Move to 5 s and capture B. Compare the pull just before sliding with the pull while moving steadily.',
+    'Predict the order of the three surfaces. Test each at 10 N and 5 s. Rank the readings in newtons. Why would comparing different times be unfair?'],
   controls:[choiceControl('surface','Track surface',sledSurfaces.map(m=>m.name)),rangeControl('weight','Weight on track',5,20,10,1,'N'),rangeControl('time','Pull time',0,6,0,.1,'s')],
   playback:{key:'time',label:'Pull the sled',duration:6000,restart:true},
   paint(ctx,s){

@@ -25,7 +25,7 @@ function setupComparison() {
       settings.push(label.textContent.trim() + ' · ' + value);
     }
     for (const button of $('#controls').querySelectorAll('button[aria-pressed=true]')) settings.push(button.textContent.trim());
-    return {picture, readings, settings};
+    return {picture, readings, settings, description: $('#scene-text').textContent};
   }
 
   function display() {
@@ -47,10 +47,17 @@ function setupComparison() {
       const caption = document.createElement('figcaption');
       caption.textContent = i ? 'Observation B' : 'Observation A';
       figure.append(observation.picture, caption);
+      if (observation.description) {
+        const details = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = i ? 'Scene B in words' : 'Scene A in words';
+        details.append(summary, observation.description);
+        figure.append(details);
+      }
       if (observation.settings.length) {
         const details = document.createElement('details');
         const summary = document.createElement('summary');
-        summary.textContent = 'Settings';
+        summary.textContent = i ? 'Settings B' : 'Settings A';
         const list = document.createElement('ul');
         for (const setting of observation.settings) {
           const item = document.createElement('li');

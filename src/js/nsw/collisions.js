@@ -120,6 +120,8 @@ function setupCollisions() {
         + ' m/s. Kinetic energy transferred to other forms: ' + Math.max(0,beforeK-afterK).toFixed(2) + ' J.' : 'Run the collision to compare the final velocities and energy.');
     $('#gap-out').textContent=(current.gap/140).toFixed(2)+' m';
     $('#collision-scrub').value=Math.round(progress*1000);
+    $('#collision-gap').setAttribute('aria-valuetext', $('#gap-out').textContent);
+    $('#collision-scrub').setAttribute('aria-valuetext', (progress*100).toFixed(1) + '%');
     drawCollision(ctx, current, progress);
     galleryView?.paint(ctx,{...current,progress});
   }

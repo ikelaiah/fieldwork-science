@@ -33,7 +33,16 @@ function pondAt(s,h) {
   const saturation=14.62-.3898*t+.00697*t*t-.0000589*t**3;
   return {t,oxygen:Math.max(.3,saturation-.7-.32*s.load+(1.15+.19*s.load)*Math.cos(2*Math.PI*(h-16)/24))};
 }
+function pondStress(oxygen) {
+  // Assign the classroom category using the value students can record.
+  const reading=Number(oxygen.toFixed(1));
+  return reading<3?'High':reading<5?'Elevated':'Low';
+}
 registerStemLab({
+  describe(s) {
+    return 'Hourly dissolved oxygen in mg/L. '+Array.from({length:24},(_,h)=>
+      h+' h, '+pondAt(s,h).oxygen.toFixed(1)).join('. ');
+  },
   id: 'pond-watch',
   name: 'Pond oxygen watch',
   subject: SCIENCE,
@@ -41,7 +50,7 @@ registerStemLab({
   sourceTopic: "Pond Ecosystem",
   summary: 'Take water samples at different hours and compare oxygen and temperature.',
   description: 'Warm water holds less dissolved oxygen. Daylight photosynthesis can raise oxygen levels, while respiration consumes oxygen throughout the day.',
-  model: 'This illustrative daily cycle represents a mixed freshwater pond. The nutrient control also increases the modelled oxygen demand. Fish responses vary by species.',
+  model: 'This illustrative daily cycle represents a mixed freshwater pond. Nutrient loading also increases oxygen demand. The stress indicator uses the probe reading rounded to 0.1 mg/L. Fish responses vary by species.',
   question: 'When would an oxygen-sensitive fish face the lowest oxygen level?',
   book: 'biology',
   controls: [rangeControl('hour','Time of day',0,23,6,1,'h'),rangeControl('temp','Mean temperature',10,29,20,1,'°C'),rangeControl('load','Nutrient load index',0,8,3)],
@@ -53,7 +62,7 @@ registerStemLab({
     const px=h=>364+h/23*309,py=v=>328-v*8;
     for(let h=1;h<=23;h++)line(ctx,px(h-1),py(pondAt(s,h-1).oxygen),px(h),py(pondAt(s,h).oxygen),gold,2);
     circle(ctx,px(s.hour),py(oxygen),5,teal);labText(ctx,'Midnight',360,354,13);labText(ctx,'23 h',676,354,13,pale,'right');
-    return [['Temperature',fmt(t,1)+' °C'],['Dissolved oxygen',fmt(oxygen,1)+' mg/L'],['Oxygen stress indicator',oxygen<3?'High':oxygen<5?'Elevated':'Low'],['Probe record',s.record||'—'],['Survey catch',s.catchNote||'—']];},
+    return [['Temperature',fmt(t,1)+' °C'],['Dissolved oxygen',oxygen.toFixed(1)+' mg/L'],['Oxygen stress indicator',pondStress(oxygen)],['Probe record',s.record||'—'],['Survey catch',s.catchNote||'—']];},
   actions:[['Log water sample',s=>{s.record=s.hour+' h · '+fmt(pondAt(s,s.hour).oxygen,1)+' mg/L';}],
     ['Survey fish',s=>{
       const oxygen=pondAt(s,s.hour).oxygen;
@@ -64,14 +73,25 @@ registerStemLab({
 });
 
 function discOverlap(r,R,d) {
-  if(d>=r+R)return 0;
-  if(d<=Math.abs(R-r))return Math.PI*Math.min(r,R)**2;
+  if(d>=r+R-1e-12)return 0;
+  if(d<=Math.abs(R-r)+1e-12)return Math.PI*Math.min(r,R)**2;
   const angle=(x,a,b)=>Math.acos(Math.max(-1,Math.min(1,(x*x+a*a-b*b)/(2*x*a))));
   return r*r*angle(d,r,R)+R*R*angle(d,R,r)-.5*Math.sqrt((-d+r+R)*(d+r-R)*(d-r+R)*(d+r+R));
 }
 // Earth's umbra is about 4,600 km in radius at the Moon's mean distance; the Moon's radius is 1,737 km.
 const umbraToMoon=2.65;
+function eclipseReading(s){
+  const r=s.mode?umbraToMoon:s.size,d=Math.hypot(s.offset,s.miss);
+  const area=discOverlap(1,r,d);
+  const state=d+1<=r+1e-12?'Total':area===0?'Clear':d+r<1-1e-12?'Annular':'Partial';
+  return {r,d,area,state,coverage:(area/Math.PI*100).toFixed(2)+'%'};
+}
 registerStemLab({
+  describe(s) {
+    const {state}=eclipseReading(s);
+    return (s.mode?'Lunar eclipse model. ':'Solar eclipse model. ')+
+      (state==='Annular'?'A ring of sunlight surrounds the Moon.':state==='Total'?'The visible disc is fully covered.':state+'.');
+  },
   id: 'shadow-alignment',
   name: 'Eclipse alignment',
   subject: SCIENCE,
@@ -84,10 +104,9 @@ registerStemLab({
   book: 'astronomy',
   controls: [choiceControl('mode','Alignment',['Solar eclipse','Lunar eclipse']),rangeControl('offset','Horizontal passage',-4,4,-.45,.05),rangeControl('miss','Vertical miss',-1.5,1.5,.12,.01),rangeControl('size','Relative Moon size',.85,1.12,1.02,.01)],
   paint: (ctx,s)=>{skyBackground(ctx,720,420);labText(ctx,s.mode?'Moon crossing Earth’s umbra':'Moon crossing the Sun',24,32,23);
-    const x=360,y=221,r=70,R=s.mode?r*umbraToMoon:r*s.size,dx=s.offset*r,dy=s.miss*r;
-    eclipseObserver(ctx,x,y,r,s);
-    const f=discOverlap(r,R,Math.hypot(dx,dy))/(Math.PI*r*r),state=f>=.99999?'Total':f===0?'Clear':!s.mode&&Math.hypot(dx,dy)+R<r?'Annular':'Partial';
-    return [['Alignment',state],['Disc area covered',fmt(f*100,1)+'%'],['Obscured object',s.mode?'Moon':'Sun']];},
+    eclipseObserver(ctx,360,221,70,s);
+    const {state,coverage}=eclipseReading(s);
+    return [['Alignment',state],['Disc area covered',coverage],['Obscured object',s.mode?'Moon':'Sun']];},
   gesture:{bounds:[90,95,540,244],hint:'Drag the Moon across the scene to change its passage and vertical offset.',move:(s,x,y)=>{s.offset=Math.max(-4,Math.min(4,Math.round((x-360)/70*20)/20));s.miss=Math.max(-1.5,Math.min(1.5,Math.round((y-221)/70*100)/100));}}
 });
 
@@ -142,7 +161,7 @@ registerStemLab({
       const r=p/denom;if(r<R||r>R*6)break;const x=x0+scale*r*Math.sin(a),y=y0-scale*r*Math.cos(a);if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);}
     ctx.lineWidth=2.4;ctx.strokeStyle=gold;ctx.stroke();circle(ctx,x0,y0-r0*scale,5,teal);arrow(ctx,x0,y0-r0*scale,x0+30+3*s.v,y0-r0*scale,teal,2,7);
     const peri=p/(1+Math.abs(e));
-    return [['Path',e>=1?'Escape trajectory':peri<R?'Surface intercept':Math.abs(e)<.015?'Near-circular orbit':'Bound orbit'],['Circular speed',fmt(Math.sqrt(mu/r0))+' km/s'],['Escape speed',fmt(Math.sqrt(2*mu/r0))+' km/s']];}
+    return [['Path',e>=1?'Escape trajectory':peri<R?'Surface intercept':Math.abs(e)<.015?'Near-circular orbit':'Bound orbit'],['Circular speed',fmt(Math.sqrt(mu/r0))+' km/s'],['Escape speed',fmt(Math.sqrt(2*mu/r0),4)+' km/s']];}
 });
 
 registerStemLab({
@@ -194,12 +213,17 @@ registerStemLab({
 
 function habitatRates(s,h) {
   const light=Math.max(0,Math.sin((h-6)*Math.PI/12))*s.light;
-  const production=.065*s.plants*light,respiration=.017*s.plants+.031*s.animals;
-  return {production,respiration};
+  const production=.065*s.plants*light,demand=.017*s.plants+.031*s.animals;
+  return {production,demand,respiration:Math.min(demand,s.oxygen+production)};
 }
 function habitatStep(s){const {production,respiration}=habitatRates(s,s.hour);
   s.oxygen=Math.max(0,s.oxygen+production-respiration);s.hour=(s.hour+1)%24;s.elapsed++;}
 registerStemLab({
+  describe(s) {
+    const rates=habitatRates(s,s.hour);
+    return 'Clock hour '+s.hour+'. Oxygen units per hour from photosynthesis, '+fmt(rates.production)+
+      '. Used in respiration, '+fmt(rates.respiration)+'.';
+  },
   id: 'habitat-gases',
   name: 'Habitat oxygen budget',
   subject: SCIENCE,
@@ -207,13 +231,16 @@ registerStemLab({
   sourceTopic: "Photosynthesis and Respiration: Mission to Mars",
   summary: 'Balance light, plants and animals in a closed habitat through a day and night.',
   description: 'Plants generate oxygen by photosynthesis when illuminated. Both plants and animals use oxygen for respiration during day and night.',
-  model: 'The habitat tracks an illustrative oxygen store in model units. Carbon dioxide, nutrient limits and organism growth are omitted.',
+  model: 'Oxygen use in each hour is limited to the store plus that hour’s production. The model omits carbon dioxide, nutrient limits, growth and the effects of oxygen shortage on survival.',
   question: 'Can a habitat gain oxygen at midday and lose oxygen overnight?',
   book: 'biology',
   controls: [rangeControl('plants','Plant units',0,20,10),rangeControl('animals','Animal units',0,12,4),rangeControl('light','Daylight intensity',0,2,1,.1)],
   paint: (ctx,s)=>{const rates=habitatRates(s,s.hour);plate(ctx,'Closed habitat · '+String(s.hour).padStart(2,'0')+' h','Oxygen store and hourly processes');
-    fieldPanel(ctx,stemPhotos.seedling);stemBar(ctx,365,156,306,20,rates.production/2.6,teal,'Photosynthesis +'+fmt(rates.production));
-    stemBar(ctx,365,241,306,20,rates.respiration/1,coral,'Respiration −'+fmt(rates.respiration));
+    if(s.plants)fieldPanel(ctx,stemPhotos.seedling);
+    else labText(ctx,'No plants',166,218,20,pale,'center');
+    const maximum=2.6; // 20 plant units at peak light, same scale for both rates
+    stemBar(ctx,365,156,306,20,rates.production/maximum,teal,'Photosynthesis +'+fmt(rates.production));
+    stemBar(ctx,365,241,306,20,rates.respiration/maximum,coral,'Respiration '+(rates.respiration?'−':'')+fmt(rates.respiration));
     labText(ctx,'Oxygen store',365,300);labText(ctx,fmt(s.oxygen)+' units',365,343,28,gold);
     return [['Elapsed',s.elapsed+' h'],['Oxygen',fmt(s.oxygen)+' units'],['Hourly net',fmt(rates.production-rates.respiration)+' units/h']];},
   initial:()=>({oxygen:8,hour:6,elapsed:0}),

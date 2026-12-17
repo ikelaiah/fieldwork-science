@@ -25,6 +25,9 @@ function mixedNumber(n, d) {
 
 const mathsWorking = {
   'fraction-bench'({a,b,c,d}) {
+    // A printed solution can be calculated before the first canvas draw.
+    a = Math.min(a,b);
+    c = Math.min(c,d);
     const left = a*d, right = c*b, denominator = b*d;
     const relation = left === right ? '=' : left > right ? '>' : '<';
     return [
@@ -51,7 +54,7 @@ const mathsWorking = {
       borrowHundred && ['Exchange 100', w`We need ${orderTens+borrowTen} tens including any exchange for ones. Unpack one hundred. ${H} − 1 = ${newH} hundreds and ${T} + 10 = ${T+10} tens.`],
       borrowTen && ['Exchange 10', w`${O} ones cannot cover ${orderOnes}. Unpack one ten. ${newT+1} − 1 = ${newT} tens and ${O} + 10 = ${newO} ones.`],
       ['Subtract by place', w`Keep ${newH} hundreds. Tens = ${newT} − ${orderTens} = ${newT-orderTens}. Ones = ${newO} − ${orderOnes} = ${newO-orderOnes}.`],
-      ['After dispatch', w`${newH} × 100 + ${newT-orderTens} × 10 + ${newO-orderOnes} = ${stock} − ${take}. ${sent?'The order has gone out.':'This is the balance once the order goes out.'}`, w`${left} items`],
+      ['After dispatch', w`${newH} × 100 + ${newT-orderTens} × 10 + ${newO-orderOnes} = ${stock} − ${take}. ${sent?'The order has gone out.':'This is the balance once the order goes out.'}`, w`${left} ${left===1?'item':'items'}`],
       ['Conclusion', w`Check by adding back the order. ${left} + ${take} = ${stock}. Unpack a hundred first if there are too few tens to fill the order and supply any missing ones.`]
     ];
   },
@@ -66,7 +69,7 @@ const mathsWorking = {
       ['Fuel needed', w`Distance × consumption = ${distance} km × ${rate/100} L/km`, w`${used} L`],
       ['Range', w`Fuel ÷ consumption = ${fuel} L ÷ (${rate/100} L/km)`, w`${fuel*100/rate} km`],
       ['Fuel balance', w`${fuel} L − ${used} L = ${balance} L. ${balance<0?'The trip needs more fuel.':balance===0?'The tank empties at arrival.':'The available fuel covers the trip.'}`, w`${Math.abs(balance)} L ${balance<0?'short':'left'}`],
-      ['Conclusion', w`Yes. Even the shortest route, Valley (${shortest} km), needs ${shortest} × ${rate/100} = ${shortest*rate/100} L. With ${fuel} L, ${fuel<shortest*rate/100?'no route is within range.':'at least Valley is within range.'}`]
+      ['Conclusion', w`Yes. At 8 L/100 km even Valley (${shortest} km) needs ${shortest*8/100} L, more than a 10 L tank holds. At your selected rate Valley needs ${shortest} × ${rate/100} = ${shortest*rate/100} L. With ${fuel} L, ${fuel<shortest*rate/100?'no route is within range.':'at least Valley is within range.'}`]
     ];
   },
 
@@ -105,7 +108,7 @@ const mathsWorking = {
     return [
       ['Write the fraction',w`Each piece is 1/${d} of a tray. Multiply by ${n} pieces.`,w`${n}/${d}`],
       ['Whole trays',w`${n} ÷ ${d} gives ${q} complete groups. These use ${q} × ${d} = ${q*d} pieces.`,w`${q} whole`],
-      ['Remainder',w`${n} − ${q*d} = ${r} pieces, or ${r}/${d} of a tray.`,w`${r} pieces`],
+      ['Remainder',w`${n} − ${q*d} = ${r} ${r===1?'piece':'pieces'}, or ${r}/${d} of a tray.`,w`${r} ${r===1?'piece':'pieces'}`],
       ['Simplify',w`${n}/${d} = ${q} + ${r}/${d}. Reduce the fraction and leave out any zero part.`,mixedNumber(n,d)],
       ['Conclusion',w`One more piece gives ${n+1}/${d} = ${mixedNumber(n+1,d)}. ${r+1===d?'It fills a tray, so the whole count increases by one and the remainder becomes zero.':'The whole count stays the same until the remainder reaches '+d+' pieces.'}`]
     ];
@@ -127,6 +130,7 @@ const mathsWorking = {
   },
 
   'spinner-trials'({parts,favour,rule,hits,n}) {
+    favour = Math.min(favour,parts);
     const numerator = rule===0 ? favour : rule===1 ? favour**2 : parts**2-(parts-favour)**2;
     const denominator = rule===0 ? parts : parts**2, probability = numerator/denominator;
     return [
@@ -138,7 +142,7 @@ const mathsWorking = {
       n ? ['Observed chance',w`${hits} successes in ${n} trials. ${hits} ÷ ${n} × 100%`,w`${100*hits/n}%`]
         : ['Observed chance','No trials yet. The observed proportion has a zero denominator until the first spin.'],
       n>0 && ['Absolute gap',w`|${100*hits/n}% − ${100*probability}%|`,w`${100*Math.abs(hits/n-probability)} percentage points`],
-      ['Conclusion',probability===0||probability===1?'Here every outcome is certain, so the observed share matches from the first trial. For uncertain events the gap can grow after a spin.':'No. A new result can move the observed share away from the prediction. Larger samples usually reduce variation, but there is no guarantee for a particular batch.']
+      ['Conclusion',probability===0||probability===1?'The success probability is exactly 0 or 1, so the observed share matches from the first trial. For uncertain events the gap can grow after a spin.':'No. A new result can move the observed share away from the prediction. Larger samples usually reduce variation, but there is no guarantee for a particular batch.']
     ];
   },
 
@@ -203,7 +207,7 @@ const mathsWorking = {
       ['Length factor',w`Distances scale by |k| = |${k}|. The base changes from 4 units to ${4*Math.abs(k)} units.`,w`${Math.abs(k)}×`],
       ['Area factor',w`Both base and height scale by |k|. Multiply the two factors. (${k})²`,w`${area}×`],
       ['Image area',w`Original area = ½ × 4 × 3 = 6 square units. Multiply by ${area}.`,w`${6*area} square units`],
-      ['Conclusion',w`Changing the sign of k sends points to the opposite side of the centre without changing area. ${k===0?'At k = 0 the triangle collapses to its centre.':'The area factor is always nonnegative.'}`]
+      ['Conclusion',w`For nonzero k, changing its sign places points on the opposite side of the centre without changing area. The centre stays fixed. ${k===0?'At k = 0 the triangle collapses to its centre.':'The area factor is always nonnegative.'}`]
     ];
   },
 
@@ -252,7 +256,7 @@ const mathsWorking = {
     return [
       ['Minor radius',w`b = a × ratio = ${a} u × ${r}`,w`${b} u`],
       ['Pin positions',w`c = √(a² − b²) = √(${a*a} − ${b*b}) u = ${c} u. The pins are at (−c, 0) and (c, 0). Their separation is 2c.`,w`${2*c} u`],
-      ['Pencil position',w`P = (a cos θ, b sin θ) = (${a} cos ${angle}°, ${b} sin ${angle}°), in model units.`,w`(${x}, ${y})`],
+      ['Pencil position',w`Using parameter θ, P = (a cos θ, b sin θ) = (${a} cos ${angle}°, ${b} sin ${angle}°), in model units.`,w`(${x}, ${y})`],
       ['Pin A to pencil',w`√((x + c)² + y²) = √((${x+c})² + (${y})²) u`,w`${left} u`],
       ['Pin B to pencil',w`√((x − c)² + y²) = √((${x-c})² + (${y})²) u`,w`${right} u`],
       ['Total string',w`${left} u + ${right} u. Check with 2a = 2 × ${a} u.`,w`${left+right} u`],
@@ -316,7 +320,7 @@ const mathsWorking = {
       ['Selected change',w`${laid[edge]?'Remove':'Lay'} ${linkName(stationLinks[edge])}. ${survey.length} m ${laid[edge]?'−':'+'} ${stationLinks[edge][2]} m = ${toggled.length} m. Reachable afterwards`,w`${toggled.count} of 4`],
       ['Lower bound','Start with four separate stations. Each link can merge at most two groups, reducing the number of groups by one. Reaching one group takes at least 4 − 1 = 3 cables.'],
       ['Shortest three',w`Choose ${shortest.map(linkName).join(', ')}. They form A–B–C–D, so every station is connected. Add ${shortest.map(l=>l[2]).join(' + ')} metres.`,w`${minimum} m`],
-      ['Check your layout',survey.count===4?w`Your network connects all four. Excess length = ${survey.length} m − ${minimum} m.`:'Your network is incomplete. A shorter total is only a solution if every station is reachable.',survey.count===4?w`${survey.length-minimum} m extra`:'Incomplete'],
+      ['Check your layout',survey.count===4?w`Your network connects all four. Excess length = ${survey.length} m − ${minimum} m.`:'Your network is incomplete. Every station must be reachable before the total can be compared with the minimum.',survey.count===4?w`${survey.length-minimum} m extra`:'Incomplete'],
       ['Conclusion',w`The minimum is ${minimum} m. Every connected layout needs at least three cables, and the three shortest already connect all four stations. If A–C is also installed, remove it to save 45 m while retaining A–B–C.`]
     ];
   },
@@ -339,9 +343,9 @@ const mathsWorking = {
       ['Square and add',w`Sum of squared residuals = ${residuals.map(r=>workNumber(r*r)).join(' + ')}.`,w`${error} L²`],
       ['Root mean squared error',w`Divide by ${n} measurements and take the square root. √(${error} L² ÷ ${n})`,w`${Math.sqrt(error/n).toFixed(2)} L`],
       ['Least-squares sums',w`Add times, volumes, squared times and paired products. Σt = ${sumT} s, ΣV = ${sumY} L, Σt² = ${sumTT} s² and Σ(tV) = ${sumTY} L·s.`],
-      ['Best slope',w`m = [nΣ(tV) − Σt ΣV] / [nΣt² − (Σt)²] = (${n} × ${sumTY} − ${sumT} × ${sumY}) ÷ (${n} × ${sumTT} − ${sumT}²) = ${numerator} ÷ ${denominator} L/s.`,w`${m} L/s`],
-      ['Best intercept',w`b = (ΣV − mΣt)/n = (${sumY} L − ${m} L/s × ${sumT} s) ÷ ${n}. The fit button rounds both coefficients to two decimals.`,w`${b} L`],
-      ['Conclusion',w`Replacing the last reading of 24.8 L with 10.5 L lowers the fitted flow rate from ${regular} to ${low} L/s. Subtract to find the drop of ${regular-low} L/s. Check the unusual reading before using the new prediction.`]
+      ['Best slope',w`m = [nΣ(tV) − Σt ΣV] / [nΣt² − (Σt)²] = (${n} × ${sumTY} − ${sumT} × ${sumY}) ÷ (${n} × ${sumTT} − ${sumT}²) = (${numerator} ÷ ${denominator}) L/s.`,w`${m} L/s`],
+      ['Best intercept',w`b = (ΣV − mΣt)/n = (${sumY} L − (${numerator} ÷ ${denominator}) L/s × ${sumT} s) ÷ ${n}. The fit button rounds both coefficients to two decimals.`,w`${b} L`],
+      ['Conclusion',w`Replacing the last reading of 24.8 L with 10.5 L lowers the fitted flow rate from ${regular} to ${low} L/s. Subtract the unrounded slopes. The drop is approximately ${regular-low} L/s. Check the unusual reading before using the new prediction.`]
     ];
   }
 };

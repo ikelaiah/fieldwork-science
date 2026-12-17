@@ -93,9 +93,9 @@ function drawMaterials(ctx, material, test) {
   const particleColor = material === 'salt' ? ['#ebad9a', '#bda8db'] : ['#d1becc', '#ba987b'];
   if (material === 'salt') {
     for (let i = 0; i < 20; i++) {
-      const x = dry ? 466 + i % 5 * 38 : 463 + (i * 43 % 182);
-      const y = dry ? 124 + Math.floor(i / 5) * 41 : 111 + (i * 29 % 174);
-      const positive = i % 2 === 0;
+      const x = dry ? 466 + i % 5 * 38 : 466 + i % 5 * 38 + 6 * Math.sin(i * 8);
+      const y = dry ? 124 + Math.floor(i / 5) * 41 : 124 + Math.floor(i / 5) * 44 + 9 * Math.cos(i * 5);
+      const positive = dry ? i % 2 === 0 : (i * 7 % 20) < 10;
       circle(ctx, x, y, 12, particleColor[positive ? 0 : 1], '#f6e2e8', .8);
       textAt(ctx, positive ? '+' : '−', x, y, '#42324c', 14, 'center', 800);
     }

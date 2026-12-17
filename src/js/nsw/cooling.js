@@ -81,7 +81,9 @@ function setupCooling() {
     writeMeasures([
       ['Forecast time', `${at} min`], ['Linear prediction', `${formatSigned(linear(at), 1)} °C`],
       ['Exponential prediction', `${curve(at).toFixed(1)} °C`], ['Later reading', revealed ? `${observed.toFixed(1)} °C` : 'Hidden']
-    ], {at, observed, revealed});
+    ], {at, observed, revealed}, 'Measured temperatures. ' +
+      (revealed ? coolingReadings : coolingReadings.slice(0, 5))
+        .map(([t, temp]) => t + ' min, ' + temp.toFixed(1) + ' °C').join('. ') + '.');
     drawCooling(ctx, at, revealed, plot.value);
   }
   plot.addEventListener('change', render);

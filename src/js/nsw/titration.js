@@ -15,6 +15,17 @@ function drawTitration(ctx, acid, added, indicator, samples = null, endpoint = n
   const eq = acidVolume * acid / titrantMolarity;
   scenePanel(ctx, '#dfe7ed', '#8c9caf46');
   fitImage(ctx, year12Assets.titration, 0, 0, 310, 420);
+  // The photograph has no legible graduations. Track the falling meniscus
+  // beside the tube, with the delivered volume increasing downwards.
+  const level=ml=>56+3.04*ml;
+  roundBox(ctx,177,41,99,184,6,'#233644dc');
+  textAt(ctx,'mL',235,54,'#fff5dd',13);
+  for(let ml=0;ml<=50;ml+=10){
+    line(ctx,189,level(ml),202,level(ml),'#fff5dd',1);
+    textAt(ctx,ml+'',209,level(ml),'#fff5dd',12);
+  }
+  line(ctx,148,level(added),163,level(added),'#224652',2);
+  line(ctx,163,level(added),199,level(added),'#97ebed',3);
   if (indicator && ph > 8.2) {
     const intensity = Math.min(.58, .14 + (ph - 8.2) * .20);
     ctx.fillStyle = `rgba(225,77,149,${intensity})`;
@@ -24,8 +35,8 @@ function drawTitration(ctx, acid, added, indicator, samples = null, endpoint = n
     ctx.closePath();
     ctx.fill();
   }
-  roundBox(ctx, 17, 18, 185, 39, 8, '#343143e6');
-  textAt(ctx, 'Burette and flask', 32, 38, '#fff6ee', 19);
+  roundBox(ctx, 10, 10, 172, 32, 8, '#343143e6');
+  textAt(ctx, 'Burette and flask', 22, 26, '#fff6ee', 17);
   roundBox(ctx, 325, 16, 379, 388, 13, '#fffcf6', '#b5a4b5');
   const {toX, toY} = seniorPlot(ctx, {x: 376, y: 87, width: 295, height: 217}, 0, 45, 0, 14, 'NaOH added (mL)', 'pH',
     {formatX: n => String(Number(n.toFixed(2))), formatY: n => String(Number(n.toFixed(1)))});
@@ -62,7 +73,7 @@ function setupTitration() {
       <input id="base-added" type="range" min="0" max="45" step=".05" value="0"></div>
     <div class="control"><label class="check-label" for="titration-indicator"><input id="titration-indicator" type="checkbox" checked> Phenolphthalein</label></div>
     <div class="control-rows"><button type="button" class="button primary" id="base-drop">Add 0.10 mL</button>
-      <button type="button" class="button" id="base-reset">Empty flask and restart</button></div>
+      <button type="button" class="button" id="base-reset" data-partial>Empty flask and restart</button></div>
     <div id="unknown-actions" hidden><div class="control-rows"><button class="button" id="dose-five">Add 5.00 mL</button>
       <button class="button" id="dose-one">Add 1.00 mL</button><button class="button" id="mark-endpoint">Mark endpoint</button></div>
       <p role="status" class="feedback" id="endpoint-result">Add base and watch the indicator.</p></div>

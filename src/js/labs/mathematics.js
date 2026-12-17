@@ -5,6 +5,9 @@ function strip(ctx,x,y,width,numerator,denominator,colour) {
   }
 }
 registerStemLab({
+  describe(s) {
+    return 'Same whole. Strip A shades '+s.a+' of '+s.b+' equal parts. Strip B shades '+s.c+' of '+s.d+'.';
+  },
   id: 'fraction-bench',
   name: 'Two strips, one whole',
   subject: MATHEMATICS,
@@ -25,6 +28,11 @@ registerStemLab({
 
 function regroup(s){const stock=Math.max(s.stock,s.take);return {stock,ones:stock%10,tens:Math.floor(stock/10)%10,hundreds:Math.floor(stock/100)};}
 registerStemLab({
+  describe(s) {
+    const {hundreds,tens,ones}=regroup(s);
+    return (hundreds-s.h)+' hundreds, '+(tens+10*s.h-s.t-Math.floor(s.take/10)*s.sent)+
+      ' tens and '+(ones+10*s.t-(s.take%10)*s.sent)+' ones.';
+  },
   id: 'depot-exchange',
   name: 'Depot exchange',
   subject: MATHEMATICS,
@@ -49,12 +57,23 @@ registerStemLab({
   changed:s=>Object.assign(s,{h:0,t:0,sent:0}),
   actions:[
     ['Unpack 100',s=>{if(!s.sent&&regroup(s).hundreds>s.h)s.h++;else s.message='No hundred is available to unpack.';}],
-    ['Unpack 10',s=>{if(!s.sent&&regroup(s).tens+s.h*10>s.t)s.t++;else s.message='Unpack a hundred to make more tens.';}],
+    ['Unpack 10',s=>{
+      if(s.sent)return;
+      const {hundreds,tens}=regroup(s);
+      const available=tens+s.h*10-s.t;
+      if(!available)s.message='Unpack a hundred to make more tens.';
+      else if(s.h===hundreds && available<=Math.floor(s.take/10))s.message='Keep these tens to fill the order.';
+      else s.t++;
+    }],
     ['Dispatch',s=>{const v=regroup(s);if(v.ones+s.t*10>=s.take%10 && v.tens+s.h*10-s.t>=Math.floor(s.take/10))s.sent=1;else s.message='A column needs more loose units. Exchange a bundle first.';}]]
 });
 
 const routeLegs = [[88,124],[132,62],[76,146]];
 registerStemLab({
+  describe(s) {
+    return routeLegs.map(([first,second],i)=>['Coast','Valley','Ridge'][i]+', '+first+' km then '+second+' km').join('. ')+
+      '. Fuel needed for this route, '+fmt((routeLegs[s.route][0]+routeLegs[s.route][1])*s.rate/100,2)+' L.';
+  },
   id: 'range-planner',
   name: 'Field trip fuel planner',
   subject: MATHEMATICS,
@@ -74,12 +93,19 @@ registerStemLab({
       labText(ctx,legs[i][0],195,(210+ys[i])/2-7,13,c);labText(ctx,legs[i][1],506,(210+ys[i])/2-7,13,c);}
     circle(ctx,72,210,10,teal);circle(ctx,647,210,10,teal);labText(ctx,'School',43,258);labText(ctx,'Station',613,258);
     const d=legs[s.route][0]+legs[s.route][1],use=d*s.rate/100;
-    stemBar(ctx,62,353,600,16,use/s.fuel,use>s.fuel?coral:teal,'Fuel needed · '+fmt(use,1)+' L of '+s.fuel+' L');
-    return [['Distance',d+' km'],['Range',fmt(s.fuel/s.rate*100,0)+' km'],['Fuel balance',fmt(s.fuel-use,1)+' L']];}
+    stemBar(ctx,62,353,600,16,use/s.fuel,use>s.fuel?coral:teal,'Fuel needed · '+fmt(use,2)+' L of '+s.fuel+' L');
+    return [['Distance',d+' km'],['Range',fmt(s.fuel*100/s.rate,2)+' km'],['Fuel balance',fmt(s.fuel-use,2)+' L']];}
 });
 
 function blockEdit(s,change){const i=s.row*3+s.col;s.h[i]=Math.max(0,Math.min(4,s.h[i]+change));}
 registerStemLab({
+  describe(s) {
+    const indices=[0,1,2];
+    const front=indices.map(c=>Math.max(...indices.map(r=>s.h[3*r+c])));
+    const side=indices.map(r=>Math.max(...s.h.slice(3*r,3*r+3)));
+    const top=indices.map(r=>s.h.slice(3*r,3*r+3).map(h=>h?'filled':'empty').join(', '));
+    return 'Top view from row 0. '+top.join('. ')+'. Front heights, '+front.join(', ')+'. Side heights, '+side.join(', ')+'.';
+  },
   id: 'projection-workshop',
   name: 'Block projection workshop',
   subject: MATHEMATICS,
@@ -93,7 +119,7 @@ registerStemLab({
   controls: [rangeControl('col','Column (0–2)',0,2,1),rangeControl('row','Row (0–2)',0,2,1)],
   paint: (ctx,s)=>{
     plate(ctx,'Block construction','Add to or remove from the selected column.');
-    const project=(x,y,z)=>[192+(x-y)*40,240+(x+y)*19-z*32];
+    const project=(x,y,z)=>[192+(x-y)*40,255+(x+y)*19-z*44];
     for(let y=0;y<3;y++)for(let x=0;x<3;x++){
       const h=s.h[y*3+x],selected=x===s.col&&y===s.row;
       const quad=(arr,c)=>poly(ctx,arr.map(p=>project(...p)),c,'#203743',1);
@@ -152,12 +178,15 @@ registerStemLab({
     const count=Math.max(1,Math.ceil(s.n/s.d)),cols=5;
     for(let i=0;i<count;i++){const x=88+i%cols*135,y=157+Math.floor(i/cols)*120;
       for(let j=0;j<s.d;j++){const a=-Math.PI/2+j*2*Math.PI/s.d,b=a+2*Math.PI/s.d;
-        ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,45,a,b);ctx.closePath();ctx.fillStyle=i*s.d+j<s.n?gold:'#415462';ctx.fill();ctx.strokeStyle='#253943';ctx.stroke();}}
+        ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,45,a,b);ctx.closePath();ctx.fillStyle=i*s.d+j<s.n?gold:'#415462';ctx.fill();ctx.strokeStyle='#253943';ctx.lineWidth=2;ctx.stroke();}}
     return [['Fraction',s.n+' / '+s.d],['Whole trays',String(Math.floor(s.n/s.d))],['Left over',s.n%s.d+' / '+s.d]];}
 });
 
 const middle=a=>a.length%2?a[(a.length-1)/2]:(a[a.length/2-1]+a[a.length/2])/2;
 registerStemLab({
+  describe(s) {
+    return 'Ordered observations, '+[...s.data].sort((a,b)=>a-b).join(', ')+'. Selected observation '+s.index+' has value '+s.data[s.index-1]+'.';
+  },
   id: 'dotplot-bench',
   name: 'From dots to quartiles',
   subject: MATHEMATICS,
@@ -172,26 +201,30 @@ registerStemLab({
   paint: (ctx,s)=>{
     const vals=[...s.data].sort((a,b)=>a-b),q=[vals[0],middle(vals.slice(0,4)),vals[4],middle(vals.slice(5)),vals[8]],x=v=>52+30*v;
     plate(ctx,'Dot plot and box plot','Both displays use the same nine observations.');
-    const counts={};s.data.forEach((v,i)=>{counts[v]=(counts[v]||0)+1;circle(ctx,x(v),192-(counts[v]-1)*15,7,i===s.index-1?gold:teal);});
-    line(ctx,x(0),206,x(20),206,pale);line(ctx,x(q[0]),285,x(q[4]),285,gold,2);
+    const counts={};s.data.forEach((v,i)=>{counts[v]=(counts[v]||0)+1;circle(ctx,x(v),216-(counts[v]-1)*15,7,i===s.index-1?gold:teal);});
+    line(ctx,x(0),230,x(20),230,pale);line(ctx,x(q[0]),285,x(q[4]),285,gold,2);
     roundBox(ctx,x(q[1]),260,Math.max(1,x(q[3])-x(q[1])),50,1,'#527e79',teal,2);
     [q[0],q[2],q[4]].forEach(v=>line(ctx,x(v),263,x(v),307,gold,3));
     for(let i=0;i<=20;i+=2)labText(ctx,i,x(i),339,14,pale,'center');
     return [['Median',fmt(q[2])],['Quartiles',fmt(q[1])+' and '+fmt(q[3])],['Range',String(q[4]-q[0])]];},
   initial:()=>({data:[2,3,5,7,9,10,12,12,18]}),
   changed:(s,k)=>{if(k==='index')s.v=s.data[s.index-1];else s.data[s.index-1]=s.v;},
-  gesture:{bounds:[40,108,625,221],hint:'Drag a dot to change that observation, or tap the scale to move the selected value.',move:(s,x,y,start)=>{if(start){const counts={};let nearest=15;for(const [i,v] of s.data.entries()){const n=counts[v]||0;counts[v]=n+1;const d=Math.hypot(x-(52+30*v),y-(192-15*n));if(d<nearest){s.index=i+1;nearest=d;}}}s.v=Math.max(0,Math.min(20,Math.round((x-52)/30)));s.data[s.index-1]=s.v;}}
+  gesture:{bounds:[40,86,625,260],hint:'Drag a dot to change that observation, or tap the scale to move the selected value.',move:(s,x,y,start)=>{if(start){const counts={};let nearest=15;for(const [i,v] of s.data.entries()){const n=counts[v]||0;counts[v]=n+1;const d=Math.hypot(x-(52+30*v),y-(216-15*n));if(d<nearest){s.index=i+1;nearest=d;}}}s.v=Math.max(0,Math.min(20,Math.round((x-52)/30)));s.data[s.index-1]=s.v;}}
 });
 
 function spinBatch(s,n){for(let i=0;i<n;i++){s.last=Math.floor(Math.random()*s.parts);s.lastB=Math.floor(Math.random()*s.parts);s.n++;const a=s.last<s.favour,b=s.lastB<s.favour;if(s.rule===0?a:s.rule===1?a&&b:a||b)s.hits++;}}
 registerStemLab({
+  describe(s) {
+    const result=j=>j<s.favour?'gold':'not gold';
+    return s.n ? 'Last spin. First wheel '+result(s.last)+(s.rule?', second wheel '+result(s.lastB):'')+'.' : 'No spins yet.';
+  },
   id: 'spinner-trials',
   name: 'Spinner trials',
   subject: MATHEMATICS,
   topic: 'Probability',
   sourceTopic: "Probability Simulations",
   summary: 'Spin a balanced wheel and compare observed outcomes with the theoretical chance.',
-  description: 'Every sector has equal area. The expected share is the number of favourable sectors divided by all sectors.',
+  description: 'Every sector has equal area. For a single wheel, divide the number of gold sectors by the total number of sectors. For two wheels, the expected share depends on whether both or at least one must land on gold.',
   model: 'Spins are independent pseudorandom draws. The observed share can vary even for a large sample.',
   question: 'Does a larger number of trials always bring the result closer?',
   book: 'stats',
@@ -250,15 +283,17 @@ registerStemLab({
   book: 'algebra',
   controls: [rangeControl('ax','A · x',-8,8,-4),rangeControl('ay','A · y',-8,8,-2),rangeControl('bx','B · x',-8,8,4),rangeControl('by','B · y',-8,8,4)],
   paint: (ctx,s)=>{
-    plate(ctx,'Rise and run');const g=axes(ctx,-8,8,-8,8);
+    plate(ctx,'Rise and run');const g=coordinateAxes(ctx,8);
     const a=[g.x(s.ax),g.y(s.ay)],b=[g.x(s.bx),g.y(s.by)];
     line(ctx,...a,b[0],a[1],teal,3);line(ctx,b[0],a[1],...b,gold,3);line(ctx,...a,...b,pale,2);
     circle(ctx,...a,7,teal);circle(ctx,...b,7,gold);
-    labText(ctx,'A',a[0]+9,a[1]-11,14);labText(ctx,'B',b[0]-10,b[1]-12,14,pale,'right');
+    const dir=b[0]>=a[0]?1:-1;
+    labText(ctx,'A',a[0]-14*dir,a[1]-13,14,pale,'center');labText(ctx,'B',b[0]+14*dir,b[1]-13,14,pale,'center');
     const run=s.bx-s.ax,rise=s.by-s.ay;
     return [['Run',String(run)],['Rise',String(rise)],['Slope',run?fmt(rise/run):rise?'Undefined':'Coincident points']];},
-  gesture:{bounds:[72,95,605,251],hint:'Drag the nearer survey point on the grid.',move:(s,x,y,start)=>{
-    const a=Math.round((x-72)/605*16-8),b=Math.round((346-y)/251*16-8);
+  gesture:{bounds:coordinateGrid,hint:'Drag the nearer survey point on the grid.',move:(s,x,y,start)=>{
+    const [left,top,width,height]=coordinateGrid;
+    const a=Math.round((x-left)/width*16-8),b=Math.round((top+height-y)/height*16-8);
     if(start)s.pin=Math.hypot(a-s.ax,b-s.ay)<Math.hypot(a-s.bx,b-s.by)?'a':'b';
     s[s.pin+'x']=Math.max(-8,Math.min(8,a));s[s.pin+'y']=Math.max(-8,Math.min(8,b));}}
 });
@@ -281,13 +316,22 @@ registerStemLab({
     const k=Math.min(570/(a+2*b),258/(2*a+b));
     const xy=arr=>arr.map(([x,y])=>[360+(x-a/2)*k,237+(y+b/2)*k]);
     const shapes=[[[[0,0],[a,0],[a,a],[0,a]],teal,a*a],[[[0,0],[0,-b],[-b,-b],[-b,0]],gold,b*b],[[[0,-b],[a,0],[a+b,-a],[b,-b-a]],coral,a*a+b*b]];
-    for(const [coords,c,n] of shapes){const v=xy(coords);poly(ctx,v,c+'66',c);labText(ctx,n+' u²',v.reduce((a,p)=>a+p[0],0)/4,v.reduce((a,p)=>a+p[1],0)/4,15,pale,'center');}
+    for(const [coords,c,n] of shapes){
+      const v=xy(coords),cx=v.reduce((a,p)=>a+p[0],0)/4,cy=v.reduce((a,p)=>a+p[1],0)/4;
+      poly(ctx,v,c+'66',c);
+      const shift=Math.sqrt(n)*k<48?(c===gold?-58:58):0;
+      if(shift)line(ctx,cx,cy,cx+shift/2,cy,c,1.5);
+      labText(ctx,n+' u²',cx+shift,cy,15,pale,'center');
+    }
     poly(ctx,xy([[0,0],[a,0],[0,-b]]),'#47606c',pale);
     return [['Leg squares',a*a+' + '+b*b+' u²'],['Hypotenuse square',a*a+b*b+' u²'],['Hypotenuse',fmt(Math.hypot(a,b))+' u']];}
 });
 
 const dilationTriangle = [[-2,-1],[2,-1],[0,2]];
 registerStemLab({
+  describe(s) {
+    return dilationTriangle.map(([x,y])=>'('+x+', '+y+') maps to ('+fmt(s.cx+s.k*(x-s.cx))+', '+fmt(s.cy+s.k*(y-s.cy))+')').join('. ');
+  },
   id: 'scale-print',
   name: 'Coordinate print studio',
   subject: MATHEMATICS,
@@ -300,7 +344,7 @@ registerStemLab({
   book: 'algebra',
   controls: [rangeControl('k','Scale factor',-2,2,1.5,.25),rangeControl('cx','Centre x',-2,2,0),rangeControl('cy','Centre y',-2,2,0)],
   paint: (ctx,s)=>{
-    plate(ctx,'Dilation about a point');const g=axes(ctx,-12,12,-12,12);
+    plate(ctx,'Dilation about a point');const g=coordinateAxes(ctx,12);
     const shape=dilationTriangle,image=shape.map(([x,y])=>[s.cx+s.k*(x-s.cx),s.cy+s.k*(y-s.cy)]);
     for(const [i,list] of [shape,image].entries()){const pts=list.map(([x,y])=>[g.x(x),g.y(y)]);poly(ctx,pts,i?'#f3bc713f':'#81d5ca44',i?gold:teal);}
     const [x,y]=image[2];line(ctx,g.x(s.cx),g.y(s.cy),g.x(x),g.y(y),pale,1);circle(ctx,g.x(s.cx),g.y(s.cy),5,pale);
@@ -326,6 +370,13 @@ registerStemLab({
     return [['Vertical intercept',fmt(s.c)],['Turning point',s.a?'('+fmt(v)+', '+fmt(f(v))+')':'—'],['Shape',s.a>0?'Opens up':s.a<0?'Opens down':s.b?'Line':'Constant']];}
 });
 registerStemLab({
+  describe(s) {
+    const fn=[Math.abs,x=>x*x,Math.sin][s.family];
+    return 'Original and transformed heights at the same x. '+[-1,0,1].map(d=>{
+      const x=s.h+d;
+      return 'At x = '+x+', original '+fmt(fn(x))+', transformed '+fmt(s.a*fn(s.b*d)+s.k);
+    }).join('. ');
+  },
   id: 'function-translator',
   name: 'Function overlay',
   subject: MATHEMATICS,
@@ -334,7 +385,7 @@ registerStemLab({
   summary: 'Overlay an original graph with a shifted and scaled copy.',
   description: 'For y=A f(B(x−h))+k, h and k move the graph. A scales vertical distances and B changes the horizontal scale.',
   model: 'Angles are radians for the sine function. The pale curve is the original.',
-  question: 'Which control moves the graph without changing its shape?',
+  question: 'Which controls move the graph without changing its shape?',
   book: 'algebra',
   controls: [choiceControl('family','Base function',['Absolute value','Square','Sine']),rangeControl('a','Vertical multiplier A',-2,2,1,.5),rangeControl('b','Input multiplier B',.5,2,1,.5),rangeControl('h','Horizontal shift h',-3,3,1,.5),rangeControl('k','Vertical shift k',-3,3,1,.5)],
   paint: (ctx,s)=>{
@@ -350,10 +401,10 @@ registerStemLab({
   sourceTopic: "Ellipses",
   summary: 'Move a pencil around an ellipse and measure the string to two fixed pins.',
   description: 'An ellipse has a constant sum of distances to the foci. The focal distance from the centre is √(a²−b²).',
-  model: 'The major axis is horizontal. The minor radius is set as a fraction of the major radius.',
+  model: 'The major axis is horizontal. The parameter θ locates the pencil at (a cos θ, b sin θ). The line from the centre to the pencil generally makes a different angle.',
   question: 'Does the total string length change as the pencil moves?',
   book: 'algebra',
-  controls: [rangeControl('a','Major radius a',2,8,6,.5),rangeControl('r','Minor-to-major ratio',.2,1,.65,.05),rangeControl('angle','Pencil angle',0,360,65,1,'°')],
+  controls: [rangeControl('a','Major radius a',2,8,6,.5),rangeControl('r','Minor-to-major ratio',.2,1,.65,.05),rangeControl('angle','Parameter θ',0,360,65,1,'°')],
   paint: (ctx,s)=>{
     const a=s.a,b=a*s.r,c=Math.sqrt(a*a-b*b),t=s.angle*Math.PI/180,x=a*Math.cos(t),y=b*Math.sin(t),scale=16.5;
     plate(ctx,'String and pins','Lengths are measured in model units.');
@@ -371,6 +422,12 @@ function collectSample(s) {
 }
 function surveyPopulation(shape){return Array.from({length:120},(_,i)=>shape?Math.round(1+19*(i/119)**3):1+i%20);}
 registerStemLab({
+  describe(s) {
+    const bins=values=>[0,1,2,3,4].map(i=>values.filter(v=>Math.floor((v-1)/4)===i).length);
+    return 'Counts for 1–4, 5–8, 9–12, 13–16 and 17–20. '+
+      (s.sample.length?'Sample, '+bins(s.sample).join(', ')+'. ':'No sample yet. ')+
+      (s.show?'Census, '+bins(surveyPopulation(s.bias)).join(', ')+'.':'Census hidden.');
+  },
   id: 'sampling-transect',
   name: 'Sampling transect',
   subject: MATHEMATICS,

@@ -108,7 +108,8 @@ function setupPendulum(initialLength = .65) {
       ['Model period', `${swingPeriod(length).toFixed(2)} s`], ['Trials at this length', String(matching.length)],
       ['Mean period', mean === null ? '—' : `${mean.toFixed(2)} s`],
       ['Range', spread === null ? '—' : `${spread.toFixed(2)} s`]
-    ], {length, matching});
+    ], {length, matching}, 'Model curve, length in metres and period in seconds. ' +
+      [.25,.50,.75,1,1.25].map(x => x + ' m, ' + swingPeriod(x).toFixed(2) + ' s').join('. '));
     trialList.hidden = !matching.length;
     trialList.textContent = matching.length ? `Periods (s): ${matching.map(p => p.toFixed(2)).join(', ')}` : '';
     redraw();

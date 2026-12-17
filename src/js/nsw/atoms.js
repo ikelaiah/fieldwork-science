@@ -39,9 +39,10 @@ function drawAtom(ctx, number, mass = elements[number - 1][2][0]) {
   circle(ctx, cx, cy, 143, glow);
   const radii = [62, 105, 147];
 
-  radii.forEach((radius, index) => {
-    circle(ctx, cx, cy, radius, null, index < shells.length ? '#cfb8e4aa' : '#baa5ca32', 1.3);
-    const electronCount = shells[index] || 0;
+  shells.forEach((electronCount, index) => {
+    const radius = radii[index];
+    circle(ctx, cx, cy, radius, null, '#cfb8e4aa', 1.3);
+
     for (let i = 0; i < electronCount; i++) {
       const tilt = i * 2 * Math.PI / electronCount - Math.PI / 2 + index * .24;
       const x = cx + Math.cos(tilt) * radius;
@@ -61,8 +62,8 @@ function drawAtom(ctx, number, mass = elements[number - 1][2][0]) {
     textAt(ctx, sample, 493, 299, '#fff0ee', 15);
   } else {
     textAt(ctx, 'Nucleus', 493, 158, '#f5cee5', 16);
-    textAt(ctx, `${number} protons`, 493, 190, '#f3edf5', 19);
-    textAt(ctx, `${mass - number} neutrons`, 493, 216, '#f3edf5', 19);
+    textAt(ctx, `${number} proton${number === 1 ? '' : 's'}`, 493, 190, '#f3edf5', 19);
+    textAt(ctx, `${mass - number} neutron${mass - number === 1 ? '' : 's'}`, 493, 216, '#f3edf5', 19);
     textAt(ctx, 'Electron arrangement', 493, 266, '#f5cee5', 15);
     textAt(ctx, shells.join(' · '), 493, 296, '#fff1f0', 24, 'left', 760);
   }
@@ -76,7 +77,7 @@ function setupAtoms() {
       <legend>Choose an element</legend>
       <div class="periodic-picker">${elements.map(([symbol, name], index) => {
         const helium = index === 1 ? ' class="helium"' : '';
-        return `<button type="button"${helium} data-element="${index + 1}" aria-label="${name}, ${index + 1}" aria-pressed="false"><span>${index + 1}</span>${symbol}</button>`;
+        return `<button type="button"${helium} data-element="${index + 1}" aria-pressed="false"><span>${index + 1}</span>${symbol}<span class="sr-only">, ${name}</span></button>`;
       }).join('')}</div>
     </fieldset>
     <div class="control"><label for="isotope-mass">Isotope</label><select id="isotope-mass"><option value="0"></option><option value="1"></option></select></div>

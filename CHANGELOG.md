@@ -1,5 +1,12 @@
 # Fieldwork Science changelog
 
+## v1.3.0
+
+- Reviewed all 100 virtual labs and 95 worked solutions. Corrected model behaviour, diagrams, units and calculations, and clarified NSW syllabus links and suggested year levels.
+- Made investigation steps easier to find. Students can review readings by keyboard, read descriptions of visual evidence and select circuit sockets by name.
+- Added full trial resets to 15 labs. Students can retry a trial without losing their A/B comparison. Leaving the lab clears the trial and captures.
+- Added **About & privacy** to the catalogue and labs. The notes explain what stays on the device, what sharing includes and how GitHub Pages handles visits.
+
 ## v1.2.1
 
 - In Eclipse alignment, Earth’s umbra is now 2.65 times the Moon’s radius, its size at the Moon’s distance. It was previously 1.53. A lunar eclipse now stays total up to about 1.65 Moon radii off-centre.

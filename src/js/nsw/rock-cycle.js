@@ -49,7 +49,7 @@ function setupRocks() {
     <div class="control"><label for="rock-lens">Hand lens <output id="rock-mag"></output></label><input id="rock-lens" type="range" min="1" max="3" step=".25" value="1"></div>
     <fieldset class="control"><legend>Choose a process</legend><div class="process-list">${rockProcesses.map(p =>
       `<button type="button" class="button" data-process="${p.id}">${p.name}</button>`).join('')}</div></fieldset>
-    <div class="control-rows"><button type="button" class="button" id="rock-reset">Reset path</button></div>
+    <div class="control-rows"><button type="button" class="button" id="rock-reset" data-partial>Reset path</button></div>
     <p class="hint" id="rock-route"></p>
     <p id="rock-message" class="feedback" role="status">Choose a process to transform the rock.</p>`);
   const start = $('#rock-start');
@@ -70,6 +70,7 @@ function setupRocks() {
       ['Processes applied', String(steps)]
     ]);
     $('#rock-mag').textContent=lens.value+'×';
+    lens.setAttribute('aria-valuetext', lens.value + ' times');
     $('#rock-route').textContent='Your path · '+route.join(' → ');
     drawRockCycle(ctx,state,last,+lens.value);
     galleryView?.paint(ctx,{state,last,zoom:+lens.value});

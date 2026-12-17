@@ -129,9 +129,17 @@ function setupRipples() {
     $('#ripple-speed-value').textContent = `${v.toFixed(1)} cm/s`;
     frequency.setAttribute('aria-valuetext', `${f.toFixed(1)} hertz`);
     speed.setAttribute('aria-valuetext', `${v.toFixed(1)} centimetres per second`);
+    const wavelength = v / f;
+    const crests = [];
+    for (let x = phase * wavelength; x <= 12; x += wavelength) {
+      if (x * rippleScale >= 3) crests.push(x.toFixed(2));
+    }
+    for (const marker of [markerA,markerB]) marker.setAttribute('aria-valuetext', marker.value + ' cm');
     writeMeasures([['Frequency', `${f.toFixed(1)} Hz`], ['Wave speed', `${v.toFixed(1)} cm/s`],
       measure.checked ? ['Measured separation', Math.abs(markerA.value - markerB.value).toFixed(2) + ' cm']
-        : ['Wavelength', `${(v / f).toFixed(2)} cm`]], {f, v, measuring: measure.checked, a: +markerA.value, b: +markerB.value});
+        : ['Wavelength', `${(v / f).toFixed(2)} cm`]], {f, v, measuring: measure.checked, a: +markerA.value, b: +markerB.value},
+      frame ? 'Pause the waves to read crest positions.' :
+        'Crest distances from the source along the measuring line in cm, ' + crests.join(', ') + '.');
     draw();
   }
   function pause() {
@@ -149,21 +157,22 @@ function setupRipples() {
     frame = requestAnimationFrame(animate);
   }
   function preferenceChange() {
-    if (reducedMotion.matches) pause();
+    if (reducedMotion.matches) { pause(); render(); }
     play.hidden = reducedMotion.matches;
     slow.closest('.control').hidden = reducedMotion.matches;
   }
   play.addEventListener('click', () => {
-    if (frame) pause();
+    if (frame) { pause(); render(); }
     else {
       play.textContent = 'Pause ripples';
       frame = requestAnimationFrame(animate);
+      render();
     }
   });
   $('#ripple-step').addEventListener('click', () => {
     pause();
     phase = (phase + .25) % 1;
-    draw();
+    render();
   });
   frequency.addEventListener('input', render);
   speed.addEventListener('input', render);

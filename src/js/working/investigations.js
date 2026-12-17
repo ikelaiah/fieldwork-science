@@ -7,9 +7,9 @@ const investigationWorking = {
     const {weight,upthrust,submerged} = buoyancyState(block,liquid);
     const displaced = buoyancyBlockVolume*submerged;
     return [
-      ['Weight', w`ρVg = ${block} g/cm³ × 100 cm³ ÷ 1000 g/kg × 9.81 m/s²`, w`${weight.toFixed(2)} N`],
-      ['Volume displaced', w`100 cm³ × min(1, ${block} g/cm³ ÷ ${liquid} g/cm³)`, w`${displaced.toFixed(1)} cm³`],
-      ['Upthrust', w`Displaced mass × g = ${liquid} g/cm³ × ${displaced} cm³ ÷ 1000 g/kg × 9.81 m/s²`, w`${upthrust.toFixed(2)} N`]
+      ['Weight', w`ρVg = ${block} g/cm³ × 100 cm³ ÷ (1000 g/kg) × 9.81 m/s²`, w`${weight.toFixed(2)} N`],
+      ['Volume displaced', w`100 cm³ × min(1, (${block} g/cm³) ÷ (${liquid} g/cm³))`, w`${displaced.toFixed(1)} cm³`],
+      ['Upthrust', w`Displaced mass × g = ${liquid} g/cm³ × ${displaced} cm³ ÷ (1000 g/kg) × 9.81 m/s²`, w`${upthrust.toFixed(2)} N`]
     ];
   },
 
@@ -30,7 +30,7 @@ const investigationWorking = {
       ['Initial hydronium', w`H = 10^(−${start}) mol/L`, w`${scientificValue(h,3)} mol/L`],
       ['Diluted acid', w`With concentrations in mol/L, C = (H − 10⁻¹⁴/H) ÷ 10^${steps}. Each step multiplies volume by 10.`, w`${scientificValue(c,4)} mol/L`],
       ['Allow for water', '[H₃O⁺] = (C + √(C² + 4 × 10⁻¹⁴)) ÷ 2, in mol/L', w`${scientificValue(10**-ph,4)} mol/L`],
-      ['Solution pH', w`−log₁₀([H₃O⁺] / 1 mol/L) = −log₁₀(${scientificValue(10**-ph,4)})`, ph.toFixed(2)]
+      ['Solution pH', w`−log₁₀([H₃O⁺] ÷ (1 mol/L)) ≈ −log₁₀(${scientificValue(10**-ph,6)})${ph>=6.995?'. The unrounded pH remains below 7.':''}`, ph>=6.995?'≈ 7.00':ph.toFixed(2)]
     ];
   },
 
@@ -50,9 +50,9 @@ const investigationWorking = {
   'balance-a-lever'(s) {
     const {left,right} = leverTrial(s);
     return [
-      ['Left moment', w`Force × arm = ${s.leftForce} N × (${s.leftArm} cm ÷ 100 cm/m)`, w`${left} N·m`],
-      ['Right moment', w`${s.rightForce} N × (${s.rightArm} cm ÷ 100 cm/m)`, w`${right} N·m`],
-      ['Net moment', w`Left − right = ${left} N·m − ${right} N·m. Zero means balance.`, w`${left-right} N·m`]
+      ['Left moment', w`Force × arm = ${s.leftForce} N × (${s.leftArm} cm ÷ (100 cm/m))`, w`${left} N·m`],
+      ['Right moment', w`${s.rightForce} N × (${s.rightArm} cm ÷ (100 cm/m))`, w`${right} N·m`],
+      ['Net moment', w`Anticlockwise is positive. Left − right = ${left} N·m − ${right} N·m. Zero means balance.`, w`${left-right} N·m`]
     ];
   },
 
@@ -60,7 +60,7 @@ const investigationWorking = {
     const {set,extension} = springTrial(s);
     return [
       ['Elastic stretch', w`F/k = ${s.force} N ÷ (${s.k} N/m) × 100 cm/m`, w`${100*s.force/s.k} cm`],
-      ['Permanent set', w`2 cm/N × max(0 N, peak ${s.peak} N − 4 N)`, w`${set*100} cm`],
+      ['Permanent set', w`2 cm/N × max(0 N, peak ${Math.max(s.peak,s.force)} N − 4 N)`, w`${set*100} cm`],
       ['Total extension', w`${100*s.force/s.k} cm + ${set*100} cm`, w`${extension*100} cm`]
     ];
   },
@@ -70,7 +70,7 @@ const investigationWorking = {
     return [
       ['Wavelength', w`λ = v/f = ${v} m/s ÷ ${f} Hz × 100 cm/m`, w`${100*v/f} cm`],
       ['Response', w`Phase = 2π × ${length} cm ÷ ${100*v/f} cm = ${phase} rad. Use 100% ÷ [1 + 26 cos²(phase)].`, w`${(100*tubeResponse(length/100,f,v)).toFixed(1)}%`],
-      marks.length===2 ? ['Measured speed', w`2f × spacing = 2 × ${f} Hz × |${marks[1]} − ${marks[0]}| cm ÷ 100 cm/m`,w`${2*f*Math.abs(marks[1]-marks[0])/100} m/s`]
+      marks.length===2 ? ['Measured speed', w`2f × spacing = 2 × ${f} Hz × |${marks[1]} − ${marks[0]}| cm ÷ (100 cm/m)`,w`${2*f*Math.abs(marks[1]-marks[0])/100} m/s`]
         : ['Peak spacing',w`Mark adjacent peaks. They should be λ/2 = ${100*v/f} cm ÷ 2 apart.`,w`${50*v/f} cm`]
     ];
   },
@@ -151,12 +151,13 @@ const investigationWorking = {
       ['Concentration of B', w`Total − A = ${dose?4:3} mmol/L − ${a} mmol/L`, w`${b} mmol/L`],
       ['Forward rate', w`0.4/min × ${a} mmol/L`, w`${forward.toFixed(3)} mmol/L/min`],
       ['Reverse rate', w`0.2/min × ${b} mmol/L`, w`${reverse.toFixed(3)} mmol/L/min`],
-      ['Ratio B to A', w`${b} mmol/L ÷ ${a} mmol/L`, w`${workNumber(b/a,3)} to 1`]
+      ['Ratio B to A', w`(${b} mmol/L) ÷ (${a} mmol/L)`, w`${workNumber(b/a,3)} to 1`]
     ];
   },
 
   'double-slit'(s) {
     const {span,estimate} = slitReading(s), spacing = span/s.intervals;
+    if (!span) return [['Cursor span','Place the cursors on two different bright fringes before estimating a wavelength.']];
     return [
       ['Cursor span', w`|${s.b} mm − (${s.a} mm)|`, w`${span} mm`],
       ['Mean spacing', w`${span} mm ÷ ${s.intervals} intervals`, w`${spacing} mm`],
@@ -169,7 +170,7 @@ const investigationWorking = {
     const {input,infiltrated,stored,runoff} = catchmentBudget(s);
     return [
       rainStep(s,input),
-      ['Infiltration',w`Smaller of ${input} L and ${[2,14,28][s.cover]} L/h × ${s.minutes} min ÷ 60 min/h`,w`${infiltrated} L`],
+      ['Infiltration',w`Smaller of ${input} L and ${[2,14,28][s.cover]} L/h × ${s.minutes} min ÷ (60 min/h)`,w`${infiltrated} L`],
       ['Storage',w`Smaller of ${input-infiltrated} L remaining and ${[.5,2,4][s.cover]} L capacity`,w`${stored} L`],
       ['Runoff',w`${input} L − ${infiltrated} L − ${stored} L`,w`${runoff} L`]
     ];
@@ -194,10 +195,11 @@ const investigationWorking = {
     if (!s.mixed) return [...rows,['Final temperature','Weight each temperature by its heat capacity, add, then divide by the total heat capacity. Mix to check.']];
     const {final,lost,gained,cup} = mixingTrial(s);
     return [...rows,
-      ['Equilibrium', w`(${cold} × ${s.cold} + ${hot} × ${s.hot}) ÷ (${cold} + ${hot}), with temperatures in °C`, w`${final.toFixed(1)} °C`],
-      ['Heat lost', w`${hot} J/K × (${s.hot} − ${final}) K ÷ 1000 J/kJ`, w`${(lost/1000).toFixed(2)} kJ`],
-      ['Cold water gain',w`${cold-c} J/K × (${final} − ${s.cold}) K ÷ 1000 J/kJ`, w`${(gained/1000).toFixed(2)} kJ`],
-      ['Cup gain', w`${c} J/K × (${final} − ${s.cold}) K ÷ 1000 J/kJ`, w`${(cup/1000).toFixed(2)} kJ`]
+      ['Equilibrium', w`(${cold} × ${s.cold} + ${hot} × ${s.hot}) ÷ (${cold} + ${hot}), with temperatures in °C`, mixingTemperatureText(final,true)],
+      ['Heat lost', w`${hot} J/K × (${s.hot} − ${final}) K ÷ (1000 J/kJ)`, mixingHeatText(lost)],
+      ['Cold water gain',w`${cold-c} J/K × (${final} − ${s.cold}) K ÷ (1000 J/kJ)`, mixingHeatText(gained)],
+      ['Cup gain', w`${c} J/K × (${final} − ${s.cold}) K ÷ (1000 J/kJ)`, mixingHeatText(cup)],
+      ['Energy check',w`Before rounding, heat lost equals the combined gain of water and cup. Adding separately rounded values can change the last digit.`,mixingHeatText(gained+cup)]
     ];
   },
 
@@ -266,7 +268,7 @@ const investigationWorking = {
     const k = wallMaterials[material][1], power = wallPower(k,width,inside-outside);
     return [
       ['Temperature drop',w`${inside} °C − ${outside} °C. A difference of 1 °C equals 1 K.`, w`${inside-outside} K`],
-      ['Thickness',w`${width} cm ÷ 100 cm/m`,w`${width/100} m`],
+      ['Thickness',w`${width} cm ÷ (100 cm/m)`,w`${width/100} m`],
       ['Power',w`P = kAΔT/L = ${k} W/(m·K) × 1 m² × ${inside-outside} K ÷ ${width/100} m`,w`${power} W`],
       ['Energy',w`E = Pt = ${power} W × ${hours} h`,w`${power*hours} Wh`]
     ];
@@ -275,7 +277,7 @@ const investigationWorking = {
   'freshwater-key'({order}) {
     const paths = new Set(bugSpecimens.map(b=>order.map(q=>b.traits[q]).join('')));
     return [
-      ['Possible paths',w`Two answers per question give at most 2^${order.length} combinations. Six specimens can occupy at most six paths.`,w`${2**order.length} combinations`],
+      ['Possible paths',w`Two answers per question give at most 2^${order.length} combinations. Six specimens can occupy at most six paths.`,w`${2**order.length} ${order.length?'combinations':'combination'}`],
       ['Distinct paths', order.length?w`Count each yes/no pattern once (1 means yes). ${[...paths].join(', ')}.`:'All six specimens share one path before you add a question.',w`${paths.size} of 6`]
     ];
   },
@@ -286,21 +288,21 @@ const investigationWorking = {
       ['Area sampled',w`${n} × 1 m² ÷ 100 m² × 100%`, w`${n}%`],
       n ? ['Density',w`(${counts.join(' + ')}) plants ÷ ${n} m²`, w`${total/n} plants/m²`]
         : ['Density','Record at least one square before dividing by the sampled area.'],
-      n>0 && ['Population estimate',w`${total/n} plants/m² × 100 m²`,w`${Math.round(100*total/n)} plants`],
+      n>0 && ['Population estimate',w`(${total} plants ÷ ${n} m²) × 100 m². Round to the nearest whole plant.`,w`${Math.round(100*total/n)} plants`],
       reveal && ['Census','Add the plant counts from all 100 squares.',w`${ovalCounts.reduce((a,b)=>a+b,0)} plants`]
     ];
   },
 
   'plate-boundary-evidence'(s) {
     const events = sectionEvents(s), dy = s.end-s.start, length = Math.hypot(200,dy);
-    const e = events[Math.round((events.length-1)*s.pick/100)];
+    const e = sectionPick(s,events);
     const rows = [['Section length', w`√((200 km)² + (${dy} km)²)`,w`${length} km`]];
     if (!e) return [...rows,['Sampling band','No events within 9 km of this section.']];
     const first = events[0], last = events.at(-1), rise = last.depth-first.depth, run = last.along-first.along;
     return [...rows,
-      ['Along section', w`Project the event onto the line. (200 × ${e.x} + (${dy}) × (${e.y-s.start})) km² ÷ ${length} km`,w`${e.along.toFixed(1)} km`],
+      ['Along section', w`Choose the event nearest ${s.pick}% of the section length. Project it onto the line. (200 × ${e.x} + (${dy}) × (${e.y-s.start})) km² ÷ ${length} km`,w`${e.along.toFixed(1)} km`],
       ['Event depth',w`Read the catalogue depth at east ${e.x} km and north ${e.y} km.`,w`${e.depth.toFixed(1)} km`],
-      run>0 && ['End-to-end dip',w`arctan(|${last.depth} − ${first.depth}| km ÷ ${run} km). This uses only the first and last events.`,w`${Math.atan(Math.abs(rise)/run)*180/Math.PI}°`]
+      run>0 && ['End-to-end dip',w`arctan(|${last.depth} − ${first.depth}| km ÷ ${run} km). This is the apparent dip between the end events along this section. It may differ from the true dip.`,w`${Math.atan(Math.abs(rise)/run)*180/Math.PI}°`]
     ];
   },
 
@@ -312,9 +314,9 @@ const investigationWorking = {
     ];
     if (object===s.focal) return [...rows,['Parallel rays',w`1/v = 1/(${s.focal} cm) − 1/(${object} cm) = 0. There is no finite image distance.`]];
     return [...rows,
-      ['Image distance',w`v = fu/(u − f) = ${s.focal} cm × ${object} cm ÷ (${object} − ${s.focal}) cm`,w`${image} cm`],
+      ['Image distance',w`v = fu/(u − f) = ${s.focal} cm × ${object} cm ÷ [(${object} − ${s.focal}) cm]`,w`${image} cm`],
       ['Magnification',w`−v/u = −(${image} cm) ÷ ${object} cm`,w`${magnification}×`],
-      ['Image height',w`2 cm × |${magnification}|. ${sharp?'Sharp on screen.':image<0?'Virtual image.':'Move the screen to focus.'}`,w`${2*Math.abs(magnification)} cm`]
+      ['Image height',w`Height magnitude = 2 cm × |${magnification}|. ${image<0?'Upright virtual image.':sharp?'Inverted and sharp on screen.':s.lens+image>80||s.lens+image<42?'Inverted. The ideal focus is outside the screen’s travel.':'Inverted. Move the screen to focus.'}`,w`${2*Math.abs(magnification)} cm`]
     ];
   },
 
@@ -323,11 +325,11 @@ const investigationWorking = {
     return [
       ['Constant product', 'At 20 °C, P₁V₁ = 100 kPa × 100 mL', '10,000 kPa·mL'],
       ['Pressure',w`P₂ = P₁V₁/V₂ = 10,000 kPa·mL ÷ ${volume} mL`, w`${p.toFixed(1)} kPa`],
-      ['Product check',w`${p} kPa × ${volume} mL`,w`${p*volume} kPa·mL`]
+      ['Product check',w`(10,000 kPa·mL ÷ ${volume} mL) × ${volume} mL. Use the unrounded pressure.`,w`${p*volume} kPa·mL`]
     ];
   }
 };
 
 function rainStep({rain,minutes}, litres) {
-  return ['Rain on 1 m²',w`${rain} mm/h × ${minutes} min ÷ 60 min/h. Each mm supplies 1 L on this plot.`,w`${litres} L`];
+  return ['Rain on 1 m²',w`${rain} mm/h × ${minutes} min ÷ (60 min/h). Each mm supplies 1 L on this plot.`,w`${litres} L`];
 }

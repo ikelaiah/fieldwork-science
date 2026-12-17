@@ -1,220 +1,225 @@
 // Guided A/B investigations for catalogue entries whose simulations have separate setup functions.
 const classroomGuides = {
   'seedling-light-trial': [
-    "On growing day 8 compare the test plant at full light with the reference. Capture A.",
-    "Keep day 8 and give the test plant 25% light. Capture B and subtract its leaf area from the reference area in cm².",
-    "Which growing conditions would you need to match in a real trial?"
+    "What could you ask about light and leaf growth? Set Growing day to 0. Check that both plants start with the same leaf area.",
+    "Choose Full light and move to day 10. Capture A. Predict which plant will have more leaf area if the test plant gets less light.",
+    "Keep day 10 and choose 25% light. Capture B. Which plant grew more? What did you keep the same to make this fair?"
   ],
   'water-phase-window': [
-    "Set energy to 10 kJ and capture the temperature and liquid mass during melting.",
-    "Increase to 25 kJ and capture again. How much more water has melted while the thermometer stayed at 0 °C?",
-    "Locate the end of the plateau. What changes after the last ice melts?"
+    "Set Energy added to 10 kJ. Read the temperature and how many grams of liquid water there are. Capture A.",
+    "Predict what will happen to the thermometer as more ice melts. Move to 25 kJ and capture B. Which reading changed? Which stayed the same?",
+    "Move from 0 to 40 kJ and back. Describe how the tiny particles in ice and liquid water are arranged."
   ],
   'seed-flight': [
-    "Choose a seed and finish its drop from 2 m in a 1.5 m/s wind. Record its time aloft and distance.",
-    "Repeat with another shape at the same height and wind. Which seed travels farther?",
-    "Use time aloft to explain the difference. How might a gust change the outcome?"
+    "Set the height to 2 m and wind speed to 1.5 m/s. Predict which of the three seeds will stay in the air longest.",
+    "Choose Winged seed. Move Drop progress to 100%. Write down the time in air and distance downwind.",
+    "Repeat for Tufted seed and Compact seed. Finish each drop without changing the height or wind. Which seed stayed up longest? How might its shape help it spread?",
+    "If you were planting native seeds to restore a bare patch, what else would you need to know?"
   ],
   'dissolving-bench': [
-    "Put 25 g of salt in 50 mL of water. Record the dissolved mass and the residue.",
-    "Keep the water volume fixed and increase the salt to 40 g. Account for every gram in each trial.",
-    "Which reading shows the solution has reached its model capacity?"
+    "Pose a question about water volume and dissolving. Name what you will change, measure and keep the same.",
+    "Choose Table salt. Add 25 g to 50 mL of water. Capture A. Predict how much salt will stay on the bottom if you double the water.",
+    "Keep the salt at 25 g. Set Water volume to 100 mL and capture B. Use both readings to explain what changed. How could you fairly compare salt and sand?"
   ],
   'material-circuit-tester': [
-    "Close the switch and test a metal. Compare its lamp with the result for an insulating sample.",
-    "Restore the metal but open the switch. Record the lamp state again.",
-    "What extra check distinguishes a break in the circuit from an insulating test sample?"
+    "Ask a question about which materials let electricity flow. Predict which will light the lamp.",
+    "Keep the switch closed. Try each of the four materials and record whether the lamp lights. Which materials let electricity flow?",
+    "Put the copper strip back. Open the switch and then close it. Why might the lamp stay off even with a metal strip? How would you check?"
   ],
   'pulse-recovery': [
-    "Choose jogging for 3 min. Record pulse and breathing at time zero and then at the end of exercise.",
-    "Keep the activity fixed. Inspect both curves two minutes into recovery and compare each with its own resting reading.",
-    "Describe recovery in beats/min and breaths/min. How might two people doing the same exercise differ?"
+    "Choose Jogging and set Time exercising to 3 min. Move Time since starting to 0 min. Record both resting rates.",
+    "Move to 3 min and capture A. Then move to 5 min, two minutes after exercise ends, and capture B.",
+    "Did both rates return to their resting values straight away? Use your three sets of readings in beats/min and breaths/min. How might real people differ?"
   ],
   'moon-phases': [
-    "Move the Moon to first quarter. Capture the view from Earth and record the lit fraction.",
-    "Repeat at last quarter. Sketch where the bright half appears in each view.",
-    "Why can the same illuminated fraction correspond to two phases?"
+    "Use Jump to a phase to choose First quarter. Capture A. Record the lit percentage and which side looks bright from Earth.",
+    "Predict what Last quarter will look like. Select it and capture B. Sketch or describe one similarity and one difference.",
+    "Use the positions of the Sun, Earth and Moon to explain why the same illuminated fraction can correspond to two phases."
   ],
   'forces-and-motion': [
-    "Start at rest with 6 N right, 2 N left and a 2 kg trolley. Run the two-second trial and capture A.",
-    "Repeat with 4 kg. Capture B at the same time. Compare both acceleration and rightward displacement.",
-    "What force would you expect to affect a real trolley that the ideal track omits?"
+    "Start a 2 kg trolley from rest with 6 N in each direction. Sketch the two force arrows, predict the motion and run for two seconds. Capture A.",
+    "Keep the same trolley and starting speed. Reduce the left push to 2 N. Sketch the new arrows and predict the direction of motion before running again. Capture B.",
+    "Which forces balance? Explain how the arrows support your prediction. What force might also act on a real trolley?",
+    "Extension for Stage 5. Keep the unequal pushes, double the mass and use F = ma to predict the new acceleration."
   ],
   'virtual-microscope': [
-    "Hide labels, focus the plant specimen and sketch a cell boundary. Reveal the labels to check your sketch.",
-    "Inspect cheek cells at the same zoom. Compare their boundaries and identify a second visible feature that supports your identification.",
-    "What detail limits identification at this magnification?"
+    "Choose Plant cells and hide the structure labels. Adjust Fine focus until the photo is sharp. Sketch a cell edge and any small structures you can see inside.",
+    "Repeat for Animal cells. Use the structure key to check your observations. Which features support your identification?",
+    "Why is the same digital zoom on these two photographs insufficient to compare actual cell sizes?"
   ],
   'separate-a-mixture': [
     "Predict where the 8 g of sand and 4 g of salt will be after filtration. Filter the supplied mixture of sand and salt water.",
-    "Capture the residue and filtrate. Evaporate the water and capture again. Account for the mass of each solid.",
-    "Which solid travelled through the paper? Where could material be lost in a real separation?"
+    "Capture A after filtering. Which solid stayed on the paper? Which passed through dissolved in the liquid? Evaporate the water and capture B. Account for both solids.",
+    "Reset and evaporate before filtering. Which solids remain together? Use solubility and boiling point to explain why the order matters."
   ],
   'pendulum-data-lab': [
-    "At 0.50 m, time five swings at least three times. Capture the mean and range of the period.",
-    "Repeat at 1.00 m with the same timing procedure. Compare the change in mean period with the spread of repeated trials.",
-    "Which variation comes from timing and which comes from changing the length?"
+    "A period is the time for one complete swing. Set 0.50 m and use Time 5 swings three times. Capture A and record the mean period and range.",
+    "Use the curve to predict the period when the length doubles. Set 1.00 m, repeat the three trials and capture B.",
+    "Did doubling the length double the mean period? Compare the change in the means with the spread at each length."
   ],
   'breathing-and-blood-flow': [
-    "At rest, step through the lungs-to-heart pathway and record where oxygen enters the blood. In the airway view, use Inspect air sac to see the exchange surface.",
-    "Follow the blood to the tissues. Trace carbon dioxide back towards the air sac and capture that exchange.",
-    "Use the different gas concentrations to explain the direction of each transfer."
+    "Select At rest. Record breathing rate and heart rate with their units. Capture A.",
+    "Use Next step to follow blood from the lungs to a muscle and back. Where does oxygen enter the blood? Where does carbon dioxide leave it?",
+    "Select During exercise and capture B. Which rates changed? Explain how the two systems work together to supply oxygen to muscles."
   ],
   'first-18-elements': [
-    "Select carbon-12 and record its proton and neutron counts. Choose carbon-13 and capture the same readings.",
-    "Move to the next element and compare the proton count and symbol.",
-    "Which count defines an element? Which sum gives its isotope mass number?"
+    "Choose neon (Ne). Record its proton count and the electrons in each shell. Predict where one more electron would go.",
+    "Choose sodium (Na). Compare the two arrangements. Which shell changed? How does the light given off by neon make it useful in signs?",
+    "Extension. Compare carbon-12 and carbon-13. Which count changes and which keeps both atoms carbon?"
   ],
   'rock-cycle': [
-    "Start from sedimentary rock and use heat and pressure. Record the resulting material and your path.",
-    "Reset and reach metamorphic rock through an igneous intermediate. Record the processes in order.",
-    "Which state or process would a single rock-to-rock arrow leave out?"
+    "Start with Sedimentary rock. Apply Heat and pressure. Record the material that forms.",
+    "Choose Reset path and start with the same rock. Select Melting. What forms now? Cool the melt and record the new rock type.",
+    "How can you turn this rock into the first product without melting it? List the two paths and explain where they differ."
   ],
   'circuits-lab': [
-    "At 5 V, close the switch with the lamps in series. Measure across lamp A and capture the supply current and lamp voltage.",
+    "Set 5 V and Series. Make sure Close the switch is ticked. Choose Across lamp A and capture A. Record the supply current and lamp voltage.",
     "Change only the wiring to parallel. Measure across lamp A again and capture B.",
-    "Use both readings to explain the change in power for one equal-resistance lamp.",
-    "For a school lighting decision, calculate the energy the two lamps use in one hour in each arrangement. What evidence about adequate light, cost and environmental impact would you need before recommending one?"
+    "Compare the voltages across lamp A. How does the change affect power for this fixed resistance?",
+    "Extension. Multiply power per lamp by two and by one hour to find energy in Wh. What evidence about light output, cost and environmental impact would you need for a school lighting decision?"
   ],
   'circuit-builder': [
-    "Load two parallel branches. Identify the battery and trace each closed path.",
-    "Read both branch currents, add them and compare with the battery current. Record the units and allow for rounding.",
-    "Inspect the 12 Ω branch resistor and use Remove part to open that branch. Which branch still carries current? Use Undo to restore the resistor."
+    "Choose Two parallel branches and select Load board. Trace the paths through the lamp and the resistor.",
+    "With Inspect, select the lamp between A4 and B4, then the resistor between A5 and B5. Record each Selected branch current. Does their sum match Battery current within rounding?",
+    "With the resistor selected, choose Remove part. Record the battery current and check the lamp. Predict what will happen when you add the branch back.",
+    "Choose Undo last edit. Compare battery currents with one and two branches. When might switching off an unused branch save energy?"
   ],
   'immune-memory': [
-    "Select first exposure and record the antibody level at one day on the rising portion of its curve.",
-    "Switch to repeat exposure at the same day. Compare the two relative levels and the timing of each rise.",
-    "How does this model represent immune memory? What can a relative reading tell you?"
+    "Select First exposure. Set Days after exposure to 7 and capture A. Predict the level on the same day after a repeat exposure.",
+    "Select Repeat exposure with memory. Capture B at day 7. Use Compare both curves to check which response began to rise earlier.",
+    "How might a vaccine prepare the immune system for later exposure? What other evidence would you need to judge how well it prevents disease?"
   ],
   'materials-test-bench': [
     "Predict how copper, plastic and table salt will respond to a conductivity test. Record the dry results.",
-    "Keep the same samples and apply a second available test. Record two observations for one sample.",
-    "Which pair of properties supports your classification? Could one test alone distinguish every sample?"
+    "For each material choose Mix with clean water, then Test the liquid. Which material changes its electrical behaviour when dissolved?",
+    "Which properties support your classification? Use the evidence to recommend materials for the core and covering of a wire."
   ],
   'greenhouse-effect': [
     "Set infrared absorption to 0%. Record surface temperature and the energy leaving for space.",
     "Increase absorption to 77% with incoming sunlight fixed. Compare temperature and the final incoming and outgoing energy.",
-    "How can the surface be warmer while the planet is still in energy balance?"
+    "Explain how the surface can warm while the energy budget balances. How could human emissions affect infrared absorption? What real measurements would you need to test that explanation?"
   ],
   'rainfall-evidence': [
-    "Capture the trend over the full selected year range. Switch the vertical scale and read the trend again.",
-    "Keep that scale and shorten the year range. Capture the new trend with its units.",
-    "Which choice changes the calculated trend and which changes the visual impression?"
+    "Set the first year to 1995 and the last to 2025. Capture A. Switch the vertical scale. Did the fitted trend or only its appearance change?",
+    "Keep the scale and the first year (1995) fixed. Change only Last year to 2010. Capture B. Compare the two fitted trends in mm per decade.",
+    "Assess the claim that rainfall here has increased. Cite both trends, explain the effect of the graph scale and say why one grid cell cannot establish a statewide trend."
   ],
   'reaction-rates': [
     "At 20 °C predict whether crushing changes the early rate, eventual gas volume or both. Run a whole tablet to 60 s and capture A.",
-    "Keep 20 °C, run the crushed tablet to 60 s and capture B. Compare the early slopes and the 60.4 and 64.8 mL readings.",
-    "Both curves approach 65 mL. Explain why a measurement at 60 s and eventual yield answer different questions."
+    "Keep 20 °C, run the crushed tablet to 60 s and capture B. Compare the initial rates in mL/s and the amounts of gas in mL.",
+    "Compare both 60 s readings with the eventual gas volume. Does the faster reaction necessarily give more gas in the end?",
+    "Repeat with a whole tablet at 30 °C. Compare its early slope with the whole tablet at 20 °C. Which factor changed in each comparison?"
   ],
   'ripple-tank': [
-    "Choose the overhead measuring view at 2.4 cm/s and 1 Hz. Measure crest spacing and capture A.",
-    "Keep speed fixed and repeat at 2 Hz. Compare each measurement with wave speed divided by frequency.",
+    "Use the overhead view. Set 2.4 cm/s and 1 Hz. Tick Measure crests myself. Place markers A and B on neighbouring crest centres. Record their separation.",
+    "Predict the spacing at 2 Hz. Keep speed fixed, change frequency and reposition the markers. Compare both spacings with wave speed divided by frequency.",
     "What uncertainty does choosing the centre of a crest introduce?"
   ],
   'natural-selection': [
-    "Use pale bark and record the starting proportions of pale and dark moths. Advance several generations and capture the proportions.",
-    "Restart from the same population on dark bark and advance the same number of generations. Compare the changes.",
+    "Choose Pale bark at generation 0. Record both moth percentages. Advance five generations and capture A.",
+    "Reset, choose Dark bark and check the starting percentages match the first run. Advance five generations and capture B. Which moths increased in each habitat?",
     "Explain the trend in terms of survival and reproduction across generations."
   ],
   'osmosis': [
-    "Start with equal internal and external concentrations. Predict net water flow, apply the solution and record cell volume.",
-    "Reset, increase outside concentration and repeat. Compare the direction of net water movement with the change in volume.",
+    "Set the outside solution to 300 mOsm/L, the same as the cell. Predict the net movement of water. Apply the solution and record the final volume as a percentage of the start.",
+    "Reset and change only the outside solution to 400 mOsm/L. Predict the direction of flow, apply the solution and compare the final volume with your prediction.",
     "Why can individual water molecules still move when net flow is zero?"
   ],
   'trolley-collisions': [
     "Record the starting masses and velocities. Run an elastic collision and capture total momentum and kinetic energy.",
-    "Keep those initial conditions, make the carts stick and capture the final totals.",
+    "Change only Collision type to Stick together. Run the second collision. Record the totals before and after, including the units.",
     "Which quantity is conserved in both trials? Where does kinetic energy go in the sticking collision?"
   ],
   'limiting-reagent': [
-    "Use 40 mL calcium solution and 60 mL carbonate solution. Each is 0.10 mol/L. Predict the limiting ion in mmol.",
-    "Mix and record the solid yield. Repeat with 80 mL carbonate and the same calcium volume.",
-    "Explain why supplying more of the excess ion does or does not change the yield."
+    "Use 40 mL calcium chloride and 20 mL sodium carbonate, each at 0.10 mol/L. Calculate the amount of each reacting ion in mmol and predict which will run out first.",
+    "Mix and record the solid yield. Repeat with 40 mL and then 60 mL of carbonate solution. Keep the calcium solution at 40 mL.",
+    "At what volume does adding more carbonate stop increasing the yield? Explain using the ion ratio."
   ],
   'seismic-waves': [
-    "Choose a station with a direct arrival. Record P and S arrivals separately.",
-    "Move the station into a shadow region. Compare which signals still arrive.",
+    "Set the station angle to 60°. Record P and S arrivals separately.",
+    "Move the station to 120°. Record any missing direct signals. Try 155° to check whether a P wave can arrive by another path.",
     "Use the model layers and the paths of both wave types to explain a missing arrival."
   ],
   'cooling-models': [
     "Inspect the two models fitted to the first five readings. Choose a later time and write down both predictions before revealing its measurement.",
-    "Reveal the withheld reading and calculate each absolute error in °C.",
-    "Would the smaller error at one time establish which model works at all later times?"
+    "Reveal the later readings. At your chosen time, find the absolute error for each model by subtracting the measured temperature from the prediction and ignoring the sign.",
+    "Repeat at another forecast time. Does the better prediction at one time establish which model works at all later times?"
   ],
   'pea-inheritance': [
-    "Cross Rr with Rr and predict the fraction of round offspring. Draw a sample of 20 seeds and capture the observed fraction.",
+    "Set both parents to Rr (one capital) and predict the fraction of round offspring. Draw a sample of 20 seeds and capture the observed fraction.",
     "Repeat with 100 seeds and the same cross. Compare each result with the expected fraction.",
     "Repeat once more. Why can even a larger sample miss the expected ratio?"
   ],
   'ac-generator': [
     "At 2 rotations per second, compare flux and emf at 0° and 90°. Record which quantity peaks at each angle.",
-    "Keep turns and field fixed. Double the rotation rate and compare frequency and peak emf.",
+    "Keep turns and field fixed. Double the rotation rate. Compare emf at the same two angles, then compare frequency and peak emf.",
     "Explain the emf peak in terms of how quickly the flux is changing."
   ],
   'acid-base-titration': [
-    "Keep the initial acid concentration fixed. Predict the equivalence volume and note the starting burette reading.",
-    "Add base, then use small increments near the colour change. Capture the lower-meniscus reading at the first persistent endpoint.",
-    "Subtract the predicted equivalence volume from your delivered volume. How does the dispensing increment affect your result?"
+    "Use 25.00 mL of 0.10 mol/L acid and 0.100 mol/L base. Predict the equivalence volume from the mole ratio. Note the starting burette reading.",
+    "With the indicator on, move the base slider to 24.90 mL. Add one 0.05 mL drop at a time. Record pH and read the bottom of the meniscus at the last colourless and first pink readings.",
+    "Calculate the pH change. Compare the first pink volume with equivalence. Return to 24.90 mL and repeat using 0.10 mL steps. How does step size affect the endpoint you observe?"
   ],
   'tsunami-shoaling': [
-    "Choose one offshore depth and record wave speed, wavelength and period.",
-    "Move into shallower water with the same period. Capture B and compare speed and wavelength separately.",
-    "Divide wavelength in kilometres by speed in km/h, then multiply by 60. Does this recover the period in minutes at both depths?"
+    "At the offshore station, capture wave height, speed, wavelength and period.",
+    "Move into shallower water with the same period. Capture B and compare height, speed and wavelength separately.",
+    "Divide wavelength in kilometres by speed in km/h, then multiply by 60. How close is this to the period in minutes at both depths? Allow for rounded readings.",
+    "How could a sudden movement of the seabed during an earthquake start this wave? What other evidence would you need to assess risk at a particular beach?"
   ],
   'fair-trial': [
     "Use zero treatment effect, random allocation and blinding. Record the apparent difference between groups.",
-    "Keep the same participants and change only allocation. Then restore allocation and change only blinding.",
-    "Which design choice could explain each apparent difference without a treatment effect?"
+    "Keep the same sample. Choose Higher scorers opt in to put the higher scorers in the treatment group. Record the difference. Restore Random allocation, then choose Drink identity known. What changes?",
+    "Does the difference support a claim that the treatment works? Use your comparisons to explain how allocation or blinding could affect the evidence."
   ],
   'confidence-intervals': [
-    "Hold confidence at 95% and run a batch with samples of 5. Record interval width and the fraction covering the population mean.",
-    "Repeat at sample size 40. Compare the widths and observed coverage separately.",
-    "Run another batch. Why is the observed fraction different from a guarantee for one interval?"
+    "Use 95% confidence and sample size 5. Choose Draw 20. Record observed coverage. Find the width of the latest interval by subtracting its lower endpoint from its upper endpoint.",
+    "Change sample size to 40, keeping 95% confidence. Start with no samples and draw 20 again. Compare interval widths separately from coverage.",
+    "Draw another 20. Why can observed coverage vary? Explain what 95% means over many repetitions and why it cannot guarantee that any one interval contains the mean."
   ],
   'fraction-bench': [
-    "Set strip A to 1 shaded part out of 2 and strip B to 2 out of 4. Capture the strips and compare the endpoints.",
-    "Keep the same whole and make half again using 6 parts. How many must you shade? Capture your result.",
-    "Would counting shaded pieces alone tell you which fraction was larger?"
+    "Make strip A show 1 of 2 equal parts and strip B show 2 of 4. Capture A. Do the shaded lengths end at the same point?",
+    "Keep the wholes the same length. Set Total parts A to 6 and Total parts B to 8. Predict where the shading will end if you shade 3 parts of A and 4 of B. Try it and capture B.",
+    "How can different numbers of shaded pieces show the same amount? Use the size of the pieces in your explanation."
   ],
   'depot-exchange': [
-    "Start with 302 items and an order for 47. Record the hundreds, tens and ones.",
-    "Unpack one hundred and then one ten. Show that the new bundles still total 302 before dispatching.",
-    "Dispatch the order and check the remaining stock by adding 47 back."
+    "Start with 302 items and an order for 47. Count the hundreds, tens and ones. Try Unpack 10 first. Why can you not do that yet?",
+    "Choose Unpack 100 and then Unpack 10. Count the new bundles. How do you know you still have 302 items?",
+    "Choose Dispatch to send 47 items. Add 47 to the stock left. Does this give the number you started with?"
   ],
   'range-planner': [
-    "Choose the Coast route with 18 L and consumption of 8 L/100 km. Calculate litres used from the route distance.",
-    "Keep the starting fuel and consumption and repeat on the Ridge route. Compare the remaining fuel.",
-    "Which real driving conditions could change the consumption rate along a route?"
+    "Set fuel at departure to 18 L and consumption to 8 L per 100 km. Check Coast, Valley and Ridge. Which has the shortest distance?",
+    "For the shortest route multiply the distance in km by 8 and divide by 100. Compare the fuel needed with 18 L and capture A.",
+    "Keep the same route and consumption. Reduce the fuel to 15 L and capture B. What does a negative fuel balance mean for this trip?"
   ],
   'projection-workshop': [
-    "Build a short stack and capture its front, top and side views. Note the block count.",
-    "Add a block directly behind an occupied front column without raising its silhouette. Capture B.",
-    "Which second projection shows the hidden change? Can a front view alone determine the block count?"
+    "Choose Reset. Count the blocks and sketch the three views labelled Top, Front and Side. Capture A.",
+    "Set Column to 0 and Row to 0. Predict which views will change when you add one block. Choose Add block once and capture B.",
+    "Compare the two block counts. Which view shows the extra block? Explain how two structures can look the same from the front and the side."
   ],
   'expression-press': [
-    "Set 3 groups with 2 extra units each. Choose a proposed expression that matches at x = 0.",
-    "Keep both expressions and try x = 2. If the values now differ, adjust the coefficient and test again.",
-    "Expand 3(x + 2). Which two coefficients must match for agreement at every input?"
+    "Set 3 groups with 2 extra units each. Set the proposed coefficient to 2 and the proposed constant to 6. Compare 3(x + 2) with 2x + 6 at x = 0.",
+    "Keep both expressions and change x to 2. What does this tell you about checking just one input?",
+    "Expand 3(x + 2). Change the proposed coefficient so the expressions agree for every x. Explain why both the coefficient and constant must match."
   ],
   'portion-counter': [
     "Set four pieces per whole and start with 11 pieces. Record the whole trays and remaining pieces.",
-    "Keep the tray size fixed and add one piece. Compare the new quotient and remainder.",
-    "Explain why the remainder returns to zero as the number of whole trays increases."
+    "Keep four pieces per whole and add one piece. How many full trays do you have now? How many loose pieces are left?",
+    "Add one more piece. What has to happen before the number of whole trays increases again?"
   ],
   'dotplot-bench': [
-    "Identify the largest observation. Record the median, range and interquartile range.",
-    "Move only that extreme value farther from the centre, keeping it the largest. Capture the new summaries.",
+    "Record the median, range and both quartiles. Subtract the lower quartile from the upper to find the interquartile range.",
+    "Select observation 9, the largest value. Move it from 18 to 20. Capture the new summaries and calculate the interquartile range again.",
     "Which measures changed? Use the ordered positions to explain why the middle can stay fixed."
   ],
   'spinner-trials': [
-    "Choose 3 gold sectors out of 8. Predict success on one wheel and spin a batch of 100.",
-    "Keep the sectors fixed and switch to both wheels landing on gold. Predict the new probability and run another batch.",
-    "Compare theoretical probabilities with observed fractions across repeats. Why do the fractions vary?"
+    "Choose One wheel lands on gold with 3 gold sectors out of 8. Predict the percentage of gold results. Choose Spin once ten times. Record the observed percentage.",
+    "Keep the settings fixed. Choose Spin 100 times twice, recording the total spins and observed percentage after each batch.",
+    "Compare the gap from the expected percentage at each total. Did the gap always shrink in your run? Repeat from Reset. Can a single run prove it must always shrink?"
   ],
   'factor-frame': [
-    "Select the challenge x² + 5x + 6 and choose two extensions whose product is 6.",
-    "Record their sum and expand the two factors. Check the middle coefficient separately from the constant.",
-    "Try another pair with the same product. Why does the product alone fail to identify the factors?"
+    "Choose Free exploration. Use p = 2 and q = 3. Expand (x + 2)(x + 3) and record the coefficient of x and the constant.",
+    "Keep the sum of p and q the same but change to p = 1 and q = 4. Predict and check which coefficient changes.",
+    "Select the challenge x² + 5x + 6. Which pair solves it? Explain why you need to check both the sum and the product."
   ],
   'gradient-survey': [
     "Place A at (0,0) and B at (4,4). Record rise, run and gradient.",
@@ -222,8 +227,8 @@ const classroomGuides = {
     "Why does zero horizontal run prevent a numerical gradient?"
   ],
   'square-surfaces': [
-    "Set the legs to 3 and 4. Record the hypotenuse length and the area of its square.",
-    "Double both legs to 6 and 8 and capture the new length and area.",
+    "Set the legs to 3 and 4. Record the hypotenuse length and the areas of all three squares.",
+    "Double the legs to 6 and 8. Record the new length and all three areas. Divide each new area by its original area.",
     "Compare the two scale factors and explain the difference using the dimensions of a square."
   ],
   'scale-print': [
@@ -237,9 +242,9 @@ const classroomGuides = {
     "Substitute x = 0 to explain which point is fixed."
   ],
   'function-translator': [
-    "Choose the absolute-value graph with both multipliers at 1. Move the horizontal shift by one unit and follow the corner.",
-    "Keep the shift fixed and double the vertical multiplier. Track the corner and a second point on the right branch.",
-    "Which observation distinguishes a translation from a stretch?"
+    "Choose Absolute value. Set both multipliers to 1 and both shifts to 0. Note the corner and the point one unit to its right.",
+    "Set horizontal shift h to 1. How did both points move? Restore h to 0 and try vertical shift k = 1. Compare the two moves.",
+    "Return both shifts to 0 and double only the vertical multiplier. How does the distance above the corner change one unit to its right? Which controls move the graph without changing its shape?"
   ],
   'ellipse-string': [
     "Keep the major radius and axis ratio fixed. Record the two pin-to-pencil distances at 0° and 90°.",
@@ -248,82 +253,82 @@ const classroomGuides = {
   ],
   'sampling-transect': [
     "Hide the census. Draw three samples of size 15 from the same population and record their means.",
-    "Reveal the census mean. Calculate the absolute error for each sample. Repeat with a larger sample.",
+    "Reveal the population mean. Subtract it from each sample mean and ignore the sign to find the error. Draw three samples of size 60 from the same population and calculate their errors.",
     "Does increasing sample size guarantee that every individual estimate gets closer?"
   ],
   'unit-crossing': [
-    "Choose speed and convert 36 km/h forward. Write the factors for metres per kilometre and seconds per hour.",
-    "Use 10 as the starting value in the reverse direction. Capture the recovered speed with units.",
-    "Explain which units cancel in each direction."
+    "Choose Speed and enter 36 km/h in the forward direction. Use 1 km = 1000 m and 1 h = 3600 s to predict the result in m/s.",
+    "Choose Reverse and enter your result in m/s. Check the speed you recover in km/h.",
+    "Explain why multiplying by 1000 and dividing by 3600 makes the number smaller even though the speed stays the same."
   ],
   'pond-watch': [
-    "Keep nutrient load and temperature fixed. Log dissolved oxygen at 4 h and capture the sample time and mg/L.",
-    "Repeat at 14 h. Compare the readings and use the oxygen curve to find the daily low.",
-    "Why could two samples from the same pond support different conclusions if their times were missing?"
+    "Keep mean temperature at 20 °C and nutrient load at 3. Use Log water sample at 4 h and 14 h. Record the time and dissolved oxygen in mg/L each time.",
+    "Find the lowest part of the oxygen curve. Check the readings for nearby whole hours. Report a time range if rounded readings tie.",
+    "Why might samples taken at different times lead to different conclusions about the same pond?"
   ],
   'shadow-alignment': [
-    "Choose a solar eclipse and centre both offsets. Set the relative Moon size below 1 and capture the observer view.",
-    "Keep alignment centred and increase Moon size above 1. Compare coverage and the visible solar rim.",
-    "Which view would an observer call annular, and why does centring alone not decide it?"
+    "Choose Solar eclipse. Set Horizontal passage and Vertical miss to zero. Set Relative Moon size to 0.90. Capture A.",
+    "Keep both offsets at zero. Increase Relative Moon size to 1.05. Capture B. Compare the percentage covered and look for a bright ring.",
+    "A ring-shaped eclipse is called annular. Which trial produced it? Why is centring alone insufficient to decide the eclipse type?"
   ],
   'reserve-network': [
-    "Leave restoration off. Advance five seasons without relocation and record vegetation and grazer populations.",
-    "Reset, change only grazer relocation and advance the same five seasons, recording changes one season at a time.",
-    "Use two named seasons to explain whether a change in one population preceded a change in another."
+    "Leave restoration off and relocation at 0. Use Advance one season five times. Write down the grazer and predator numbers after each season.",
+    "Reset. Keep restoration off, set relocation to 4 and repeat. Match each season to the same season in the first run.",
+    "In which season do grazer numbers first differ between runs? When do predator numbers first differ? Explain the delay using the food web."
   ],
   'orbit-release': [
-    "Choose Earth, note its circular speed and set a lower launch speed. Capture the path.",
-    "Set the nearest circular-speed value, then increase speed while staying below escape speed. Compare the three trajectories.",
-    "What does the model assume about air resistance at its fixed release altitude?"
+    "Choose Earth. Record the circular speed and set Horizontal speed to the closest slider value. Capture the path. Compare it with paths at 7 and 9 km/s.",
+    "Choose the Moon. Find its circular speed and test the closest setting. Compare with 1 and 2 km/s. Keep the model release altitude fixed.",
+    "Which body needs the greater circular speed? Why might the model say near-circular at the closest setting? What effect is left out by ignoring air resistance?"
   ],
   'quake-headstart': [
-    "Set town distance to 100 km and processing delay to 3 s. Put the detector 20 km away and record warning time.",
-    "Keep the town and delay fixed and move the detector to 60 km. Compare alert arrival with shaking arrival.",
-    "Account separately for wave travel to the detector and the time spent processing the alert."
+    "Set Town distance to 100 km and Processing delay to 18 s. Compare Warning margin at detector distances of 20 and 80 km. What does a negative margin mean?",
+    "Move the detector in 5 km steps. Find the furthest setting with a positive margin and the first with a negative one. Give a distance range for the changeover.",
+    "Compare the P arrival plus processing delay with the town S arrival. Repeat at a delay of 3 s. Is a late alert still possible within the slider range?"
   ],
   'padding-drop': [
-    "Set 4 kg, 3 m/s and 15 mm compression. Record stopping distance and average force.",
-    "Change only compression to 30 mm and capture the new average force. Compare the ratio with the distance ratio.",
-    "Why does an average force leave the peak force during the stop uncertain?"
+    "Set mass to 4 kg, speed to 3 m/s and compression to 10 mm. Record the initial energy and average force. Capture A.",
+    "Keep mass and compression fixed. Double the speed to 6 m/s. How many times larger is the initial energy? Predict how far the liner must compress to restore the first average force.",
+    "At 6 m/s adjust compression until the original average force returns. Capture B. Compare the ratio of stopping distances with the energy ratio. Why does this tell you little about peak force?"
   ],
   'habitat-gases': [
-    "Keep plant units, animal units and light fixed. Advance hour by hour through daylight and note one change in oxygen.",
-    "Repeat for an hour at night. Then advance through a complete day and compare the ending oxygen with the starting value.",
-    "Use units to distinguish an hourly rate from the accumulated daily change."
+    "Start at 06 h with 10 plant units, 4 animal units and daylight intensity 1. Record the starting oxygen. Advance six hours, one hour at a time, to noon.",
+    "Record Hourly net at noon and the oxygen before and after the next hour. From 13 h advance 12 hours to 01 h. Repeat the one-hour comparison.",
+    "Advance to 24 h elapsed. Compare the oxygen with the starting amount. Why can a midday gain go with a loss over the full day? Distinguish units per hour from units stored."
   ],
   'stellar-fingerprint': [
-    "Select hydrogen and set radial velocity to zero. Record one line wavelength and the continuum peak.",
-    "Change temperature. Then restore temperature and change receding velocity. Record the effect of each on the spectrum.",
-    "Which observation supports an inference about motion, and which supports an inference about temperature?"
+    "Select hydrogen. Set temperature to 5000 K and Receding velocity to zero. Record the observed line and the continuum peak, the wavelength of greatest intensity.",
+    "Raise temperature to 8000 K with velocity unchanged. Record both readings. Return to 5000 K and set radial velocity to +2000 km/s. Compare with the original readings.",
+    "Which change shifts the observed line? Which moves the peak? Check the model note about the rest frame before generalising to a real spectrum."
   ],
   'seedling-window': [
-    "Choose one parent cross, grow a tray for a week and record expected colour proportions and plant height.",
-    "Keep the cross and growing day fixed and change the light index. Compare expected colour proportions and height.",
-    "Which result reflects inheritance and which also depends on the environment?"
+    "Set both parents to Pp (one capital) and light to 0.75. Grow one week. Record height, Expected purple and Purple in tray.",
+    "Keep the parents and day fixed. Set light to 0.50 and compare the same readings. Restore 0.75 before the next trial.",
+    "Change only Parent A to pp (both lowercase). The tray restarts. Grow one week and compare with the first trial. Which change affected the expected percentage? Why might the count in 18 seedlings vary?"
   ],
   'parent-detective': [
-    "For one unknown parent, grow five offspring. Record your inference and the evidence so far.",
-    "Keep the same parent and grow three more batches of five. Record whether your inference changes.",
-    "What would one recessive offspring establish? Why do all dominant offspring leave more uncertainty?"
+    "Grow five offspring and record both colour counts. Which parent genotypes are still possible? Keep the parent hidden.",
+    "Grow three more batches of five with the same parent. Compare the evidence after 5 and 20 offspring. Choose a hypothesis before revealing the parent.",
+    "What would one green offspring tell you? Even if you saw green, consider an all-purple result. If the parent were Pp (one capital), each offspring has a 1 in 2 chance of purple. Why are 20 purple in a row stronger evidence for PP (two capitals) than five?"
   ],
   'coastal-carbon': [
     "Set alkalinity to 2.3 mmol eq/L and atmospheric CO₂ to 420 ppm. Record carbonate concentration and saturation.",
     "Keep alkalinity fixed and double CO₂ to 840 ppm. Capture both readings again.",
-    "Which reading is a concentration and which is a ratio? Use both in your explanation."
+    "Subtract the second carbonate concentration from the first to find the decrease in µmol/L. Compare the two saturation ratios separately. Why is Ω reported without concentration units?"
   ],
   'circuit-service': [
-    "Use a 6 V supply, loads of 6 Ω and 12 Ω, and a 1 A fuse. Predict the series current, close the switch and record the result.",
-    "Open the switch, change to parallel and close it again. Measure voltage across the fuse and record its state.",
-    "If the current is zero, which observation distinguishes an open switch from a blown fuse?"
+    "Set 6 V, loads of 6 Ω and 12 Ω, and a 1 A fuse. Choose Series. Predict the current, close the switch and record the supply current and fuse state.",
+    "Open the switch and choose Parallel. Before closing, calculate the two branch currents using 6 V divided by each resistance. Add them and compare the total with the fuse rating.",
+    "Close the switch and let the readings settle. Record the fuse state, supply current and voltage across the fuse. Why can the predicted current exceed 1 A while the meter ends at zero?"
   ],
   'trait-plots': [
     "Choose insect resistance and record both plots at zero insect pressure.",
-    "Keep other field settings fixed and raise insect pressure. Compare the paired yield difference with the first trial.",
+    "Leave the trait, weed competition and herbicide setting unchanged. Raise insect pressure to 60%. Compare the yield difference with the zero-pressure trial.",
     "Under what field conditions does the difference appear? What else would need controlling in real plots?"
   ],
   'prism-table': [
-    "Select the single 550 nm wavelength. Keep prism angle and glass index fixed while changing incidence.",
-    "Record the second-face result and look for an emerging ray at two incidence angles. In the optical bench view, also move the screen without changing the prism.",
-    "How do you distinguish a transmitted ray that misses the screen from total internal reflection?"
+    "Choose Single wavelength at 550 nm. Set the prism apex to 60° and glass index to 1.52. Record Second face at incidence angles of 20° and 50°.",
+    "Keep incidence at 20° and change only the index to 1.35. Compare this with the first trial. Which combination caused total internal reflection?",
+    "Use the Second face reading and ray path to justify your answer. If a movable screen is available, move it during a transmitted trial. Why is a missing spot alone insufficient evidence of internal reflection?"
   ]
 };

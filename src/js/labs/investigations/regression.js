@@ -3,6 +3,10 @@ function flowFitPoints(outlier) {
 }
 
 registerStemLab({
+  describe(s) {
+    return 'Time, measured volume and residual. ' + flowFitPoints(s.outlier).map(([t,v])=>
+      t+' s, '+v+' L, '+fmt(v-(s.slope*t+s.intercept),2)+' L').join('. ');
+  },
   id: 'fit-a-line',
   name: 'Fit a line to data',
   subject: MATHEMATICS,
@@ -13,8 +17,8 @@ registerStemLab({
   question: 'How much can a single unusual measurement change the estimated flow rate?',
   investigation: [
     'Use the regular readings. Adjust the slope and intercept by eye, then use Fit least-squares line and capture A.',
-    'Switch to Last reading unusually low. Watch the residuals, then fit the line again and capture B.',
-    'Compare root mean squared error and predicted volume at 6 s for both fits. Which volume would you report, and what would you check about the unusual reading first?'
+    'Switch to Last reading unusually low. Inspect the gaps between the points and the line. Fit the line again and capture B.',
+    'Subtract the two fitted slopes. By how many L/s did the estimated flow change? Compare predicted volumes at 6 s. What would you check before excluding the unusual reading?'
   ],
   resource: ['OpenStax · The regression equation', 'https://openstax.org/books/introductory-statistics-2e/pages/12-3-the-regression-equation'],
   controls: [

@@ -10,6 +10,29 @@ function seismicArrivals(degrees) {
   return {p: pLo + part * (pHi - pLo), s: sLo + part * (sHi - sLo), phase: 'mantle'};
 }
 
+// Schematic rays in Earth radii, with the source at (0, 1).
+// Share endpoints, core crossings and turning depths between both views.
+function seismicPoint(degrees, t, shear = false) {
+  const half = degrees * Math.PI / 360;
+  const c = Math.cos(half), s = Math.sin(half);
+  const u = 2 * t - 1;
+  let x = u * s, y;
+  if (degrees >= 142) {
+    // Refraction at each mantle/core boundary. At the antipode the
+    // ray is radial throughout and passes through Earth's centre.
+    const turn = half - (180 - degrees) * .85 * Math.PI / 180;
+    const bx = .546 * Math.sin(turn), by = .546 * Math.cos(turn);
+    const leg = Math.max(0, 2 * Math.abs(u) - 1);
+    x = Math.sign(u) * (bx * Math.min(1, 2 * Math.abs(u)) + leg * (s - bx));
+    y = by + leg * (c - by);
+  } else {
+    const depth = .44 * (degrees / 103) ** 1.28;
+    const turning = 1 - depth + (shear ? Math.min(.044, depth * .3) : 0);
+    y = turning + (c - turning) * u * u;
+  }
+  return [x * c + y * s, y * c - x * s];
+}
+
 function drawSeismic(ctx, degrees) {
   const {p, s, phase} = seismicArrivals(degrees);
   scenePanel(ctx, '#29283e', '#bcabc231');
@@ -23,23 +46,20 @@ function drawSeismic(ctx, degrees) {
   ctx.drawImage(earthSectionArt(),cx-radius,cy-radius,radius*2,radius*2);
 
   const radians = degrees * Math.PI / 180;
-  function ray(depth, color, shift = 0) {
+  function ray(color, shear = false) {
     ctx.beginPath();
     for (let step = 0; step <= 80; step++) {
-      const t = step / 80;
-      const angle = -Math.PI / 2 + t * radians;
-      const reach = radius * (1 - depth * Math.sin(Math.PI * t)) + shift * Math.sin(Math.PI * t);
-      ctx.lineTo(cx + Math.cos(angle) * reach, cy + Math.sin(angle) * reach);
+      const [x,y] = seismicPoint(degrees, step / 80, shear);
+      ctx.lineTo(cx + radius * x, cy - radius * y);
     }
     ctx.strokeStyle = color;
     ctx.lineWidth = 3.1;
     ctx.stroke();
   }
-  const depth = .45 * (degrees / 103) ** 1.28;
-  if (p !== null) ray(phase === 'core' ? .52 + .40 * (degrees - 142) / 38 : depth, '#ffe6a1');
+  if (p !== null) ray('#ffe6a1');
   if (s !== null) {
     ctx.setLineDash([5, 4]);
-    ray(depth, '#b5e4ea', 7);
+    ray('#b5e4ea', true);
     ctx.setLineDash([]);
   }
   circle(ctx, cx, cy - radius, 6, '#f1a18a', '#fff0e5', 1.6);
@@ -190,11 +210,10 @@ function eclipseObserver(ctx,x,y,r,s){
     shade.addColorStop(.8,'#ad5a3bc4');shade.addColorStop(.83,'#632c2963');shade.addColorStop(1,'#25263500');
     ctx.fillStyle=shade;ctx.fillRect(mx-r,my-r,2*r,2*r);
   }else{
-    const fraction=discOverlap(r,R,Math.hypot(dx,dy))/(Math.PI*r*r);
-    if(fraction>.86){
+    if(eclipseReading(s).state==='Total'){
       const cor=ctx.createRadialGradient(x,y,.96*r,x,y,2.25*r);
       cor.addColorStop(0,'#fff9e7');cor.addColorStop(.10,'#cedbe5aa');cor.addColorStop(.42,'#8bacc439');cor.addColorStop(1,'#8298b200');
-      ctx.save();ctx.globalAlpha=smoothInterval((fraction-.86)/.14);ctx.translate(x,y);ctx.scale(1.2,.93);ctx.translate(-x,-y);
+      ctx.save();ctx.translate(x,y);ctx.scale(1.2,.93);ctx.translate(-x,-y);
       circle(ctx,x,y,2.25*r,cor);ctx.restore();
     }
     ctx.save();ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.clip();sunDisc(ctx,x,y,r);ctx.restore();
@@ -232,15 +251,14 @@ function makeEarthCutaway(redraw) {
   function paths(degrees) {
     for(const ray of rays) {globe.remove(ray); ray.geometry.dispose();ray.material.dispose();}
     rays.length=0;
-    const {p,s,phase}=seismicArrivals(degrees), rad=degrees*Math.PI/180;
+    const {p,s}=seismicArrivals(degrees), rad=degrees*Math.PI/180;
     receiver.position.set(Math.sin(rad),Math.cos(rad),.025);
-    const depth=phase==='core'?.52+.40*(degrees-142)/38:.45*(degrees/103)**1.28;
-    for(const [time,colour,offset] of [[p,0xfff1ac,0],[s,0x77efff,.044]]) {
+    for(const [time,colour,shear] of [[p,0xfff1ac,false],[s,0x77efff,true]]) {
       if(time===null)continue;
       const points=[];
       for(let i=0;i<=48;i++) {
-        const t=i/48,r=1-(depth-offset)*Math.sin(Math.PI*t);
-        points.push(new THREE.Vector3(r*Math.sin(rad*t),r*Math.cos(rad*t),.018));
+        const [x,y]=seismicPoint(degrees,i/48,shear);
+        points.push(new THREE.Vector3(x,y,.018));
       }
       rays.push(mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),48,.009,6,false),colour,{emissive:colour,emissiveIntensity:.86},globe));
     }

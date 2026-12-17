@@ -6,14 +6,15 @@ function erosionTrial(s){
 }
 
 registerStemLab({
-  id:'erosion-trays',name:'How much soil leaves a slope?',subject:SCIENCE,topic:'Erosion · Years 4–8',book:'biology',
+  id:'erosion-trays',name:'How much soil leaves a slope?',subject:SCIENCE,topic:'Erosion · Suggested Year 4',book:'biology',
   summary:'Give bare and mulched soil the same storm. Collect runoff and weigh the sediment left on a filter.',
   question:'Which cover protects the most soil during the same storm?',
   description:'Water carries particles downslope. Compare runoff in litres and recovered dry sediment in grams in separate trials.',
   model:'Two resettable 1 m² plots of identical soil. Runoff fractions and sediment loads are illustrative. All exported sediment is trapped and dried.',
-  investigation:['Set bare soil, a 10° slope and 20 mm/h. Weigh the empty filter, then run 30 minutes of rain.',
-    'Weigh the dry filter and subtract the empty mass. Capture A. Change only the cover and capture B at the same time.',
-    'Which result tells you how much soil left the plot? Repeat at a different slope to test your explanation.'],
+  investigation:['Start with Bare soil. Leave the slope at 10° and rainfall at 20 mm/h. Read the mass of the empty filter.',
+    'Set Minutes of rain to 30. Choose Dried filter and sediment. This is the filter with the dry soil caught in it. Capture A.',
+    'Change only Ground cover to Mulch. Capture B. Which filter is heavier? Which cover kept more soil on the slope?',
+    'Extension. Subtract the empty filter mass from each reading. Why would measuring the water alone tell a different story?'],
   controls:[choiceControl('cover','Ground cover',['Bare soil','Mulch']),rangeControl('slope','Plot slope',5,20,10,1,'°'),rangeControl('rain','Rainfall',10,40,20,5,'mm/h'),rangeControl('minutes','Minutes of rain',0,30,0,1,'min'),choiceControl('weigh','Balance sample',['Empty filter','Dried filter and sediment'])],
   playback:{key:'minutes',label:'Run storm',duration:4500,restart:true},
   paint(ctx,s){

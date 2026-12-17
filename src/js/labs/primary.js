@@ -1,6 +1,6 @@
 function leafAreaAt(day,fraction){return 12*Math.exp(.13*day*fraction);}
 function waterPhaseAt(q){
-  const melt=unitInterval((q-2.1)/33.4),gas=unitInterval((q-77.3)/225.6);
+  const melt=unitInterval((q-2.1)/33.4),gas=q>=302.9?1:unitInterval((q-77.3)/225.6);
   const solid=1-melt,liquid=melt-gas;
   const temp=q<2.1?-10+q/.21:q<35.5?0:q<77.3?(q-35.5)/.418:q<302.9?100:100+(q-302.9)/.20;
   const phase=solid>=1?'Ice':solid>0?'Melting':gas===0?'Liquid water':gas<1?'Boiling':'Water vapour';
@@ -11,6 +11,32 @@ function waterColumn(solid,liquid){
   const side=.93*Math.cbrt(solid),area=Math.PI*.686**2,waterVolume=liquid*.93**3*.917;
   const level=Math.min(waterVolume/Math.max(.01,area-side*side),(waterVolume+.917*side**3)/area);
   return {side,level,iceBase:Math.max(0,level-.917*side)};
+}
+
+// Pack a disordered liquid once, then fill the occupied region from the bottom.
+// A repeatable sequence avoids flicker and keeps molecules from overlapping.
+const waterLiquidDots=(()=>{
+  const dots=[];
+  for(let i=0;i<2000 && dots.length<36;i++){
+    const x=437+126*((i*.754877666)%1),y=286-58*((i*.569840291)%1);
+    if(dots.every(([a,b])=>(a-x)**2+(b-y)**2>=12**2))dots.push([x,y]);
+  }
+  return dots.sort((a,b)=>b[1]-a[1]);
+})();
+
+function waterParticlePositions(q){
+  const {solid,gas}=waterPhaseAt(q);
+  const ice=Math.round(36*solid),vapour=Math.round(36*gas),wet=36-ice-vapour;
+  const surface=wet?waterLiquidDots[wet-1][1]-14:284;
+  const dots=waterLiquidDots.slice(0,wet).map(([x,y],j)=>[x+.5*Math.sin(j*4+q*.05),y+.5*Math.cos(j*7+q*.05)]);
+  for(let i=0;i<ice;i++)dots.push([459+i%6*16,surface-Math.floor(i/6)*16]);
+  // Spread vapour through the available space above the remaining liquid.
+  for(let i=0;i<vapour;i++){
+    const a=i*2.399963+q*.012,r=(wet?96:104)*Math.sqrt((i+.5)/vapour);
+    const y=211+r*Math.sin(a);
+    dots.push([500+r*Math.cos(a),wet?107+(y-107)*(surface-107)/208:y]);
+  }
+  return dots;
 }
 
 function seedling(ctx,x,base,area){
@@ -30,6 +56,7 @@ function seedling(ctx,x,base,area){
 }
 registerPrimaryLab({
   year: 4,
+  syllabusFocus: 'Pose a fair-test question about light and leaf growth. Identify what must stay the same.',
   id: 'seedling-light-trial',
   skill: 'PQU',
   name: 'Seedling light trial',
@@ -37,7 +64,7 @@ registerPrimaryLab({
   summary: 'Grow two seedlings side by side and change how much light one receives.',
   question: 'Keep water and soil the same. Which plant gains more leaf area over ten days?',
   description: 'Plants use light energy to make sugars that support growth. Compare the total leaf area of two model seedlings that started the same size.',
-  model: 'Light is the only treatment. Soil, water, temperature and plant variety are fixed. The example growth rates illustrate a fair test.',
+  model: 'Only the amount of light changes. Both plants are the same kind and have the same soil, water and temperature. Real plants may grow at different rates.',
   resource: ['Science Learning Hub · Photosynthesis','https://www.sciencelearn.org.nz/images/4968-photosynthesis-an-overview'],
   controls: [choiceControl('shade','Light reaching the test plant',['25% light','50% light','Full light'],1),rangeControl('day','Growing day',0,10,4)],
   paint: (ctx,s)=>{
@@ -59,28 +86,37 @@ registerPrimaryLab({
 
 registerPrimaryLab({
   year: 4,
+  syllabusFocus: 'Describe changes of state as water gains or loses energy. The kJ values are slider settings. No energy calculation is required.',
   id: 'water-phase-window',
+  describe({heat}) {
+    const {solid, liquid, gas} = waterPhaseAt(heat);
+    return [
+      solid > 0 && 'Ice particles form a fixed pattern with gaps.',
+      liquid > 0 && 'Particles in liquid water are close together and can move past one another.',
+      gas > 0 && 'Water vapour particles are much farther apart.'
+    ].filter(Boolean).join(' ');
+  },
   name: 'Ice, liquid and vapour',
   topic: 'Energy and matter',
   summary: 'Add or remove heat and inspect how water particles are arranged.',
   question: 'While ice is melting, what happens to the thermometer as you add heat?',
-  description: 'Ice has an open lattice of water molecules. As ice melts, the molecules leave their fixed positions, move past one another and are closer together on average. When water boils, molecules entering the gas move much farther apart. The temperature stays steady during each change of state.',
-  model: 'This is a 100 g sample of pure water at ordinary atmospheric pressure. The model tracks vapour after it leaves the beaker. Water vapour is invisible. Heat loss is ignored. Particle spacing and the vessel are schematic.',
+  description: 'The tiny particles in water are called molecules. In ice, they form a pattern with gaps. As ice melts, the molecules leave their fixed positions, move past one another and are closer together on average. When water boils, molecules entering the gas move much farther apart. The temperature stays steady during each change of state.',
+  model: 'The beaker starts with 100 g of pure water at normal air pressure. The model keeps track of water vapour that leaves the beaker. Real water vapour is invisible. The drawing shows the particles much larger than life. No heat escapes to the room.',
   resource: ['Science Learning Hub · Water as a solid, liquid and gas','https://www.sciencelearn.org.nz/resources/611-looking-at-water-solid-liquid-or-gas'],
   controls: [rangeControl('heat','Energy added',0,305,16,1,'kJ')],
   paint: (ctx,s)=>{
     const q=s.heat,{solid,liquid,gas,temp,phase}=waterPhaseAt(q),{side,level,iceBase}=waterColumn(solid,liquid);
     primaryBench(ctx,'Water sample','100 g at atmospheric pressure');
     // Photograph-backed bench for the measurement view and devices using Canvas 2D.
-    drawBenchBeaker(ctx,257,135,0,waterCapacity*level/.99,0,0);
+    const waterLine=drawBenchBeaker(ctx,257,135,0,200*level,0,0);
     if(side>.005){
-      const h=side*82,base=270-iceBase*116,x=178-h/2;
+      const h=side*104,base=iceBase>0?waterLine+.917*h:272,x=180-h/2;
       const tint=ctx.createLinearGradient(x,base-h,x+h,base);
       tint.addColorStop(0,'#eff7f2d4');tint.addColorStop(.35,'#afcbd2ae');tint.addColorStop(1,'#8ba7afdb');
       roundBox(ctx,x,base-h,h,h,Math.max(1,h*.10),tint,'#d4e6e5',1.1);
       poly(ctx,[[x+4,base-h],[x+h*.17,base-h-h*.09],[x+h*.96,base-h-h*.09],[x+h*.89,base-h]],'#d5e6e6d4');
     }
-    if(gas>0&&liquid>0)for(let i=0;i<18;i++){const f=(q*.08+i*.616)%1;circle(ctx,126+(i*47%109),268-f*level*125,1+i%3,null,'#d9edee',1.1);}
+    if(gas>0&&liquid>0)for(let i=0;i<18;i++){const f=(q*.08+i*.616)%1;circle(ctx,126+(i*47%109),272-f*(272-waterLine),Math.min(1+i%3,(272-waterLine)*.1),null,'#d9edee',1.1);}
     const backdrop=ctx.createLinearGradient(355,0,720,420);
     backdrop.addColorStop(0,'#1d343c');backdrop.addColorStop(1,'#152a32');
     ctx.fillStyle=backdrop;ctx.fillRect(355,0,365,420);
@@ -88,11 +124,7 @@ registerPrimaryLab({
     textAt(ctx,'Magnified model',377,56,'#b5cecd',14);
     const lens=ctx.createRadialGradient(475,180,8,500,211,119);lens.addColorStop(0,'#385967');lens.addColorStop(.83,'#203e4c');lens.addColorStop(1,'#142e39');
     circle(ctx,500,211,119,lens,'#b4caca',4);
-    for(let i=0;i<36;i++){
-      const rank=(i+.5)/36;let x,y;
-      if(rank<solid){x=459+(i%6)*16;y=278-Math.floor(i/6)*16;}
-      else if(rank<solid+liquid){x=500+Math.sin(i*2.41)*Math.sqrt((i+.5)/36)*80;y=268-solid*74+(Math.cos(i*2.29+q*.025))*24;}
-      else{const a=i*2.399+q*.02,r=101*Math.sqrt((i+.45)/36);x=500+r*Math.cos(a);y=211+r*Math.sin(a);}
+    for(const [x,y] of waterParticlePositions(q)){
       circle(ctx,x,y,4.9,'#76bcc9','#c4e0df',.9);circle(ctx,x-1.4,y-1.8,1.25,'#edfcf6');
     }
     fieldTag(ctx,65,341,244,'Thermometer',temp.toFixed(0)+' °C · '+phase);
@@ -117,6 +149,7 @@ function windSeed(ctx,x,y,kind,scale,angle){
 }
 registerPrimaryLab({
   year: 5,
+  syllabusFocus: 'Explain how seed structures help dispersal and how that evidence could guide revegetation.',
   id: 'seed-flight',
   name: 'Seed flight field',
   topic: 'Plant adaptations',
@@ -130,7 +163,7 @@ registerPrimaryLab({
     const fall=s.height/seedSpeeds[s.kind],t=fall*s.travel/100,distance=s.wind*t,alt=s.height*(1-s.travel/100);
     const g=ctx.createLinearGradient(0,0,0,360);g.addColorStop(0,'#648ea4');g.addColorStop(.77,'#e1e6ce');g.addColorStop(1,'#8b9970');ctx.fillStyle=g;ctx.fillRect(0,0,720,420);
     for(let k=0;k<2;k++){ctx.beginPath();ctx.moveTo(0,302);for(let i=0;i<=720;i+=8)ctx.lineTo(i,260+k*20+13*Math.sin(.012*i+k)+6*Math.sin(i*.033));ctx.lineTo(720,350);ctx.lineTo(0,350);ctx.fillStyle=k?'#748566':'#99a58a';ctx.fill();}
-    const ground=312,X=d=>72+d*32,Y=h=>ground-h*60;
+    const ground=312,X=d=>72+d*32,Y=h=>ground-h*32;
     line(ctx,40,ground,685,ground,'#d6d3a0',3);
     for(let i=0;i<=18;i+=3){line(ctx,X(i),ground,X(i),ground+8,'#3f5144',2);textAt(ctx,i+' m',X(i),ground+21,'#253c39',14,'center');}
     ctx.save();ctx.setLineDash([4,5]);line(ctx,X(0),Y(s.height),X(distance),Y(alt),'#fff5d3',2);ctx.restore();
@@ -141,7 +174,7 @@ registerPrimaryLab({
     if(s.wind>0)arrow(ctx,158,43,164+s.wind*26,43,'#f8e6b2',2,7);
     fieldTag(ctx,30,354,316,'Time since release',t.toFixed(2)+' s');
     fieldTag(ctx,369,354,317,'Distance downwind',distance.toFixed(2)+' m');
-    return [['Time in air so far',t.toFixed(2)+' s'],['Height above ground',alt.toFixed(2)+' m'],['Distance travelled',distance.toFixed(2)+' m']];
+    return [['Time in air so far',t.toFixed(2)+' s'],['Height above ground',alt.toFixed(2)+' m'],['Distance downwind',distance.toFixed(2)+' m']];
   },
   playback:{key:'travel',label:'Release seed',duration:3500,restart:true},
   changed:(s,k)=>{if(k!=='travel')s.travel=0;}
@@ -150,14 +183,15 @@ registerPrimaryLab({
 const soluteNames=['Table salt','Sugar','Sand'];
 registerPrimaryLab({
   year: 5,
+  syllabusFocus: 'Identify the variables in a fair test of how water volume affects dissolving.',
   id: 'dissolving-bench',
   skill: 'PQU',
   name: 'What dissolves?',
   topic: 'Properties of materials',
   summary: 'Compare how much salt, sugar or sand dissolves in room-temperature water.',
   question: 'With the same amount of salt, what changes when you double the amount of water?',
-  description: 'A substance can dissolve even when you can no longer see its grains. Once the water is saturated, extra solid remains at the bottom.',
-  model: 'The model shows the final mixture after stirring at about 20 °C. It uses approximate capacities of 36 g salt and 200 g sugar per 100 mL of water. Sand is treated as insoluble.',
+  description: 'When salt dissolves, it is still in the water even though you cannot see its grains. When no more can dissolve, the solution is saturated. Extra salt stays at the bottom.',
+  model: 'The model shows the final mixture after stirring at about 20 °C. In 100 mL of water, about 36 g of salt or 200 g of sugar can dissolve at this temperature. Sand does not dissolve in this model.',
   resource: ['Science Learning Hub · Sugar dissolving in water','https://www.sciencelearn.org.nz/images/576-sugar-dissolving-in-water'],
   controls: [choiceControl('substance','Test material',soluteNames),rangeControl('mass','Material added',5,60,25,5,'g'),rangeControl('volume','Water volume',25,100,50,25,'mL')],
   paint: (ctx,s)=>{
@@ -180,6 +214,7 @@ registerPrimaryLab({
 const testerSamples=['Copper strip','Aluminium foil','Dry wood','Plastic strip'];
 registerPrimaryLab({
   year: 6,
+  syllabusFocus: 'Frame a fair comparison of conductors by changing just the test material.',
   id: 'material-circuit-tester',
   skill: 'PQU',
   name: 'Material circuit tester',
@@ -187,7 +222,7 @@ registerPrimaryLab({
   summary: 'Clip a sample into a simple circuit and use the lamp to test whether it conducts.',
   question: 'Which materials complete the circuit when only the sample changes?',
   description: 'A conducting sample completes the path through the battery and lamp. An insulating sample leaves the lamp off. Compare samples of the same length in the same circuit.',
-  model: 'The tester uses a model 3 V battery and a fixed-resistance lamp. The dry insulators are treated as open circuits. The two metals have negligible resistance compared with the lamp.',
+  model: 'The model uses a 3 V battery. The lamp’s resistance stays the same. The metals offer very little resistance to the flow of electricity compared with the lamp. Dry wood and plastic stop the flow in this model.',
   resource: ['PhET · Circuit Construction Kit: DC','https://phet.colorado.edu/en/simulations/circuit-construction-kit-dc'],
   controls: [choiceControl('sample','Material between the clips',testerSamples),choiceControl('closed','Switch',['Open','Closed'],1)],
   paint: (ctx,s)=>{
@@ -209,6 +244,7 @@ registerPrimaryLab({
 
 registerPrimaryLab({
   year: 6,
+  syllabusFocus: 'Use pulse and breathing data to support a claim about recovery.',
   id: 'pulse-recovery',
   skill: 'DAT',
   name: 'Pulse and breathing recovery',
@@ -216,7 +252,7 @@ registerPrimaryLab({
   summary: 'Follow a model child through activity and rest. Compare heart rate with breathing rate.',
   question: 'After activity ends, do the pulse and breathing rate return to their resting values immediately?',
   description: 'Working muscles need more oxygen. Breathing brings oxygen into the lungs, and the heart circulates oxygen-rich blood. Both rates rise during activity and gradually fall during recovery.',
-  model: 'This is one illustrative response. Real rates vary from person to person. The graph shows rates per minute.',
+  model: 'The graph shows how one model child responds. Real rates vary from person to person. The graph shows rates per minute.',
   resource: ['KidsHealth · Your heart and circulatory system','https://kidshealth.org/en/kids/heart.html'],
   controls: [choiceControl('pace','Activity',['Walking','Jogging','Running'],1),rangeControl('active','Time exercising',1,5,3,1,'min'),rangeControl('elapsed','Time since starting',0,10,2,.25,'min')],
   paint: (ctx,s)=>{
@@ -225,7 +261,10 @@ registerPrimaryLab({
       return [Math.round(80+[22,48,76][s.pace]*effort),Math.round(18+[6,14,23][s.pace]*effort)];
     }
     const [heart,breaths]=rates(s.elapsed),running=s.elapsed<=s.active;
-    plate(ctx,'Activity monitor','Exercise and recovery · both lines use the same rate scale');
+    plate(ctx,'Activity monitor','Rates per minute');
+    for(const [x,label,c] of [[371,'Heart rate','#ffb39c'],[514,'Breathing rate','#8ee0cb']]){
+      line(ctx,x,43,x+24,43,c,3);textAt(ctx,label,x+32,43,c,15);
+    }
     const x=t=>67+61*t,y=r=>321-1.4*r;
     ctx.fillStyle='#47655650';ctx.fillRect(x(0),88,x(s.active)-x(0),233);textAt(ctx,'Activity',x(0)+8,104,'#c9e4cb',13);
     textAt(ctx,'Recovery',x(s.active)+8,104,'#c2d2d9',13);

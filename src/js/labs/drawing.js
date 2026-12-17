@@ -29,17 +29,22 @@ function poly(ctx,points,fill,stroke,width=2) {
   if(fill){ctx.fillStyle=fill;ctx.fill();}
   if(stroke){ctx.lineWidth=width;ctx.strokeStyle=stroke;ctx.stroke();}
 }
-function axes(ctx,xmin,xmax,ymin,ymax,xLabel='x',yLabel='y') {
-  const x=v=>72+(v-xmin)/(xmax-xmin)*605, y=v=>346-(v-ymin)/(ymax-ymin)*251;
+function axes(ctx,xmin,xmax,ymin,ymax,xLabel='x',yLabel='y',bounds=[72,95,605,251]) {
+  const [left,top,width,height]=bounds, bottom=top+height, right=left+width;
+  const x=v=>left+(v-xmin)/(xmax-xmin)*width, y=v=>bottom-(v-ymin)/(ymax-ymin)*height;
   for(let i=0;i<=4;i++){
     const xv=xmin+(xmax-xmin)*i/4,yv=ymin+(ymax-ymin)*i/4;
-    line(ctx,x(xv),95,x(xv),346,'#bed6dd30');line(ctx,72,y(yv),677,y(yv),'#bed6dd30');
-    labText(ctx,fmt(xv,1),x(xv),366,13,pale,'center');labText(ctx,fmt(yv,1),62,y(yv),13,pale,'right');
+    line(ctx,x(xv),top,x(xv),bottom,'#bed6dd30');line(ctx,left,y(yv),right,y(yv),'#bed6dd30');
+    labText(ctx,fmt(xv,1),x(xv),bottom+20,13,pale,'center');labText(ctx,fmt(yv,1),left-10,y(yv),13,pale,'right');
   }
-  if(xmin<=0&&xmax>=0)line(ctx,x(0),95,x(0),346,'#d5ece7a6');
-  if(ymin<=0&&ymax>=0)line(ctx,72,y(0),677,y(0),'#d5ece7a6');
-  labText(ctx,xLabel,675,394,14,pale,'right');labText(ctx,yLabel,72,79,13,pale);
+  if(xmin<=0&&xmax>=0)line(ctx,x(0),top,x(0),bottom,'#d5ece7a6');
+  if(ymin<=0&&ymax>=0)line(ctx,left,y(0),right,y(0),'#d5ece7a6');
+  labText(ctx,xLabel,right+10,bottom+38,14,pale,'right');labText(ctx,yLabel,left+12,top-16,13,pale);
   return {x,y,xmin,xmax,ymin,ymax};
+}
+const coordinateGrid=[208,62,304,304];
+function coordinateAxes(ctx,limit){
+  return axes(ctx,-limit,limit,-limit,limit,'x','y',coordinateGrid);
 }
 function graphCurve(ctx,g,fn,colour) {
   ctx.save();ctx.beginPath();ctx.rect(72,94,605,253);ctx.clip();ctx.beginPath();

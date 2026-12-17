@@ -44,7 +44,10 @@ function drawInheritance(ctx, first, second, sample) {
 
 function setupInheritance() {
   const ctx = sceneContext();
-  const options = '<option value="RR">RR · round</option><option value="Rr" selected>Rr · round</option><option value="rr">rr · wrinkled</option>';
+  const names = {RR: 'RR (two capitals)', Rr: 'Rr (one capital)', rr: 'rr (both lowercase)'};
+  const options = Object.entries(names).map(([code, name]) =>
+    `<option value="${code}"${code === 'Rr' ? ' selected' : ''}>${name} · ${roundSeed(code) ? 'round' : 'wrinkled'}</option>`
+  ).join('');
   simulationControls(`
     <div class="control"><label for="pea-parent-a">Parent 1 genotype</label><select id="pea-parent-a">${options}</select></div>
     <div class="control"><label for="pea-parent-b">Parent 2 genotype</label><select id="pea-parent-b">${options}</select></div>
@@ -61,7 +64,7 @@ function setupInheritance() {
     const outcomes = peaCross(a.value, b.value);
     const share = outcomes.filter(roundSeed).length / 4;
     const genotypeShares = [...new Set(outcomes)].sort().map(genotype =>
-      genotype + ' ' + outcomes.filter(value => value === genotype).length * 25 + '%'
+      names[genotype] + ' ' + outcomes.filter(value => value === genotype).length * 25 + '%'
     ).join(', ');
     const genotypeNote = 'Expected genotypes: ' + genotypeShares + '.';
     message.textContent = sample
@@ -71,7 +74,7 @@ function setupInheritance() {
       ['Expected round', `${share * 100}%`], ['Expected wrinkled', `${(1 - share) * 100}%`],
       ['Sampled seeds', sample ? String(sample.n) : '—'],
       ['Sample round', sample ? `${sample.round} of ${sample.n}` : '—']
-    ], {first: a.value, second: b.value, outcomes, sample});
+    ], {first: a.value, second: b.value, outcomes, sample}, 'Punnett square cells, ' + outcomes.map(cell => names[cell]).join(', ') + '. ' + message.textContent);
     drawInheritance(ctx, a.value, b.value, sample);
   }
   function clearSample() {

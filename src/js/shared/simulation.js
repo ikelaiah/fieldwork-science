@@ -57,16 +57,26 @@ function sceneContext() {
   return context;
 }
 
-function writeMeasures(entries, inputs) {
+function writeMeasures(entries, inputs, sceneText = '') {
   const readouts = $('#readouts');
+  const description = $('#scene-text');
+  if (description.textContent !== sceneText) {
+    description.textContent = sceneText;
+    description.parentElement.hidden = !sceneText;
+  }
+  const oldCount = readouts.childElementCount;
+  while (readouts.childElementCount > entries.length) readouts.lastElementChild.remove();
   entries.forEach(([label, value], index) => {
     if (!readouts.children[index]) {
-      readouts.insertAdjacentHTML('beforeend', '<div class="measure"><span></span><strong></strong></div>');
+      readouts.insertAdjacentHTML('beforeend', `<div class="measure" id="measure-${index}"><span></span> <strong></strong></div>`);
     }
     const [name, result] = readouts.children[index].children;
     if (name.textContent !== label) name.textContent = label;
     if (result.textContent !== value) result.textContent = value;
   });
+  if (oldCount !== entries.length) {
+    readouts.setAttribute('aria-describedby', [...entries.map((_,i)=>'measure-'+i), 'scene-text'].join(' '));
+  }
   if (inputs) updateWorksheet(activeExperiment, inputs);
 }
 

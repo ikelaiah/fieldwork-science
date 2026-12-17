@@ -182,7 +182,9 @@ function opticsBench(ui){
       glass.geometry.dispose();glass.geometry=new THREE.ExtrudeGeometry(shape,{depth:.82,bevelEnabled:true,bevelSegments:2,bevelThickness:.018,bevelSize:.018});
       glass.rotation.x=-Math.PI/2;glass.position.y=.124;glass.material.uniforms.slope.value=t;contact.scale.set(2.22*half,2.27,1);lastA=A;
     }
-    const x=-half*.52,z=.034,normal=A/2,inc=normal-s.inc*Math.PI/180;
+    // Use the same entry point as the 2D bench so even the steepest ray
+    // reaches the second sloping face before the base.
+    const x=-half*.49,z=1.95*.49-.98,normal=A/2,inc=normal-s.inc*Math.PI/180;
     const angle=inc+(48-30)*Math.PI/180,c=Math.cos(angle),sn=Math.sin(angle);
     turntable.rotation.y=angle;glass.updateWorldMatrix(true,false);glass.material.uniforms.basis.value.setFromMatrix4(glass.matrixWorld);
     const world=(xx,zz)=>[c*xx+sn*zz,.42,-sn*xx+c*zz];
@@ -215,9 +217,12 @@ function opticsBench(ui){
     roundBox(ctx,16,323,688,82,8,'#15242cf5');textAt(ctx,'Light on screen',30,344,'#e3ebe9',16);
     const visible=bands.filter(b=>b.visible), mean=visible.length?visible.reduce((a,b)=>a+b.z,0)/visible.length:0;
     if(visible.length){
-      const scale=1900;for(const b of visible){const px=360+(b.z-mean)*scale;
-        if(px<34||px>686)continue;const g=ctx.createLinearGradient(px-8,0,px+8,0);g.addColorStop(0,'transparent');g.addColorStop(.5,spectrumColour(b.l));g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.fillRect(px-8,355,16,23);}
-      textAt(ctx,s.beam?'One wavelength · magnified screen detail':'Six sampled wavelengths · magnified screen detail',31,390,'#bdcfd0',12);
+      const span=Math.max(...visible.map(b=>Math.abs(b.z-mean)));
+      const scale=Math.min(1900,326/Math.max(span,.001));
+      for(const b of visible){const px=360+(b.z-mean)*scale;
+        const g=ctx.createLinearGradient(px-8,0,px+8,0);g.addColorStop(0,'transparent');g.addColorStop(.5,spectrumColour(b.l));g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.fillRect(px-8,355,16,23);}
+      const label=s.beam?'One wavelength':visible.length+' of 6 sampled wavelengths';
+      textAt(ctx,label+' · magnified screen detail',31,390,'#bdcfd0',12);
     }else textAt(ctx,'No direct beam reaches this screen',35,373,'#d3dce0',17);
   },pointer(x,y,start){
     if(start){

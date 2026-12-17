@@ -149,7 +149,7 @@ function setupMoon(previewDay = 0) {
     <h2 id="controls-title">Controls</h2>
     <div class="control">
       <label for="moon-day">Days since new Moon</label>
-      <input type="range" min="0" max="29.5" step="0.1" value="0" id="moon-day">
+      <input type="range" min="0" max="29.5" step="0.1" value="0" id="moon-day" aria-describedby="moon-view">
     </div>
     <div class="control">
       <label for="choose-phase">Jump to a phase</label>
@@ -163,11 +163,13 @@ function setupMoon(previewDay = 0) {
       <button class="button" type="button" id="moon-reset">Reset</button>
     </div>
     <p class="hint">Move the slider and compare the Moon’s position with its appearance from Earth.</p>
+    <span hidden id="moon-view"></span>
     <p class="sr-only" id="moon-status" role="status"></p>`;
   const slider = $('#moon-day');
   const select = $('#choose-phase');
   const play = $('#moon-play');
   const status = $('#moon-status');
+  const view = $('#moon-view');
   let day = previewDay;
   let frame = 0;
   let startedAt = null;
@@ -179,11 +181,14 @@ function setupMoon(previewDay = 0) {
     const phase = phaseNames[index];
     const illuminated = `${Math.round(50 * (1 - Math.cos(angle)))}%`;
     slider.value = day.toFixed(1);
-    slider.setAttribute('aria-valuetext', `Day ${day.toFixed(1)} of ${lunarMonth}, ${phase}`);
+    const side = moonBrightSide(index);
+    const description = `${phase}. ${illuminated} illuminated. Bright area in this view: ${side}.`;
+    slider.setAttribute('aria-valuetext', `Day ${day.toFixed(1)} of ${lunarMonth}`);
+    if (view.textContent !== description) view.textContent = description;
     select.value = String(index);
-    writeMeasures([['Moon phase', phase], ['Lit portion seen from Earth', illuminated], ['Cycle day', day.toFixed(1)]], {day});
+    writeMeasures([['Moon phase', phase], ['Lit portion seen from Earth', illuminated], ['Bright area in this view', side], ['Cycle day', day.toFixed(1)]], {day});
     drawMoonScene(ctx, day);
-    return `${phase}. ${illuminated} illuminated.`;
+    return description;
   }
 
   function stop() {
@@ -203,6 +208,7 @@ function setupMoon(previewDay = 0) {
   sceneGesture([104, 77, 270, 270], 'Drag the Moon around Earth, or use the day slider.', (x, y, start) => {
     if (start && Math.abs(Math.hypot(x - 239, y - 213) - 118) > 36) return false;
     stop();
+    if (start) status.textContent = '';
     const angle = Math.atan2(y - 213, 239 - x);
     day = Math.round(((angle / (2 * Math.PI) + 1) % 1) * lunarMonth * 10) / 10;
     render();
@@ -210,7 +216,7 @@ function setupMoon(previewDay = 0) {
   slider.addEventListener('input', () => {
     stop();
     day = Number(slider.value);
-    render();
+    status.textContent = render();
   });
   select.addEventListener('change', () => {
     if (select.value === '') return;
@@ -228,6 +234,7 @@ function setupMoon(previewDay = 0) {
       status.textContent = render();
     } else {
       initialDay = day;
+      status.textContent = '';
       play.textContent = 'Pause orbit';
       frame = requestAnimationFrame(animate);
     }

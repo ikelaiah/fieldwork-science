@@ -43,7 +43,7 @@ function drawForceScene(ctx, settings, time) {
 
   roundBox(ctx, 20, 19, 143, 47, 9, '#2b2526df');
   textAt(ctx, 'TRIAL TIME', 32, 34, '#f3d9c4', 10, 'left', 780);
-  textAt(ctx, `${time.toFixed(1)} s`, 32, 52, '#fff9f0', 17);
+  textAt(ctx, `${time.toFixed(2)} s`, 32, 52, '#fff9f0', 17);
   forceOverlay(ctx, x, right, -1, '#8a4426', 'right');
   forceOverlay(ctx, x, left, 1, '#523779', 'left');
 
@@ -105,8 +105,9 @@ function setupForces() {
   }
 
   function directional(value, unit) {
-    return Math.abs(value) < .005 ? `0 ${unit}` :
-      `${Number(Math.abs(value).toFixed(2))} ${unit} ${value > 0 ? 'right' : 'left'}`;
+    const magnitude = workNumber(Math.abs(value));
+    return magnitude === '0' ? `0 ${unit}` :
+      `${magnitude} ${unit} ${value > 0 ? 'right' : 'left'}`;
   }
 
   function render() {
@@ -119,12 +120,16 @@ function setupForces() {
     $('#left-value').textContent = `${current.left} N`;
     $('#mass-value').textContent = `${current.mass} kg`;
     writeMeasures([
-      ['Time', `${time.toFixed(1)} s`], ['Net force', directional(net, 'N')],
+      ['Time', `${time.toFixed(2)} s`], ['Net force', directional(net, 'N')],
       ['Acceleration', directional(acceleration, 'm/s²')], ['Velocity', directional(velocity, 'm/s')],
       ['Displacement', directional(displacement, 'm')]
-    ], {...current, time});
+    ], {...current, time}, `Two opposing arrows. Left push ${current.left} N, right push ${current.right} N. Trolley mass ${current.mass} kg.`);
     $('#force-time').value = time;
     $('#force-time-value').textContent = time.toFixed(2) + ' s';
+    $('#force-time').setAttribute('aria-valuetext', time.toFixed(2) + ' seconds');
+    $('#push-right').setAttribute('aria-valuetext', current.right + ' newtons');
+    $('#push-left').setAttribute('aria-valuetext', current.left + ' newtons');
+    $('#cart-mass').setAttribute('aria-valuetext', current.mass + ' kilograms');
     drawForceScene(ctx, current, time);
     return directional(velocity, 'm/s');
   }

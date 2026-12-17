@@ -11,6 +11,12 @@ function motionTrackLimit(settings) {
 }
 
 registerStemLab({
+  describe(s) {
+    return 'Time, position and velocity. ' + [0,1,2,3,4,5,6].map(t=>{
+      const point=motionAt(s,t);
+      return t+' s, '+fmt(point.position)+' m, '+fmt(point.velocity)+' m/s';
+    }).join('. ');
+  },
   id: 'motion-graphs-track',
   name: 'Motion graphs track',
   subject: SCIENCE,
@@ -20,9 +26,9 @@ registerStemLab({
   model: 'The trolley starts at position zero and moves in one dimension for six seconds under constant acceleration. The positive direction is to the right.',
   question: 'How can you tell from both graphs when the trolley reverses direction?',
   investigation: [
-    'Set initial velocity to 3 m/s and acceleration to 0 m/s². Pause or scrub to 2 s and capture A.',
-    'Keep the initial velocity and time the same. Set acceleration to −1.5 m/s² and capture B.',
-    'At 2 s the velocity is zero. Find when the trolley next reaches position zero. Read its velocity there and use both graph slopes to explain the difference.'
+    'Set initial velocity to 3 m/s and acceleration to 0 m/s². Set Time to 2 s and capture A. How does the position graph show a steady velocity?',
+    'Change only acceleration to −1.5 m/s². Move Time from just before 2 s to just after it. What happens to the slope of the position graph and the sign of velocity?',
+    'Return to 2 s and capture B. Find when position next reaches zero. Explain why returning to the start and reversing direction are different events.'
   ],
   resource: ['OpenStax · Acceleration equations and graphs', 'https://openstax.org/books/physics/pages/3-2-representing-acceleration-with-equations-and-graphs'],
   controls: [

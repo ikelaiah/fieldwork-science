@@ -96,7 +96,7 @@ const nswWorking = {
     return [
       ['Starting solids', w`8 g sand + 4 g salt. The apparatus currently holds ${waterMl} mL of water.`, '12 g'],
       ['Sand on paper', w`8 g × ${100*poured}% transferred`, w`${8*poured} g`],
-      ['Salt collected', w`4 g initial salt − ${saltCollected?0:4} g still in the apparatus`, saltCollected?'4 g':'0 g']
+      ['Salt collected', w`4 g initial salt − ${saltCollected?0:4} g still to recover`, saltCollected?'4 g':'0 g']
     ];
   },
 
@@ -104,7 +104,7 @@ const nswWorking = {
     const period = swingPeriod(length), n = matching.length;
     const high = Math.max(...matching), low = Math.min(...matching);
     return [
-      ['Period', w`T = 2π√(L/g) = 2π√(${length} m ÷ 9.81 m/s²)`, w`${period.toFixed(2)} s`],
+      ['Period', w`T = 2π√(L/g) = 2π√[${length} m ÷ (9.81 m/s²)]`, w`${period.toFixed(2)} s`],
       ['Five swings', w`5 × ${period} s. Divide a timed trial by 5 to get its period.`, w`${period*5} s`],
       n ? ['Mean period', w`(${matching.join(' + ')}) s ÷ ${n}`, w`${displayMean(matching).toFixed(2)} s`]
         : ['Trial mean', 'Time five swings at this length to start a set of measurements.'],
@@ -115,15 +115,16 @@ const nswWorking = {
   'breathing-and-blood-flow'({exercise}) {
     return [exercise?28:12, exercise?130:70].map((rate,i) => [
       i?'Time per beat':'Time per breath',
-      w`${exercise?'Exercise':'Rest'} model. 60 s/min ÷ ${rate} ${i?'beats':'breaths'}/min`, w`${60/rate} s`
+      w`${exercise?'Exercise':'Rest'} model. 60 s/min ÷ (${rate} ${i?'beats':'breaths'}/min)`, w`${60/rate} s`
     ]);
   },
 
   'first-18-elements'({element, mass}) {
+    const count=(n,particle)=>n+' '+particle+(n===1?'':'s');
     return [
-      ['Protons',w`${elements[element-1][1]}-${mass} has atomic number ${element}.`, w`${element} protons`],
-      ['Neutrons', w`Mass number − proton count = ${mass} − ${element}`, w`${mass-element} neutrons`],
-      ['Neutral atom', w`Fill the shells from the inside. ${shellCounts(element).join(' + ')} electrons balance ${element} protons.`, w`${element} electrons`]
+      ['Protons',w`${elements[element-1][1]}-${mass} has atomic number ${element}.`,count(element,'proton')],
+      ['Neutrons', w`Mass number − proton count = ${mass} − ${element}`,count(mass-element,'neutron')],
+      ['Neutral atom', w`Electron count equals proton count. Add the shell populations from the inside out. ${shellCounts(element).join(' + ')} = ${element}.`,count(element,'electron')]
     ];
   },
 
@@ -229,7 +230,7 @@ const nswWorking = {
       ['Pale moths', w`Two pale alleles. (1 − ${p})² × 100%`, w`${(100*pale).toFixed(1)}%`],
       ['Dark moths', w`(1 − ${pale}) × 100%`, w`${(100*(1-pale)).toFixed(1)}%`],
       ['Mean survival', w`${1-pale} × ${rates.dark} + ${pale} × ${rates.light} on the selected bark`, w`${survival}`],
-      ['Next generation', w`Predicted p = ${p} × ${rates.dark} ÷ ${survival}`, w`${p*rates.dark/survival}`]
+      ['Next generation', w`All copies of the dominant allele occur in dark moths. Multiply their starting allele frequency by dark survival and divide by mean survival. Predicted p = ${p} × ${rates.dark} ÷ ${survival}`, w`${p*rates.dark/survival}`]
     ];
   },
 
@@ -293,7 +294,7 @@ const nswWorking = {
       ['Fit the models', w`At 0, 5, 10, 15 and 20 min use ${data.map(p=>p[1]).join(', ')} °C. Fit a straight line to temperature, then to ln((temperature − 22 °C) / 1 °C).`],
       ['Linear prediction', w`${line.predict(0)} °C + (${line.slope} °C/min × ${at} min)`, w`${linear(at).toFixed(1)} °C`],
       ['Exponential prediction', w`22 °C + 1 °C × exp(${log.predict(0)} + (${log.slope} /min × ${at} min))`, w`${curve(at).toFixed(1)} °C`],
-      revealed && ['Absolute errors', w`Subtract the reading of ${observed} °C from each prediction. Ignore the sign.`, w`${Math.abs(linear(at)-observed)} °C and ${Math.abs(curve(at)-observed)} °C`]
+      revealed && ['Absolute errors', w`Linear |(${linear(at)}) − ${observed}| °C and exponential |${curve(at)} − ${observed}| °C. Use the predictions before rounding to tenths.`, w`${Math.abs(linear(at)-observed)} °C and ${Math.abs(curve(at)-observed)} °C`]
     ];
   },
 
@@ -330,8 +331,8 @@ const nswWorking = {
       ['Acid amount', w`${a} mmol/mL × ${acidVolume} mL`, w`${acid} mmol`],
       ['Equivalence volume', w`${acid} mmol ÷ 0.10 mmol/mL`, w`${acid/titrantMolarity} mL`],
       ['Net concentration', w`C = (${acid} − ${base}) mmol ÷ ${acidVolume+v} mL`, w`${net} mol/L`],
-      ['Water equilibrium', 'With C in mol/L, [H⁺] = (C + √(C² + 4 × 10⁻¹⁴)) / 2 at 25 °C.', w`${scientificValue(10**-ph,4)} mol/L`],
-      ['pH', w`−log₁₀([H⁺] / 1 mol/L) = −log₁₀(${scientificValue(10**-ph,4)})`, ph.toFixed(2)]
+      ['Water equilibrium', w`Use concentrations in mol/L at 25 °C. From [H⁺] − [OH⁻] = C and [H⁺][OH⁻] = 10⁻¹⁴, set D = √(C² + 4 × 10⁻¹⁴). ${net<0?'With excess base use [H⁺] = 2 × 10⁻¹⁴ ÷ (D − C) to avoid subtracting nearly equal numbers.':'Use [H⁺] = (C + D) ÷ 2.'}`, w`${scientificValue(10**-ph,4)} mol/L`],
+      ['pH', w`−log₁₀([H⁺] ÷ (1 mol/L)) ≈ −log₁₀(${scientificValue(10**-ph,4)})`, ph.toFixed(2)]
     ];
   },
 
@@ -339,7 +340,7 @@ const nswWorking = {
     const {speed,wavelength,height} = shoalingReadings(depth,minutes);
     return [
       ['Wave speed', w`√(gh) = √(9.81 m/s² × ${depth} m) = ${speed/3.6} m/s. Multiply by 3.6 to convert to km/h.`, w`${speed.toFixed(0)} km/h`],
-      ['Wavelength', w`λ = vT = ${speed} km/h × ${minutes} min ÷ 60 min/h`, w`${wavelength.toFixed(1)} km`],
+      ['Wavelength', w`λ = vT = ${speed} km/h × ${minutes} min ÷ (60 min/h)`, w`${wavelength.toFixed(1)} km`],
       ['Wave height', w`${offshoreHeight} m × (${offshoreDepth} m ÷ ${depth} m)^(1/4)`, w`${height.toFixed(2)} m`]
     ];
   },
@@ -356,12 +357,14 @@ const nswWorking = {
 
   'confidence-intervals'({n,confidence,last,inspected=last,selected,passed,count}) {
     const t = intervalCritical[n][confidence];
-    const rows = [[w`${confidence}% interval`, w`Use mean ± t × sample standard deviation ÷ √${n}. For ${n-1} degrees of freedom, t = ${t}.`]];
+    const rows = [[w`${confidence}% interval`, w`Use mean ± t × sample standard deviation ÷ √${n}. For ${n-1} degrees of freedom, t = ${intervalCritical[n][confidence].toFixed(6)}. Check coverage before rounding the endpoints.`]];
     if (!last) return [...rows,['Take a sample','Draw a sample to calculate its interval and check coverage.']];
+    const bounds = v => w`${v.low}–${v.high} cm`;
+    const verdict = v => w`The unrounded interval ${v.low<=referenceMean && referenceMean<=v.high?'includes':'misses'} ${referenceMean} cm.`;
     return [...rows,
-      inspected!==last && [w`Sample ${selected+1}`, w`${inspected.mean} cm ± ${t} × ${inspected.sd} cm ÷ √${n}`, w`${inspected.low.toFixed(1)}–${inspected.high.toFixed(1)} cm`],
-      ['Latest margin', w`${t} × ${last.sd} cm ÷ √${n}`, w`${last.high-last.mean} cm`],
-      ['Latest interval', w`${last.mean} cm ± ${last.high-last.mean} cm`, w`${last.low.toFixed(1)}–${last.high.toFixed(1)} cm`],
+      inspected!==last && [w`Sample ${selected+1}`, w`${inspected.mean} cm ± ${t.toFixed(6)} × ${inspected.sd} cm ÷ √${n}. ${verdict(inspected)}`, bounds(inspected)],
+      ['Latest margin', w`${t.toFixed(6)} × ${last.sd} cm ÷ √${n}`, w`${last.high-last.mean} cm`],
+      ['Latest interval', w`${last.mean} cm ± ${last.high-last.mean} cm. ${verdict(last)}`, bounds(last)],
       ['Coverage', w`${passed} intervals containing ${referenceMean} cm ÷ ${count} intervals × 100%`, w`${(passed/count*100).toFixed(1)}%`]
     ];
   }

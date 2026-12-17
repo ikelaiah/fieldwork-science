@@ -9,15 +9,26 @@ function railReading(s){
   const blur=Math.abs(1-screen/image)*2;
   return {object,screen,image,magnification,blur,sharp:image>0&&Number.isFinite(image)&&blur<=.04};
 }
+// Heights are measured upwards from the optical axis in cm.
+// A ray from the 2 cm tip hits the lens at y, then changes slope by -y/f.
+function lensScreenHeight(y, object, screen, focal){
+  return y + screen*((y-2)/object-y/focal);
+}
 registerStemLab({
+  describe(s) {
+    const {image,sharp}=railReading(s);
+    if(!Number.isFinite(image))return 'The outgoing rays are parallel.';
+    if(image<0)return 'The outgoing rays spread apart. Their backward extensions meet on the object side.';
+    return 'The rays converge '+(sharp?'on the screen.':image<s.screen-s.lens?'before reaching the screen.':'beyond the screen.');
+  },
   id:'lens-image-bench',name:'Focus a real image on a screen',subject:SCIENCE,topic:'Geometrical optics',book:'physics',
   summary:'Slide a converging lens and screen along an optical rail to focus an illuminated arrow and measure its image.',
   description:'For a thin lens, 1/f = 1/u + 1/v. A real image can be projected onto a screen. Its signed magnification is −v/u.',
   model:'An ideal thin lens in air images a 2 cm arrow. The useful screen width is finite. The blur indicator uses a 2 cm aperture and a 0.04 cm tolerance for a sharp image.',
   question:'Where does the arrow come into focus, and what happens inside the focal length?',
-  investigation:['At 10 cm focal length, put the object at 0 cm and the lens at 30 cm. Move the screen until the arrow is sharp and capture A.',
-    'Measure the distance from the lens to the screen and compare the image height and orientation with the 2 cm object.',
-    'Move the object inside one focal length, for example to 18 cm with the lens at 24 cm. Search for a sharp image and capture B. Explain the outgoing ray directions.'],
+  investigation:['Set the focal length to 10 cm, lens rail position to 27 cm and object rail position to 7 cm. Move the screen until the arrow is sharp. Capture A.',
+    'Subtract the lens position from the screen position. Compare image height and orientation with the 2 cm object.',
+    'Keep the lens fixed. Move only the object to 18 cm. How far is it now from the lens? Search for a sharp image and capture B. Use the outgoing rays to explain your result.'],
   controls:[rangeControl('object','Object rail position',0,18,0,1,'cm'),rangeControl('lens','Lens rail position',20,40,30,1,'cm'),rangeControl('screen','Screen rail position',42,80,50,.1,'cm'),rangeControl('focal','Focal length',5,15,10,1,'cm')],
   paint(ctx,s){
     const r=railReading(s);
@@ -27,19 +38,24 @@ registerStemLab({
     oval(ctx,rail(s.lens),220,8,42,0,'#9dd5e0',pale);line(ctx,rail(s.screen),179,rail(s.screen),245,pale,4);
     for(let t=0;t<=80;t+=10){line(ctx,rail(t),247,rail(t),258,pale);labText(ctx,t,rail(t),281,12,pale,'center');}
     labText(ctx,'Rail position (cm)',168,316,15,pale,'center');
-    const x=p=>359+4*p,base=154,h=29,tip=base-h;
-    labText(ctx,'Ray diagram',356,46,19);line(ctx,356,base,690,base,'#89a1a8');line(ctx,x(s.lens),base-55,x(s.lens),base+55,blue,4);
+    const edges=[1,-1].map(height=>[height,lensScreenHeight(height,r.object,r.screen,s.focal)]);
+    const scale=Math.min(15,78/Math.max(...edges.map(([,end])=>Math.abs(end))));
+    const x=p=>359+4*p,base=154,tip=base-2*scale;
+    labText(ctx,'Ray diagram',356,46,19);line(ctx,356,base,690,base,'#89a1a8');line(ctx,x(s.lens),base-scale,x(s.lens),base+scale,blue,4);
     ctx.save();ctx.beginPath();ctx.rect(355,66,336,172);ctx.clip();
-    arrow(ctx,x(s.object),base,x(s.object),tip,gold,2);
-    line(ctx,x(s.object),tip,x(s.lens),tip,teal,2);line(ctx,x(s.lens),tip,x(s.screen),tip+h*r.screen/s.focal,teal,2);
-    line(ctx,x(s.object),tip,x(s.screen),base+h*r.screen/r.object,coral,2);
+    arrow(ctx,x(s.object),base,x(s.object),tip,gold,2,Math.min(scale,6));
+    for(const [height,end] of edges){
+      const hit=base-height*scale,colour=height>0?teal:coral;
+      line(ctx,x(s.object),tip,x(s.lens),hit,colour,2);
+      line(ctx,x(s.lens),hit,x(s.screen),base-end*scale,colour,2);
+    }
     line(ctx,x(s.screen),68,x(s.screen),236,pale,2);ctx.restore();
     roundBox(ctx,404,254,226,118,7,'#d7dcce');
     ctx.save();ctx.beginPath();ctx.rect(405,255,224,116);ctx.clip();
-    const size=Math.min(98,46*r.screen/r.object),blur=Math.min(19,r.blur*7);
+    const size=Math.min(86,46*r.screen/r.object),blur=Math.min(19,r.blur*7);
     const real=r.image>0 && Number.isFinite(r.image);
     ctx.filter='blur('+blur+'px)';if(real)arrow(ctx,517,273,517,273+size,'#524532',4,7);ctx.restore();
-    labText(ctx,'Screen · '+(r.sharp?'sharp image':real?'out of focus':'no real image'),518,392,15,pale,'center');
+    labText(ctx,'Screen · '+(r.sharp?'sharp image':real?'out of focus':'no real image')+(real&&size===86?' · scaled to fit':''),518,392,15,pale,'center');
     return [['Object distance',r.object+' cm'],['Screen distance',fmt(r.screen,1)+' cm'],['Image type',r.image===Infinity?'Parallel rays':r.image<0?'Virtual · upright':'Real · inverted'],['Sharp image height',r.sharp?fmt(2*Math.abs(r.magnification))+' cm':'—']];
   }
 });
@@ -59,8 +75,8 @@ registerStemLab({
   paint(ctx,s){
     const p=airPressure(s.volume),left=50,right=left+1.8*s.volume;
     apparatusPlate(ctx,'Isothermal syringe','Sealed air at 20 °C. Read the gas-facing piston edge.');
-    roundBox(ctx,left,174,220,65,7,null,pale,3);roundBox(ctx,left+2,177,right-left-2,59,3,'#57828c');
-    line(ctx,right,177,right,236,gold,6);line(ctx,right,207,300,207,pale,5);
+    roundBox(ctx,left,174,226,65,7,null,pale,3);roundBox(ctx,left+2,177,right-left-2,59,3,'#57828c');
+    line(ctx,right+6,207,300,207,pale,5);line(ctx,right+3,177,right+3,236,gold,6);
     for(let v=0;v<=120;v+=10){line(ctx,left+v*1.8,239,left+v*1.8,250,pale);if(v%20===0)labText(ctx,v,left+v*1.8,270,12,pale,'center');}
     labText(ctx,'Volume (mL)',154,310,16,pale,'center');
     labText(ctx,'Absolute pressure (kPa)',357,60,18);

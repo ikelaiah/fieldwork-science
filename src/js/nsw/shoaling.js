@@ -38,7 +38,8 @@ function drawShoaling(ctx, depth, period) {
   const surface = 241;
   line(ctx, 30, surface, 679, surface, '#3c788d', 2);
   const mx = 54 + xi * 75;
-  const waveScale = 12 * Math.sqrt(offshoreDepth / depth) ** .36;
+  // Exaggerate all crests equally, retaining the height ratios from Green’s law.
+  const waveScale = 12 * readings.height / offshoreHeight;
   ctx.beginPath();
   ctx.moveTo(mx - 29, surface);
   ctx.bezierCurveTo(mx - 14, surface, mx - 14, surface - waveScale, mx, surface - waveScale);
@@ -46,7 +47,10 @@ function drawShoaling(ctx, depth, period) {
   ctx.strokeStyle = '#294f73';
   ctx.lineWidth = 2.8;
   ctx.stroke();
-  line(ctx, mx, surface + 8, mx, 376, '#ffebca', 1.75);
+  const right = levels.findIndex(([x]) => x >= mx);
+  const [x0,y0] = levels[right-1], [x1,y1] = levels[right];
+  const bottom = y0 + (y1-y0) * (mx-x0) / (x1-x0);
+  line(ctx, mx, surface, mx, bottom, '#ffebca', 1.75);
   circle(ctx, mx, surface - waveScale, 4.5, '#f8eadb', '#315873', 2);
   const labelX = Math.max(50, Math.min(545, mx - 45));
   roundBox(ctx, labelX, 321, 140, 32, 7, '#37394aeb');

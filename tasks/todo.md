@@ -1,4 +1,47 @@
-# Classroom science roadmap
+# Fieldwork Science maintenance checklist
+
+Keep these virtual labs free and open source, with no student accounts, no advertising or analytics, no persistent student records and full offline functionality.
+
+**Never implement** more simulations, student registration, teacher dashboards, AI tutoring, cloud storage or gamification. Maintain the existing 100 labs. See the [project commitments](plan.md#project-commitments).
+
+## Teacher confidence checklist
+
+Use the [teacher hesitation review](plan.md#what-might-make-an-nsw-teacher-hesitate) to prioritise fixes. Check the resource itself. Teachers decide whether it suits their class.
+
+The [scientific accuracy audit](lesson-review.md#scientific-accuracy-audit--17-december-2026) covers selected reference cases in all 100 labs. All 100 also received an offline launch check. See the [classroom checks and limitations](lesson-review.md#teacher-confidence-checks--17-december-2026) for the browser, touch and screen-reader tests.
+
+### Scientific accuracy and credibility
+
+- [x] **Verify model behaviour.** For each lab under review, reproduce a reference trial and a limiting case. Compare the visual, labels, units, readings and worked solution. Record corrections and assumptions in the [lesson review](lesson-review.md). Start with the trolley displacement and balanced-force checks in the plan.
+- [x] **Review illustrations.** Check anatomy, apparatus and labels against reliable references. Keep credits clear about photographs, AI-generated illustrations and simulated results. Correct any depiction that could mislead a student.
+- [x] **Make authorship and corrections easy to find.** Add a short About note with the project purpose, maintainer, source, licences, scope of review and an error-reporting route. Check it from the catalogue and a direct lab link. Test the links without submitting a report.
+
+### School access and privacy
+
+- [x] **Expose school IT information.** Link the [privacy notes](../README.md#privacy-and-school-it) from the site. Explain host logging, external links, session-only observations, offline use and the separate approval and filtering checks. Make no unverified claims of endorsement, consent exemptions or school access.
+- [x] **Verify data handling.** In a fresh browser session inspect network activity and storage while changing controls, capturing A/B and sharing a lab. Verify that the app sends no observations, creates no persistent records and adds no tracking. Reopen the shared URL and confirm it starts a fresh lab.
+
+### Curriculum fit
+
+- [x] **Fix NSW stage search.** In `src/js/app/nsw-library.js`, match the actual stage. Add regression cases in `tests/nsw-accuracy.test.mjs` for all five searches in the plan. Confirm Stage 4 returns eight labs, Stage 5 returns nine and Stage 4 forces returns Forces and motion. Check year filters and clearing search.
+- [x] **Check syllabus references.** Verify stage, outcome, edition and cohort links against NESA. Keep Years 7–10 placements clearly suggested. Check both Year 12 Biology and Physics links across the transition. Describe partial coverage accurately and keep STEM explorations separate.
+
+### Accessibility and classroom reliability
+
+- [x] **Check classroom use across all 100 labs.** Verify the investigation steps, capture and retry, narrow and projected layouts and all 95 printable worksheets. See the [classroom review and limits](lesson-review.md#classroom-usability-and-reliability--17-december-2026). The labs supplement teacher instruction, required textbooks and practical work.
+
+- [x] **Put the question within reach.** Check Moon phases with keyboard, screen reader and 200% zoom. Make the two half-lit views distinguishable without relying on the image. Keep worked calculations available after the investigation prompt.
+- [x] **Explain the practical limits.** Check that the virtual microscope distinguishes digital zoom from optical magnification and identifies the supplied photographs. State which hands-on skills the activity leaves to the teacher.
+- [x] **Test classroom displays and controls.** Check projected readings, small screens, touch, keyboard and WebGL fallback. Record the configurations tested and any unresolved limitations.
+- [x] **Protect offline use.** Open the downloaded `index.html` with networking disabled. Verify both catalogues, all 100 lab launches, representative A/B captures, reset and a printable worksheet. Label external resources that need a connection.
+
+For source changes, regenerate outputs with `node scripts/build.mjs`, check them with `node scripts/build.mjs --check` and run `node --test`. Close tasks on verified results.
+
+---
+
+## Project history
+
+Earlier releases and technical checks are retained for reference. The catalogue is complete.
 
 ## LinkedIn readiness and realistic circuit connections
 
@@ -39,7 +82,7 @@ Use the teaching windows, rendering decisions and reference trials in the [90-to
 
 ## Completed investigations from the 80-lab review
 
-Use the ranked proposals and reference cases in [the classroom plan](plan.md).
+Use the ranked proposals and reference cases in [the classroom plan](plan.md#ranked-investigations-and-first-acceptance-checks).
 
 - [x] 1. Identify an unknown by density.
 - [x] 2. Compare open and closed systems on a balance.
@@ -67,7 +110,7 @@ Use the ranked proposals and reference cases in [the classroom plan](plan.md).
 - [x] Upgrade Trolley collisions, Motion graphs track and Helmet liner drop test. Compare fixed measurement views and replay readings.
 - [x] Upgrade AC generator lab, Optical prism table and Ripple tank. Check the EMF graph, prism spectrum and overhead wavelength measurement.
 - [x] Upgrade Block projection workshop and check orbit, block editing and orthographic projections.
-- [x] Checkpoint the bench labs against the route-specific acceptance checks in [the plan](plan.md).
+- [x] Checkpoint the bench labs against the route-specific acceptance checks in [the plan](plan.md#rollout-after-filtration).
 - [x] Apply the hillside, anatomy and space settings to Rock cycle explorer, Breathing and blood flow, and Seismic waves through Earth.
 - [x] Verify all 14 routes offline on desktop and phone layouts, including captures, reset, repeated navigation and fallback. Rebuild and check the standalone HTML.
 
@@ -79,11 +122,11 @@ Use the ranked proposals and reference cases in [the classroom plan](plan.md).
 
 ## Google indexing for Fieldwork Science
 
-See the [audit and decision table](plan.md#google-indexing-for-fieldwork-science). Keep the existing classroom links and single-file offline workflow.
+See the [audit and decision table](plan.md#google-indexing-for-fieldwork-science). The Search Console checks below remain unverified and are optional diagnostics for missing search results.
 
-- [ ] **1. Record the baseline** (small, independent). In Search Console, inspect the homepage and compare the indexed report with the live HTML. Record the reason, crawl date and selected canonical when available. Resolve any access error first.
+- **1. Optional baseline check.** In Search Console, compare the indexed homepage with the live HTML. Check the reason, crawl date and selected canonical when available.
 - [x] **2. Make the lesson examples readable.** Both questions and links appear before byte 625,000 in the initial HTML. The homepage declares one canonical URL.
 - [x] **Offline checkpoint.** Verify the downloaded HTML works without network access. Check both catalogues, sample trials and a worksheet.
 - [x] **3. Pilot two guides.** Generate Moon phases and double-slit guides from lesson data. Test direct visits without JavaScript under the project path, unique metadata, worked examples and both simulation launches.
 - [x] **4. Generate the sitemap.** Include three canonical URLs. Check the four build outputs with `node scripts/build.mjs --check` and run `node --test`.
-- [ ] **Search Console checkpoint.** After verifying the deployed files, submit the sitemap, confirm processing and inspect the homepage and a guide. Review crawl dates, exclusions and impressions after two to four weeks before expanding coverage.
+- **Optional sitemap check.** Verify the deployed files, sitemap processing, crawl dates and exclusions if a page is missing.

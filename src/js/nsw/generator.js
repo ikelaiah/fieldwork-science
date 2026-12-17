@@ -103,6 +103,7 @@ function setupGenerator() {
     $('#generator-field-out').textContent = `${state.field.toFixed(1)} T`;
     $('#generator-rate-out').textContent = `${state.rotation} rev/s`;
     $('#generator-angle-out').textContent = `${Math.round(phase)}°`;
+    $('#generator-rate').setAttribute('aria-valuetext', state.rotation + ' revolutions per second');
     field.setAttribute('aria-valuetext', `${state.field.toFixed(1)} tesla`);
     angle.setAttribute('aria-valuetext', `${Math.round(phase)} degrees`);
     writeMeasures([
@@ -142,6 +143,7 @@ function setupGenerator() {
   });
   $('#generator-reset').addEventListener('click', () => {
     stop();
+    view.value = view.defaultValue;
     turns.value = 100;
     field.value = .4;
     rotation.value = 2;

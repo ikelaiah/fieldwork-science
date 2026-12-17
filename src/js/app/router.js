@@ -6,6 +6,48 @@ let cleanupSimulation = null;
 let lastCard = null;
 let focusLibraryAfterClose = false;
 
+function stopTrial() {
+  cleanupSimulation?.();
+  galleryView?.dispose();
+  galleryView = null;
+  cleanupSimulation = null;
+}
+
+function startTrial(experiment, previewValue) {
+  const grid = $('.sim-grid');
+  const initialMarkup = grid.innerHTML;
+  function setup(value) {
+    cleanupSimulation = experiment.setup(value);
+    // Sliders expose their own values. Avoid announcing every animation frame.
+    for (const output of grid.querySelectorAll('#controls label output')) {
+      output.setAttribute('aria-hidden','true');
+    }
+    $('#review-readings').onclick = () => {
+      const details = $('.scene-description');
+      if (!details.hidden) details.open = true;
+      $('#readouts').focus();
+      $('#readouts').scrollIntoView({block:'center'});
+    };
+    // Some labs only offer a narrower action, such as emptying the flask.
+    if (grid.querySelector('#controls button[id$="-reset"]:not([data-partial])')) return;
+    const reset = document.createElement('button');
+    reset.type = 'button';
+    reset.id = 'trial-reset';
+    reset.className = 'button';
+    reset.textContent = 'Reset trial';
+    reset.onclick = () => {
+      stopTrial();
+      // Rebuild just the experiment. The comparison and its canvases stay intact.
+      grid.innerHTML = initialMarkup;
+      setup();
+      $('#trial-reset').focus();
+      $('#capture-status').textContent = 'Trial reset. Captured observations unchanged.';
+    };
+    $('#controls').append(reset);
+  }
+  setup(previewValue);
+}
+
 function route() {
   const id = location.hash.slice(1);
   const next = experiments.find(experiment => experiment.id === id) || stemLabs.find(lab => lab.id === id);
@@ -20,10 +62,7 @@ function route() {
   if (stem && !next) prepareStemLibrary();
   $('.back').href = libraryHash;
   if (next && activeExperiment === next) return;
-  cleanupSimulation?.();
-  galleryView?.dispose();
-  galleryView = null;
-  cleanupSimulation = null;
+  stopTrial();
 
   if (next) {
     suspendLandingPreview();
@@ -38,7 +77,12 @@ function route() {
     if (creditButton) creditButton.addEventListener('click', showImageCredits);
     const previewValue = pendingPreview?.id === id ? pendingPreview.value : undefined;
     pendingPreview = null;
-    cleanupSimulation = next.setup(previewValue);
+    startTrial(next, previewValue);
+    $('#go-steps').onclick = () => {
+      $('#lab-steps').open = true;
+      $('#compare-title').focus();
+      $('.comparison').scrollIntoView({block:'start'});
+    };
     $('#print-working')?.addEventListener('click', () => window.print());
     setupComparison();
     window.scrollTo({top: 0, behavior: 'instant'});
@@ -50,7 +94,10 @@ function route() {
   activeExperiment = null;
   if (document.fullscreenElement === simulation) document.exitFullscreen().catch(() => {});
   simulation.hidden = true;
+  // Drop the trial, capture canvases and readings when returning to the catalogue.
+  if (returned) simContent.replaceChildren();
   catalogue.hidden = false;
+  if (!stem && cardArtPending) drawCardArt();
   document.title = 'Fieldwork Science — NSW Years 4–12 simulations';
   if (returned && (id === 'library' || id === 'featured-lab' || !id) && !focusLibraryAfterClose && !lastCard) {
     $('#hero-open').focus({preventScroll: true});
@@ -58,7 +105,7 @@ function route() {
   } else if (returned || focusLibraryAfterClose) {
     const destination = lastCard && !lastCard.hidden && library.contains(lastCard) ? lastCard : library;
     destination.focus({preventScroll: true});
-    library.scrollIntoView({behavior: 'instant'});
+    destination.scrollIntoView({behavior: 'instant', block: destination === library ? 'start' : 'center'});
     lastCard = null;
     focusLibraryAfterClose = false;
   } else if (id === 'nsw-labs' || id === 'stem-library') {
@@ -97,29 +144,39 @@ async function shareLab(experiment) {
   }
 }
 
-function showImageCredits() {
-  const dialog = $('#credits');
+function showSiteDialog(dialog) {
   const priorParent = dialog.parentElement;
-  if (document.fullscreenElement === simulation) {
+  if (document.fullscreenElement === simulation && priorParent !== simulation) {
     simulation.append(dialog);
     dialog.addEventListener('close', () => priorParent.append(dialog), {once: true});
   }
-  const details = $('#image-credits');
-  details.open = true;
-  $('#credits').showModal();
-  $('summary', details).focus();
+  dialog.showModal();
+  dialog.scrollTop = 0;
+}
+
+function showImageCredits() {
+  $('#image-credits').open = true;
+  showSiteDialog($('#credits'));
+  $('#image-credits summary').focus();
 }
 
 function setupSiteControls() {
   const fullScreenControl = $('#fullscreen');
   $('#download').href = location.href.split('#')[0];
-  $('#open-credits').addEventListener('click', () => $('#credits').showModal());
-  $('#credits').addEventListener('click', event => {
-    if (event.target !== event.currentTarget) return;
-    const bounds = event.currentTarget.getBoundingClientRect();
-    if (event.clientX < bounds.left || event.clientX > bounds.right ||
-        event.clientY < bounds.top || event.clientY > bounds.bottom) event.currentTarget.close();
-  });
+  for (const button of document.querySelectorAll('[data-about]')) {
+    button.addEventListener('click', () => showSiteDialog($('#about')));
+  }
+  for (const button of [$('#open-credits'), $('#about-credits')]) {
+    button.addEventListener('click', () => showSiteDialog($('#credits')));
+  }
+  for (const dialog of [$('#credits'), $('#about')]) {
+    dialog.addEventListener('click', event => {
+      if (event.target !== dialog) return;
+      const bounds = dialog.getBoundingClientRect();
+      if (event.clientX < bounds.left || event.clientX > bounds.right ||
+          event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
+    });
+  }
   if (document.fullscreenEnabled && typeof simulation.requestFullscreen === 'function') {
     fullScreenControl.hidden = false;
     fullScreenControl.addEventListener('click', async () => {

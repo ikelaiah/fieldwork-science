@@ -12,8 +12,19 @@ function cellVolumeRatio(outside, progress) {
   return 1 + (equilibrium - 1) * approach;
 }
 
-function drawOsmosis(ctx, outside, progress) {
+// A thin section through a spherical cell. Dot density represents
+// concentration, so the section samples fewer solutes as the cell expands.
+function osmosisSection(outside, progress) {
   const ratio = cellVolumeRatio(outside, progress);
+  const radius = 91 * Math.cbrt(ratio), edge = 150;
+  const density = 24 / (91 ** 2 * cellInitialConcentration);
+  return {radius, edge,
+    insideCount: Math.round(density * radius ** 2 * cellInitialConcentration / ratio),
+    outsideCount: Math.round(density * (edge ** 2 - radius ** 2) * outside)};
+}
+
+function drawOsmosis(ctx, outside, progress) {
+  const {radius, edge, insideCount, outsideCount} = osmosisSection(outside, progress);
   scenePanel(ctx, '#e7e5ef', '#887fa942');
   roundBox(ctx, 17, 17, 431, 386, 14, '#332a43', '#897b9a');
   roundBox(ctx, 464, 17, 239, 386, 14, '#f7f0ea', '#ad9c9d');
@@ -22,21 +33,18 @@ function drawOsmosis(ctx, outside, progress) {
   drawMicrograph(ctx, 'animal', 583, 204, 97, 1, false);
   textAt(ctx, 'Human cheek cell', 583, 341, '#4b3a4c', 16, 'center');
   const cx = 234;
-  const cy = 216;
-  const radius = 91 * Math.cbrt(ratio);
+  const cy = 211;
+  circle(ctx, cx, cy, edge, '#29233b');
   circle(ctx, cx, cy, radius, '#547686', '#b3e3da', 4);
   circle(ctx, cx, cy, radius - 6, null, '#96bfb8', 1.4);
-  for (let i = 0; i < 17; i++) {
-    const angle = i * 2.399963;
-    const distance = (radius - 15) * Math.sqrt((i + 1) / 18);
-    circle(ctx, cx + Math.cos(angle) * distance, cy + Math.sin(angle) * distance, 4, '#f2c5a4');
+  for (const [count, low, high] of [[insideCount, 0, radius-8], [outsideCount, radius+7, edge-4]]) {
+    for (let i = 0; i < count; i++) {
+      const angle = i * 2.399963;
+      const distance = Math.sqrt(low ** 2 + (high ** 2 - low ** 2) * (i + .5) / count);
+      circle(ctx, cx + Math.cos(angle) * distance, cy + Math.sin(angle) * distance, 3.6, '#f2c5a4');
+    }
   }
-  const particles = Math.round(outside / 22);
-  for (let i = 0; i < particles; i++) {
-    const angle = i * 2.399963;
-    const distance = 129 + i * 17 % 23;
-    circle(ctx, cx + Math.cos(angle) * distance, cy + Math.sin(angle) * distance, 3.3, '#f2c5a4');
-  }
+  textAt(ctx, 'Solute dots in section', 422, 43, '#f2c5a4', 14, 'right');
   const sign = Math.sign(cellInitialConcentration - outside);
   const arrows = sign === 0 || progress === 1 ? [1, -1] : [sign, sign];
   [25, 148].forEach((angle, index) => {
