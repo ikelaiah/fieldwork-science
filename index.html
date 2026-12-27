@@ -247,11 +247,11 @@
   .control-pairs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
   .control-pairs .control { min-width: 0; }
   .control-pairs output { white-space: nowrap; font-size: 11px; }
-  .year-chip { white-space: nowrap; }
+  .year-chip { max-width: calc(100% - 18px); }
   .focus-filter { min-width: 0; }
   .focus-filter select { width: 205px; min-width: 0; max-width: 100%; min-height: 40px; padding: 6px 9px; border: 1px solid #d9d5dc; border-radius: 8px; color: var(--ink); background: var(--white); font-size: 13px; }
   .search { position: relative; width: 257px; min-width: 160px; }
-  .year-chip { position: absolute; top: 9px; right: 9px; padding: 3px 7px; color: #312a3c; background: #fffcf1ef; border: 1px solid #f1e7ed; border-radius: 5px; font-size: 11px; font-weight: 710; line-height: 1.3; }
+  .year-chip { position: absolute; top: 9px; right: 9px; padding: 3px 7px; color: #312a3c; background: #fffcf1ef; border: 1px solid #f1e7ed; border-radius: 5px; font-size: 12px; font-weight: 710; line-height: 1.3; }
   .periodic-picker { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; }
   .periodic-picker button { display: grid; place-items: center; min-height: 40px; padding: 2px 0; border: 1px solid #cfc5d4; border-radius: 5px; background: #f7f1f6; color: #36293e; font-weight: 760; font-size: 14px; }
   .periodic-picker button span { font-size: 9px; font-weight: 650; }
@@ -293,7 +293,7 @@
   .card-art { background: var(--tint); }
   .card-art canvas { display: block; width: 100%; height: 100%; }
   .card-body { flex: 1; display: flex; flex-direction: column; padding: 15px 0 18px; }
-  .topic { display: inline-block; color: var(--tint-ink); font-weight: 730; font-size: 11px; line-height: 1.35; }
+  .topic { display: inline-block; color: var(--tint-ink); font-weight: 730; font-size: 12px; line-height: 1.35; }
   .card h3 { font-size: clamp(18px,1.65vw,27px); letter-spacing: -.035em; line-height: 1.2; margin: 5px 0 6px; }
   .card p { color: var(--muted); font-size: 13px; line-height: 1.47; margin-bottom: 15px; }
   .card-link { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 730; font-size: 12px; }
@@ -406,12 +406,10 @@
     #course-filter { width: 100%; }
     .search { flex: 1; min-width: 0; }
     .focus-filter select { font-size: 12px; }
-    .year-chip { font-size: 10px; }
     .filter { min-height: 38px; }
     .card-body { padding: 11px 10px 10px; }
     .card h3 { font-size: 16px; }
     .card p { font-size: 12px; margin-bottom: 8px; }
-    .topic { font-size: 10px; }
     .card-link { font-size: 11px; }
     .controls .button, .controls select { min-height: 44px; }
     .controls input[type=range] { height: 30px; }
@@ -440,9 +438,9 @@
 .compare-head {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px 18px;}
 .compare-head h2 {font:400 26px/1.15 var(--display); letter-spacing:-.03em; color:#233e36;}
 .compare-head p {margin-top:3px; color:#364d45; font-size:14px;}
-.compare-actions {display:flex; gap:8px;}
+.compare-actions {display:flex; flex-wrap:wrap; gap:8px;}
 .compare-actions .primary {background:#235245; border-color:#235245;}
-.investigation-steps {margin:14px 0 0; padding:12px 14px; border:1px solid #cbdbd2; border-radius:10px; background:#f9fbf8; color:#2b473e;}
+.investigation-steps {margin:14px 0 0; padding:10px 0; border-top:1px solid #cbdbd2; color:#2b473e;}
 .investigation-steps summary {cursor:pointer; font-size:14px; font-weight:720;}
 .investigation-steps ol {margin:9px 0 0; padding-left:24px; font-size:14px; line-height:1.5;}
 .investigation-steps li + li {margin-top:5px;}
@@ -544,6 +542,36 @@
   .writing-lines { height:60pt; border-bottom:1px solid #aaa; }
   .writing-lines::before, .writing-lines::after { content:""; display:block; height:20pt; border-bottom:1px solid #aaa; }
 }
+
+.guides a svg, .exhibit-open svg { vertical-align: -.1em; }
+.sim-heading p, .sim-more p, .guides p, .comparison p { text-wrap: pretty; }
+.sim-more p, .asset-credits li, .investigation-steps li { max-width: 68ch; }
+.lab-share [role=status] { max-width: 32ch; }
+.other-collection { margin: 28px 0 14px; font: 400 30px/1.15 var(--display); }
+.mobile-year { display: none; }
+.capture-note { color: #40584f; font-size: 13px; margin-top: 10px; }
+.zoom-capture { background: transparent; border: none; padding: 0; cursor: zoom-in; color: #235245; text-decoration: underline; font-size: 13px; width: 100%; }
+.zoom-capture canvas { margin-bottom: 5px; }
+#enlarged { width: min(760px, 96vw); padding: 12px; }
+#enlarged canvas { display: block; width: 100%; height: auto; margin-top: 10px; }
+#step-guide { color: #233e36; background: #edf3ef; padding: 12px 14px; border-radius: 12px; margin-bottom: 10px; scroll-margin-top: 12px; font-size: 14px; }
+.step-nav { display: flex; flex-wrap: wrap; gap: 0 16px; }
+.step-nav button { min-height: 42px; color: inherit; text-decoration: underline; }
+.step-nav button:disabled { color: #58665f; text-decoration: none; cursor: default; }
+@media (max-width: 800px) {
+  .filters { display: none; }
+  .mobile-year { display: block; }
+  .toolbar-inputs { width: 100%; }
+  .toolbar-inputs .focus-filter { flex: 1 1 40%; }
+  .toolbar-inputs select { width: 100%; }
+  .toolbar .search { flex: 1 1 100%; }
+  .library-heading { display: block; }
+  .result-count { white-space: normal; }
+  #enlarged h2 { font-size: 24px; }
+}
+@media print { #step-guide { display: none; } }
+.comparison #view-pair { display: none; }
+#view-pair { min-height: 40px; text-decoration: underline; }
 </style>
 </head>
 <body>
@@ -571,7 +599,7 @@
           <h2 id="hero-title"><span>Where did the</span> <em>Moon go?</em></h2>
           <p class="exhibit-intro" id="hero-intro">Slide through a lunar month and watch sunlight trace the Moon’s surface.</p>
           <div class="exhibit-actions">
-            <a class="exhibit-open" href="#moon-phases" id="hero-open">Open full lab <span aria-hidden="true">↗</span></a>
+            <a class="exhibit-open" href="#moon-phases" id="hero-open">Open full lab <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13 13 3M3 3h10v10"/></svg></a>
             <a class="exhibit-browse" href="#nsw-labs">Browse labs <span aria-hidden="true">↓</span></a>
           </div>
         </div>
@@ -603,15 +631,15 @@
         <h2 id="guide-heading">Online lesson guides</h2>
         <p>Explore worked examples from our 34 NSW science lessons and 66 independent STEM explorations. Download the collection to run all 100 labs offline.</p>
       </div>
-      <article>
+      <article data-guide="moon-phases">
         <p class="exhibit-subject">NSW Science · Stage 4</p>
-        <h3><a href="https://ikelaiah.github.io/fieldwork-science/labs/moon-phases/">Moon phases <span aria-hidden="true">↗</span></a></h3>
+        <h3><a href="https://ikelaiah.github.io/fieldwork-science/labs/moon-phases/">Moon phases <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13 13 3M3 3h10v10"/></svg></a></h3>
         <p>Which two positions show a half-lit Moon from Earth?</p>
         <a class="try-lab" href="#moon-phases">Open simulation<span class="sr-only"> for Moon phases</span> <span aria-hidden="true">→</span></a>
       </article>
-      <article>
+      <article data-guide="double-slit">
         <p class="exhibit-subject">Independent STEM · Wave optics</p>
-        <h3><a href="https://ikelaiah.github.io/fieldwork-science/labs/double-slit/">Double-slit interference <span aria-hidden="true">↗</span></a></h3>
+        <h3><a href="https://ikelaiah.github.io/fieldwork-science/labs/double-slit/">Double-slit interference <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13 13 3M3 3h10v10"/></svg></a></h3>
         <p>Does changing the screen distance change your wavelength estimate?</p>
         <a class="try-lab" href="#double-slit">Open simulation<span class="sr-only"> for Measure light with two slits</span> <span aria-hidden="true">→</span></a>
       </article>
@@ -623,9 +651,10 @@
       <div class="library-heading"><div><h2 id="stem-title">STEM explorations</h2><p>Independent maths and science activities for classroom investigations.</p></div>
         <p class="result-count" id="stem-count" role="status"></p></div>
       <div class="toolbar"><label class="focus-filter"><span class="sr-only">Subject</span><select id="stem-subject"><option value="">All subjects</option><option>Mathematics</option><option>Science</option></select></label>
-        <label class="search"><span class="sr-only">Search STEM explorations</span><span class="search-mark" aria-hidden="true"></span><input id="stem-search" type="search" placeholder="Find a topic…"></label></div>
+        <label class="search"><span class="sr-only">Search all 100 labs</span><span class="search-mark" aria-hidden="true"></span><input id="stem-search" type="search" placeholder="Search all 100 labs"></label></div>
       <div class="cards" id="stem-cards"></div>
-      <div class="no-results" id="stem-empty" hidden><p>No matching activities.</p><button id="stem-clear" class="button">Clear search and filter</button></div>
+      <h3 class="other-collection" hidden></h3>
+      <div class="no-results" id="stem-empty" hidden><p>No matches. Try a shorter topic or clear the filters.</p><button id="stem-clear" class="button">Clear search and filter</button></div>
     </section>
     <section class="library" id="nsw-labs" aria-labelledby="library-title" tabindex="-1">
       <div class="library-heading">
@@ -635,16 +664,18 @@
       <div class="toolbar">
         <div class="filters" id="filters" role="group" aria-label="Year level"></div>
         <div class="toolbar-inputs">
+          <label class="focus-filter mobile-year"><span class="sr-only">Year level</span><select id="year-select"></select></label>
           <label class="focus-filter" id="course-filter-wrap" hidden><span class="sr-only" id="course-filter-label">Year 11 course</span><select id="course-filter"></select></label>
           <label class="focus-filter"><span class="sr-only">Topic or syllabus focus area</span><select id="focus-filter"></select></label>
           <label class="search">
-            <span class="sr-only">Search simulations</span><span class="search-mark" aria-hidden="true"></span>
-            <input id="search" type="search" placeholder="Stage, topic or outcome…">
+            <span class="sr-only">Search all 100 labs</span><span class="search-mark" aria-hidden="true"></span>
+            <input id="search" type="search" placeholder="Search all 100 labs">
           </label>
         </div>
       </div>
       <div class="cards" id="cards"></div>
-      <div class="no-results" id="no-results" hidden><p>No simulations match your search and filter.</p><button class="button" id="clear-filters" type="button">Clear search and filter</button></div>
+      <h3 class="other-collection" hidden></h3>
+      <div class="no-results" id="no-results" hidden><p>No matches. Try a shorter topic or clear the filters.</p><button class="button" id="clear-filters" type="button">Clear search and filter</button></div>
       <noscript><p>This page needs JavaScript enabled to run the scientific simulations.</p></noscript>
     </section>
   </main>
@@ -680,7 +711,7 @@
   <p>The <a href="https://github.com/ikelaiah/fieldwork-science/blob/main/tasks/lesson-review.md" target="_blank" rel="noopener noreferrer">lesson review</a> lists NSW syllabus connections, examples and model limits for all 100 labs. Project checks cover selected calculations and browser behaviour. They do not establish independent classroom validation.</p>
   <p><a href="https://github.com/ikelaiah/fieldwork-science/issues" target="_blank" rel="noopener noreferrer">Report an error on GitHub</a> with the lab name, settings and expected result. Reports are public. Leave out student details.</p>
   <h3>Privacy and school IT</h3>
-  <p>No accounts, advertising or analytics. The app keeps searches, settings and observations in the open page. It does not transmit them or create persistent student records. Leaving a lab removes its trial and captures from the page.</p>
+  <p>No accounts, advertising or analytics. The app keeps searches, settings and observations in the open page. It does not transmit them or create persistent student records. Leaving a lab resets its controls. Captures stay in this tab while you browse labs. Reloading or closing the page clears them.</p>
   <p><strong>Share lab</strong> shares only the lab link and title, or copies the link. Printed worksheets and PDFs include the current trial.</p>
   <p>GitHub Pages logs visitor IP addresses for security. External sites have their own privacy practices. Use <strong>Download HTML</strong> in the catalogue footer to run all labs locally. External links need internet access.</p>
   <p>NSW public school staff should check Software Hub approval and consent conditions, then check student web filtering separately. Other schools should follow their own procedures.</p>
@@ -12728,20 +12759,28 @@ function syllabusEdition(experiment) {
   return experiment.edition;
 }
 
+const guideTitles = new Map();
+function searchText(text) {
+  return text.toLowerCase().replace(/[-‐‑–—]+/g, ' ');
+}
+
 function catalogueQuery(query) {
   const stages = [];
-  const words = query.toLowerCase().replace(/\bstage\s*(\d+)\b/g, (_, number) => {
+  const words = searchText(query).replace(/\bstage\s*(\d+)\b/g, (_, number) => {
     stages.push(Number(number));
     return ' ';
   }).trim().split(/\s+/);
   return experiment => {
-    if (stages.some(stage => stage !== nswStage(experiment))) return false;
+    if (stages.some(stage => experiment.stem || stage !== nswStage(experiment))) return false;
     const details = [
-      'Year', experiment.year, experiment.name, experiment.topic, experiment.summary,
-      experiment.code, experiment.course, syllabusEdition(experiment), experiment.alternate?.edition,
+      experiment.id, guideTitles.get(experiment.id), experiment.name, experiment.topic,
+      experiment.summary, experiment.sourceTopic, experiment.subject,
+      experiment.stem ? 'STEM' : 'NSW Year ' + experiment.year,
+      experiment.code, experiment.course, experiment.stem ? null : syllabusEdition(experiment), experiment.alternate?.edition,
       experiment.alternate?.code, experiment.keywords, worksheetSearch(experiment.id)
-    ].join(' ').toLowerCase();
-    return words.every(word => details.includes(word));
+    ].join(' ');
+    const text = searchText(details);
+    return words.every(word => text.includes(word));
   };
 }
 
@@ -12778,6 +12817,11 @@ function updateCourseOptions() {
 
 function setUpCatalogue() {
   const years = [['all', 'All years'], ...[4, 5, 6, 7, 8, 9, 10, 11, 12].map(year => [String(year), `Year ${year}`])];
+  for (const guide of document.querySelectorAll('[data-guide]')) {
+    guideTitles.set(guide.dataset.guide, guide.querySelector('h3').textContent.trim());
+  }
+  const yearSelect = $('#year-select');
+  for (const [year, label] of years) yearSelect.add(new Option(label, year));
   filterBox.innerHTML = years.map(([year, label]) =>
     `<button class="filter" type="button" data-year="${year}" aria-pressed="false">${label}</button>`
   ).join('');
@@ -12798,12 +12842,17 @@ function setUpCatalogue() {
   filterBox.addEventListener('click', event => {
     const option = event.target.closest('button[data-year]');
     if (!option) return;
-    if (selectedYear !== option.dataset.year) selectedCourse = '';
-    selectedYear = option.dataset.year;
+    yearSelect.value = option.dataset.year;
+    changeYear();
+  });
+  yearSelect.addEventListener('change', changeYear);
+  function changeYear() {
+    if (selectedYear !== yearSelect.value) selectedCourse = '';
+    selectedYear = yearSelect.value;
     updateCourseOptions();
     updateFocusOptions();
     updateCatalogue();
-  });
+  }
   courseSelect.addEventListener('change', () => {
     selectedCourse = courseSelect.value;
     updateFocusOptions();
@@ -12813,16 +12862,33 @@ function setUpCatalogue() {
     selectedTopic = topicSelect.value;
     updateCatalogue();
   });
-  search.addEventListener('input', updateCatalogue);
+  for (const input of [search, $('#stem-search')]) {
+    input.addEventListener('input', () => {
+      search.value = $('#stem-search').value = input.value;
+      updateCatalogue();
+    });
+  }
+  $('#stem-subject').addEventListener('change', updateCatalogue);
+  $('#stem-clear').addEventListener('click', () => {
+    if (!$('#stem-subject').value) $('#stem-search').value = '';
+    $('#stem-subject').value = '';
+    resetSearch($('#stem-search'));
+  });
+  function resetSearch(input) {
+    // When a scoped search fails, remove the filters first and keep the question.
+    if (!input.value.trim()) search.value = $('#stem-search').value = '';
+    updateCatalogue();
+    input.focus();
+  }
   $('#clear-filters').addEventListener('click', () => {
+    if (selectedYear === 'all' && !selectedTopic && !selectedCourse) search.value = '';
     selectedYear = 'all';
     selectedTopic = '';
     selectedCourse = '';
     updateCourseOptions();
-    search.value = '';
+    yearSelect.value = 'all';
     updateFocusOptions();
-    updateCatalogue();
-    search.focus();
+    resetSearch(search);
   });
   cardBox.addEventListener('click', event => {
     const card = event.target.closest('.card');
@@ -12837,18 +12903,58 @@ function updateCatalogue() {
   for (const button of filterBox.children) {
     button.setAttribute('aria-pressed', String(button.dataset.year === selectedYear));
   }
-  let matching = 0;
-  experiments.forEach((experiment, index) => {
-    const visible = (selectedYear === 'all' || String(experiment.year) === selectedYear)
-      && (!selectedTopic || experiment.topic === selectedTopic)
-      && (!selectedCourse || experiment.course === selectedCourse)
-      && matches(experiment);
-    cardBox.children[index].hidden = !visible;
-    if (visible) matching++;
-  });
-  $('#no-results').hidden = matching !== 0;
-  const countText = `${matching} simulation${matching === 1 ? '' : 's'}`;
-  if ($('#result-count').textContent !== countText) $('#result-count').textContent = countText;
+  const nsw = $('#nsw-labs');
+  const stem = $('#stem-library');
+  const inStem = !stem.hidden;
+  const active = inStem ? stem : nsw;
+  const subject = $('#stem-subject').value;
+  const scoped = inStem ? !!subject : selectedYear !== 'all' || !!selectedTopic || !!selectedCourse;
+  const globalSearch = !!search.value.trim() && !scoped;
+  const input = inStem ? $('#stem-search') : search;
+  input.placeholder = scoped ? 'Search filtered labs' : 'Search all 100 labs';
+  input.closest('label').querySelector('.sr-only').textContent = input.placeholder;
+  if (inStem || globalSearch) prepareStemLibrary();
+
+  // Move the actual grids so thumbnails, keyboard focus and card handlers stay intact.
+  const stemBox = $('#stem-cards');
+  const other = inStem ? cardBox : stemBox;
+  const heading = $('.other-collection', active);
+  const primary = inStem ? stemBox : cardBox;
+  if (primary.parentNode !== active) heading.before(primary);
+  if (globalSearch) {
+    if (other.parentNode !== active) heading.after(other);
+    if (cardArtPending) drawCardArt();
+  } else {
+    if (other.parentNode === active) $('.other-collection', inStem ? nsw : stem).before(other);
+  }
+  function filterCards(labs, grid, passesFilter) {
+    let count = 0;
+    labs.forEach((lab, index) => {
+      const visible = matches(lab) && (!scoped || passesFilter(lab));
+      grid.children[index].hidden = !visible;
+      if (visible) count++;
+    });
+    return count;
+  }
+  const nswCount = inStem && !globalSearch ? 0 : filterCards(experiments, cardBox, lab =>
+    (selectedYear === 'all' || String(lab.year) === selectedYear)
+    && (!selectedTopic || lab.topic === selectedTopic)
+    && (!selectedCourse || lab.course === selectedCourse));
+  const stemCount = !inStem && !globalSearch ? 0 : filterCards(stemLabs, stemBox, lab => lab.subject === subject);
+  const extra = inStem ? nswCount : stemCount;
+  heading.hidden = !extra;
+  heading.textContent = inStem ? 'NSW science' : 'STEM explorations';
+  const count = nswCount + stemCount;
+  const empty = $('.no-results', active);
+  empty.hidden = count !== 0;
+  if (!count) {
+    const broaden = scoped && !!search.value.trim();
+    $('p', empty).textContent = broaden ? 'No matches with these filters.' : 'No matches. Try a shorter topic or a different spelling.';
+    $('button', empty).textContent = broaden ? 'Search all 100 labs' : 'Clear search and filters';
+  }
+  const label = count + (count === 1 ? ' simulation' : ' simulations') + (globalSearch ? ' across both collections' : '');
+  const status = $('.result-count', active);
+  if (status.textContent !== label) status.textContent = label;
 }
 
 // app/stem-library.js
@@ -12873,24 +12979,7 @@ function prepareStemLibrary() {
   for(const image of [...Object.values(galleryStills),...Object.values(stemPhotos),photo,solarPhoto,expansionAssets.earth]) {
     if(!hasImage(image))image.addEventListener('load',queuePreviews,{once:true});
   }
-  const search=$('#stem-search'),subject=$('#stem-subject');
-  function filter() {
-    const words=search.value.toLowerCase().trim().split(/\s+/);
-    let count=0;
-    stemLabs.forEach((lab,i)=>{
-      const text=[lab.name,lab.sourceTopic,lab.topic,lab.subject,lab.summary,lab.keywords,worksheetSearch(lab.id)].join(' ').toLowerCase();
-      const show=(!subject.value||subject.value===lab.subject)&&words.every(word=>text.includes(word));
-      host.children[i].hidden=!show;
-      if(show)count++;
-    });
-    $('#stem-count').textContent=count+' simulation'+(count===1?'':'s');
-    $('#stem-empty').hidden=count>0;
-  }
-  search.addEventListener('input',filter);
-  subject.addEventListener('change',filter);
-  $('#stem-clear').addEventListener('click',()=>{subject.value='';search.value='';filter();search.focus();});
   host.addEventListener('click',e=>{const a=e.target.closest('a');if(a)lastCard=a;});
-  filter();
 }
 
 // app/previews.js
@@ -12898,7 +12987,7 @@ const queueCardArt=onNextFrame(drawCardArt);
 let cardArtPending = true;
 function drawCardArt() {
   // Opening a shared lab should not paint 34 offscreen thumbnails.
-  cardArtPending = catalogue.hidden || $('#nsw-labs').hidden;
+  cardArtPending = catalogue.hidden || cardBox.closest('.library').hidden;
   if (cardArtPending) return;
   for (const card of cardBox.children) {
     if(card.dataset.id==='circuit-builder'){
@@ -13401,12 +13490,51 @@ function setupLandingPreview() {
 }
 
 // app/observations.js
-function setupComparison() {
+// Keep student work in memory only. Never put observations in URLs or browser storage.
+const labCaptures = new Map();
+
+function setupStepGuide() {
+  const guide = $('#step-guide');
+  const actions = $('.compare-actions');
+  const steps = Array.from(document.querySelectorAll('#lab-steps li'), item => item.textContent);
+  const mobile = matchMedia('(max-width: 800px)');
+  let current = 0;
+  function showStep(index) {
+    current = index;
+    $('#step-text').textContent = `Step ${index + 1} of ${steps.length} · ${steps[index]}`;
+    $('#previous-step').disabled = index === 0;
+    $('#next-step').disabled = index === steps.length - 1;
+  }
+  function layout() {
+    guide.hidden = !mobile.matches || !steps.length;
+    (guide.hidden ? $('.comparison .compare-head') : guide).append(actions);
+    $('#go-steps').setAttribute('aria-controls', guide.hidden ? 'lab-steps' : 'step-guide');
+  }
+  $('#previous-step').onclick = () => showStep(current - 1);
+  $('#next-step').onclick = () => showStep(current + 1);
+  $('#view-pair').onclick = () => {
+    $('#comparison-result').focus({preventScroll:true});
+    $('#comparison-result').scrollIntoView({block:'start'});
+  };
+  $('#view-model').onclick = () => {
+    $('#scene').scrollIntoView({block:'center'});
+    $('#readouts').focus({preventScroll:true});
+  };
+  if (steps.length) showStep(0);
+  layout();
+  mobile.addEventListener('change', layout);
+  return () => mobile.removeEventListener('change', layout);
+}
+
+function setupComparison(id) {
   const result = $('#comparison-result');
   const capture = $('#capture');
   const clear = $('#clear-captures');
   const status = $('#capture-status');
-  const observations = [];
+  const undo = $('#undo-captures');
+  const state = labCaptures.get(id) || {pair: [], previous: null};
+  labCaptures.set(id, state);
+  const observations = state.pair;
 
   function takeObservation() {
     const picture = document.createElement('canvas');
@@ -13432,7 +13560,13 @@ function setupComparison() {
   }
 
   function display() {
+    for (const canvas of result.querySelectorAll('canvas')) canvas.remove();
     result.replaceChildren();
+    capture.textContent = ['Capture A', 'Capture B', 'Replace B'][observations.length];
+    clear.hidden = !observations.length;
+    undo.hidden = !state.previous;
+    $('#view-pair').hidden = !observations.length;
+    if (!observations.length) return;
     const gallery = document.createElement('div');
     gallery.className = 'capture-gallery';
     const table = document.createElement('table');
@@ -13449,7 +13583,22 @@ function setupComparison() {
       const figure = document.createElement('figure');
       const caption = document.createElement('figcaption');
       caption.textContent = i ? 'Observation B' : 'Observation A';
-      figure.append(observation.picture, caption);
+      const zoom = document.createElement('button');
+      zoom.type = 'button';
+      zoom.className = 'zoom-capture';
+      zoom.setAttribute('aria-haspopup', 'dialog');
+      zoom.setAttribute('aria-label', 'Enlarge ' + caption.textContent);
+      zoom.append(observation.picture, 'Enlarge');
+      zoom.onclick = () => {
+        const dialog = $('#enlarged');
+        $('#enlarged-title').textContent = caption.textContent;
+        const canvas = $('canvas', dialog);
+        canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+        canvas.getContext('2d').drawImage(observation.picture, 0, 0);
+        canvas.setAttribute('aria-label', observation.description || caption.textContent);
+        dialog.showModal();
+      };
+      figure.append(zoom, caption);
       if (observation.description) {
         const details = document.createElement('details');
         const summary = document.createElement('summary');
@@ -13488,20 +13637,25 @@ function setupComparison() {
 
   capture.addEventListener('click', () => {
     const index = observations.length ? 1 : 0;
+    state.previous = observations.length === 2 ? observations.slice() : null;
     observations[index] = takeObservation();
     display();
-    clear.hidden = false;
-    capture.textContent = index ? 'Replace B' : 'Capture B';
     status.textContent = index ? 'Observation B captured. Compare the readings below.' : 'Observation A captured. Change the experiment, then capture B.';
   });
   clear.addEventListener('click', () => {
-    observations.length = 0;
-    result.replaceChildren();
-    capture.textContent = 'Capture A';
-    clear.hidden = true;
-    capture.focus();
-    status.textContent = 'Observations cleared.';
+    state.previous = observations.splice(0);
+    display();
+    undo.focus();
+    status.textContent = 'Observations cleared. Undo available.';
   });
+  undo.addEventListener('click', () => {
+    observations.splice(0, observations.length, ...state.previous);
+    state.previous = null;
+    display();
+    capture.focus();
+    status.textContent = 'Previous observations restored.';
+  });
+  display();
 }
 
 // working/nsw.js
@@ -14779,7 +14933,7 @@ function worksheetMarkup(lab) {
     <div class="compare-head">
       <div><h2 id="worksheet-title">${maths ? 'Worked solution' : 'Worked calculations'}</h2>
         <p>${maths ? lab.question : 'Check the readings for this trial. Some values are rounded, so keep full precision until your final answer.'}</p>
-        <p class="print-scope">Print the current trial and its working. Record A and B separately before leaving the lab.</p>
+        <p class="print-scope">Print the current trial and its working. Record A and B separately before closing or reloading the page.</p>
       </div>
       <button class="button" type="button" id="print-working">Print worksheet</button>
     </div>
@@ -14925,7 +15079,16 @@ function renderSimulation(experiment) {
         <div class="readouts" id="readouts" role="region" tabindex="-1" aria-label="Simulation readings"></div>
         <details class="scene-description" hidden><summary>Scene in words</summary><p id="scene-text"></p></details>
       </div>
-      <div class="instrument-panel"><section class="controls" id="controls" aria-labelledby="controls-title"></section>
+      <div class="instrument-panel">
+        <div id="step-guide" hidden>
+          <p id="step-text" tabindex="-1" aria-live="polite"></p>
+          <div class="step-nav">
+            <button type="button" class="link-button" id="previous-step">Previous</button>
+            <button type="button" class="link-button" id="next-step">Next step</button>
+            <button type="button" class="link-button" id="view-model">View model</button>
+          </div>
+        </div>
+        <section class="controls" id="controls" aria-labelledby="controls-title"></section>
         <button type="button" class="link-button" id="review-readings">Review readings</button>
       </div>
     </div>
@@ -14935,10 +15098,17 @@ function renderSimulation(experiment) {
         <div class="compare-actions">
           <button class="button primary" type="button" id="capture">Capture A</button>
           <button class="button" type="button" id="clear-captures" hidden>Clear pair</button>
+          <button class="button" type="button" id="undo-captures" hidden>Undo</button>
+          <button type="button" class="link-button" id="view-pair" hidden>View captures</button>
         </div>
       </div>
+      <p class="capture-note">Captures stay in this tab as you browse labs. Reloading or closing the page clears them.</p>
+      <dialog id="enlarged" aria-labelledby="enlarged-title">
+        <form method="dialog" class="about-heading"><h2 id="enlarged-title"></h2><button class="button" autofocus>Close</button></form>
+        <canvas width="720" height="420"></canvas>
+      </dialog>
       ${investigation}
-      <div id="comparison-result"></div><p role="status" id="capture-status" class="sr-only"></p>
+      <div id="comparison-result" tabindex="-1"></div><p role="status" id="capture-status" class="sr-only"></p>
     </section>
     ${worksheetMarkup(experiment)}
     <div class="sim-more">
@@ -15289,6 +15459,7 @@ const simulation = $('#simulation');
 const simContent = $('#sim-content');
 let activeExperiment = null;
 let cleanupSimulation = null;
+let detachGuide;
 let lastCard = null;
 let focusLibraryAfterClose = false;
 
@@ -15324,7 +15495,9 @@ function startTrial(experiment, previewValue) {
     reset.onclick = () => {
       stopTrial();
       // Rebuild just the experiment. The comparison and its canvases stay intact.
+      const guide = $('#step-guide');
       grid.innerHTML = initialMarkup;
+      $('#step-guide').replaceWith(guide);
       setup();
       $('#trial-reset').focus();
       $('#capture-status').textContent = 'Trial reset. Captured observations unchanged.';
@@ -15345,10 +15518,14 @@ function route() {
   $('#stem-library').hidden = !stem;
   $('#nsw-nav').setAttribute('aria-current', stem ? 'false' : 'page');
   $('#stem-nav').setAttribute('aria-current', stem ? 'page' : 'false');
-  if (stem && !next) prepareStemLibrary();
-  $('.back').href = libraryHash;
+  if (!next) updateCatalogue();
+  $('.back').href = lastCard?.hash === location.hash ? '#' + lastCard.closest('.library').id : libraryHash;
   if (next && activeExperiment === next) return;
   stopTrial();
+  // A cached picture must not retain its old controls or the rest of the simulation DOM.
+  for (const canvas of simContent.querySelectorAll('.capture-gallery canvas')) canvas.remove();
+  detachGuide?.();
+  detachGuide = null;
 
   if (next) {
     suspendLandingPreview();
@@ -15364,13 +15541,19 @@ function route() {
     const previewValue = pendingPreview?.id === id ? pendingPreview.value : undefined;
     pendingPreview = null;
     startTrial(next, previewValue);
+    detachGuide = setupStepGuide();
     $('#go-steps').onclick = () => {
+      if (!$('#step-guide').hidden) {
+        $('#step-text').focus({preventScroll:true});
+        $('#step-guide').scrollIntoView({block:'start'});
+        return;
+      }
       $('#lab-steps').open = true;
       $('#compare-title').focus();
       $('.comparison').scrollIntoView({block:'start'});
     };
     $('#print-working')?.addEventListener('click', () => window.print());
-    setupComparison();
+    setupComparison(next.id);
     window.scrollTo({top: 0, behavior: 'instant'});
     $('#sim-title').focus({preventScroll: true});
     return;
@@ -15380,7 +15563,7 @@ function route() {
   activeExperiment = null;
   if (document.fullscreenElement === simulation) document.exitFullscreen().catch(() => {});
   simulation.hidden = true;
-  // Drop the trial, capture canvases and readings when returning to the catalogue.
+  // Release the live trial. Captures belong to the lab for this page session.
   if (returned) simContent.replaceChildren();
   catalogue.hidden = false;
   if (!stem && cardArtPending) drawCardArt();
@@ -15406,7 +15589,7 @@ async function shareLab(experiment) {
   const title = document.title;
   const status = $('#share-status');
   const manual = $('#manual-share');
-  status.textContent = '';
+  status.textContent = 'Shared links open with default settings and no observations.';
   manual.hidden = true;
   if (typeof navigator.share === 'function') {
     try {
@@ -15419,7 +15602,7 @@ async function shareLab(experiment) {
   if (activeExperiment !== experiment || !status.isConnected) return;
   try {
     await navigator.clipboard.writeText(url.href);
-    status.textContent = 'Link copied';
+    status.textContent = 'Link copied. Opens with default settings and no observations.';
   } catch {
     if (activeExperiment !== experiment || !manual.isConnected) return;
     manual.hidden = false;

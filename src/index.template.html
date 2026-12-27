@@ -48,7 +48,7 @@
           <h2 id="hero-title"><span>Where did the</span> <em>Moon go?</em></h2>
           <p class="exhibit-intro" id="hero-intro">Slide through a lunar month and watch sunlight trace the Moon’s surface.</p>
           <div class="exhibit-actions">
-            <a class="exhibit-open" href="#moon-phases" id="hero-open">Open full lab <span aria-hidden="true">↗</span></a>
+            <a class="exhibit-open" href="#moon-phases" id="hero-open">Open full lab <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13 13 3M3 3h10v10"/></svg></a>
             <a class="exhibit-browse" href="#nsw-labs">Browse labs <span aria-hidden="true">↓</span></a>
           </div>
         </div>
@@ -83,9 +83,10 @@
       <div class="library-heading"><div><h2 id="stem-title">STEM explorations</h2><p>Independent maths and science activities for classroom investigations.</p></div>
         <p class="result-count" id="stem-count" role="status"></p></div>
       <div class="toolbar"><label class="focus-filter"><span class="sr-only">Subject</span><select id="stem-subject"><option value="">All subjects</option><option>Mathematics</option><option>Science</option></select></label>
-        <label class="search"><span class="sr-only">Search STEM explorations</span><span class="search-mark" aria-hidden="true"></span><input id="stem-search" type="search" placeholder="Find a topic…"></label></div>
+        <label class="search"><span class="sr-only">Search all 100 labs</span><span class="search-mark" aria-hidden="true"></span><input id="stem-search" type="search" placeholder="Search all 100 labs"></label></div>
       <div class="cards" id="stem-cards"></div>
-      <div class="no-results" id="stem-empty" hidden><p>No matching activities.</p><button id="stem-clear" class="button">Clear search and filter</button></div>
+      <h3 class="other-collection" hidden></h3>
+      <div class="no-results" id="stem-empty" hidden><p>No matches. Try a shorter topic or clear the filters.</p><button id="stem-clear" class="button">Clear search and filter</button></div>
     </section>
     <section class="library" id="nsw-labs" aria-labelledby="library-title" tabindex="-1">
       <div class="library-heading">
@@ -95,16 +96,18 @@
       <div class="toolbar">
         <div class="filters" id="filters" role="group" aria-label="Year level"></div>
         <div class="toolbar-inputs">
+          <label class="focus-filter mobile-year"><span class="sr-only">Year level</span><select id="year-select"></select></label>
           <label class="focus-filter" id="course-filter-wrap" hidden><span class="sr-only" id="course-filter-label">Year 11 course</span><select id="course-filter"></select></label>
           <label class="focus-filter"><span class="sr-only">Topic or syllabus focus area</span><select id="focus-filter"></select></label>
           <label class="search">
-            <span class="sr-only">Search simulations</span><span class="search-mark" aria-hidden="true"></span>
-            <input id="search" type="search" placeholder="Stage, topic or outcome…">
+            <span class="sr-only">Search all 100 labs</span><span class="search-mark" aria-hidden="true"></span>
+            <input id="search" type="search" placeholder="Search all 100 labs">
           </label>
         </div>
       </div>
       <div class="cards" id="cards"></div>
-      <div class="no-results" id="no-results" hidden><p>No simulations match your search and filter.</p><button class="button" id="clear-filters" type="button">Clear search and filter</button></div>
+      <h3 class="other-collection" hidden></h3>
+      <div class="no-results" id="no-results" hidden><p>No matches. Try a shorter topic or clear the filters.</p><button class="button" id="clear-filters" type="button">Clear search and filter</button></div>
       <noscript><p>This page needs JavaScript enabled to run the scientific simulations.</p></noscript>
     </section>
   </main>
@@ -140,7 +143,7 @@
   <p>The <a href="https://github.com/ikelaiah/fieldwork-science/blob/main/tasks/lesson-review.md" target="_blank" rel="noopener noreferrer">lesson review</a> lists NSW syllabus connections, examples and model limits for all 100 labs. Project checks cover selected calculations and browser behaviour. They do not establish independent classroom validation.</p>
   <p><a href="https://github.com/ikelaiah/fieldwork-science/issues" target="_blank" rel="noopener noreferrer">Report an error on GitHub</a> with the lab name, settings and expected result. Reports are public. Leave out student details.</p>
   <h3>Privacy and school IT</h3>
-  <p>No accounts, advertising or analytics. The app keeps searches, settings and observations in the open page. It does not transmit them or create persistent student records. Leaving a lab removes its trial and captures from the page.</p>
+  <p>No accounts, advertising or analytics. The app keeps searches, settings and observations in the open page. It does not transmit them or create persistent student records. Leaving a lab resets its controls. Captures stay in this tab while you browse labs. Reloading or closing the page clears them.</p>
   <p><strong>Share lab</strong> shares only the lab link and title, or copies the link. Printed worksheets and PDFs include the current trial.</p>
   <p>GitHub Pages logs visitor IP addresses for security. External sites have their own privacy practices. Use <strong>Download HTML</strong> in the catalogue footer to run all labs locally. External links need internet access.</p>
   <p>NSW public school staff should check Software Hub approval and consent conditions, then check student web filtering separately. Other schools should follow their own procedures.</p>

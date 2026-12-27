@@ -19,22 +19,5 @@ function prepareStemLibrary() {
   for(const image of [...Object.values(galleryStills),...Object.values(stemPhotos),photo,solarPhoto,expansionAssets.earth]) {
     if(!hasImage(image))image.addEventListener('load',queuePreviews,{once:true});
   }
-  const search=$('#stem-search'),subject=$('#stem-subject');
-  function filter() {
-    const words=search.value.toLowerCase().trim().split(/\s+/);
-    let count=0;
-    stemLabs.forEach((lab,i)=>{
-      const text=[lab.name,lab.sourceTopic,lab.topic,lab.subject,lab.summary,lab.keywords,worksheetSearch(lab.id)].join(' ').toLowerCase();
-      const show=(!subject.value||subject.value===lab.subject)&&words.every(word=>text.includes(word));
-      host.children[i].hidden=!show;
-      if(show)count++;
-    });
-    $('#stem-count').textContent=count+' simulation'+(count===1?'':'s');
-    $('#stem-empty').hidden=count>0;
-  }
-  search.addEventListener('input',filter);
-  subject.addEventListener('change',filter);
-  $('#stem-clear').addEventListener('click',()=>{subject.value='';search.value='';filter();search.focus();});
   host.addEventListener('click',e=>{const a=e.target.closest('a');if(a)lastCard=a;});
-  filter();
 }

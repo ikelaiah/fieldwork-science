@@ -21,20 +21,28 @@ function syllabusEdition(experiment) {
   return experiment.edition;
 }
 
+const guideTitles = new Map();
+function searchText(text) {
+  return text.toLowerCase().replace(/[-‐‑–—]+/g, ' ');
+}
+
 function catalogueQuery(query) {
   const stages = [];
-  const words = query.toLowerCase().replace(/\bstage\s*(\d+)\b/g, (_, number) => {
+  const words = searchText(query).replace(/\bstage\s*(\d+)\b/g, (_, number) => {
     stages.push(Number(number));
     return ' ';
   }).trim().split(/\s+/);
   return experiment => {
-    if (stages.some(stage => stage !== nswStage(experiment))) return false;
+    if (stages.some(stage => experiment.stem || stage !== nswStage(experiment))) return false;
     const details = [
-      'Year', experiment.year, experiment.name, experiment.topic, experiment.summary,
-      experiment.code, experiment.course, syllabusEdition(experiment), experiment.alternate?.edition,
+      experiment.id, guideTitles.get(experiment.id), experiment.name, experiment.topic,
+      experiment.summary, experiment.sourceTopic, experiment.subject,
+      experiment.stem ? 'STEM' : 'NSW Year ' + experiment.year,
+      experiment.code, experiment.course, experiment.stem ? null : syllabusEdition(experiment), experiment.alternate?.edition,
       experiment.alternate?.code, experiment.keywords, worksheetSearch(experiment.id)
-    ].join(' ').toLowerCase();
-    return words.every(word => details.includes(word));
+    ].join(' ');
+    const text = searchText(details);
+    return words.every(word => text.includes(word));
   };
 }
 
@@ -71,6 +79,11 @@ function updateCourseOptions() {
 
 function setUpCatalogue() {
   const years = [['all', 'All years'], ...[4, 5, 6, 7, 8, 9, 10, 11, 12].map(year => [String(year), `Year ${year}`])];
+  for (const guide of document.querySelectorAll('[data-guide]')) {
+    guideTitles.set(guide.dataset.guide, guide.querySelector('h3').textContent.trim());
+  }
+  const yearSelect = $('#year-select');
+  for (const [year, label] of years) yearSelect.add(new Option(label, year));
   filterBox.innerHTML = years.map(([year, label]) =>
     `<button class="filter" type="button" data-year="${year}" aria-pressed="false">${label}</button>`
   ).join('');
@@ -91,12 +104,17 @@ function setUpCatalogue() {
   filterBox.addEventListener('click', event => {
     const option = event.target.closest('button[data-year]');
     if (!option) return;
-    if (selectedYear !== option.dataset.year) selectedCourse = '';
-    selectedYear = option.dataset.year;
+    yearSelect.value = option.dataset.year;
+    changeYear();
+  });
+  yearSelect.addEventListener('change', changeYear);
+  function changeYear() {
+    if (selectedYear !== yearSelect.value) selectedCourse = '';
+    selectedYear = yearSelect.value;
     updateCourseOptions();
     updateFocusOptions();
     updateCatalogue();
-  });
+  }
   courseSelect.addEventListener('change', () => {
     selectedCourse = courseSelect.value;
     updateFocusOptions();
@@ -106,16 +124,33 @@ function setUpCatalogue() {
     selectedTopic = topicSelect.value;
     updateCatalogue();
   });
-  search.addEventListener('input', updateCatalogue);
+  for (const input of [search, $('#stem-search')]) {
+    input.addEventListener('input', () => {
+      search.value = $('#stem-search').value = input.value;
+      updateCatalogue();
+    });
+  }
+  $('#stem-subject').addEventListener('change', updateCatalogue);
+  $('#stem-clear').addEventListener('click', () => {
+    if (!$('#stem-subject').value) $('#stem-search').value = '';
+    $('#stem-subject').value = '';
+    resetSearch($('#stem-search'));
+  });
+  function resetSearch(input) {
+    // When a scoped search fails, remove the filters first and keep the question.
+    if (!input.value.trim()) search.value = $('#stem-search').value = '';
+    updateCatalogue();
+    input.focus();
+  }
   $('#clear-filters').addEventListener('click', () => {
+    if (selectedYear === 'all' && !selectedTopic && !selectedCourse) search.value = '';
     selectedYear = 'all';
     selectedTopic = '';
     selectedCourse = '';
     updateCourseOptions();
-    search.value = '';
+    yearSelect.value = 'all';
     updateFocusOptions();
-    updateCatalogue();
-    search.focus();
+    resetSearch(search);
   });
   cardBox.addEventListener('click', event => {
     const card = event.target.closest('.card');
@@ -130,16 +165,56 @@ function updateCatalogue() {
   for (const button of filterBox.children) {
     button.setAttribute('aria-pressed', String(button.dataset.year === selectedYear));
   }
-  let matching = 0;
-  experiments.forEach((experiment, index) => {
-    const visible = (selectedYear === 'all' || String(experiment.year) === selectedYear)
-      && (!selectedTopic || experiment.topic === selectedTopic)
-      && (!selectedCourse || experiment.course === selectedCourse)
-      && matches(experiment);
-    cardBox.children[index].hidden = !visible;
-    if (visible) matching++;
-  });
-  $('#no-results').hidden = matching !== 0;
-  const countText = `${matching} simulation${matching === 1 ? '' : 's'}`;
-  if ($('#result-count').textContent !== countText) $('#result-count').textContent = countText;
+  const nsw = $('#nsw-labs');
+  const stem = $('#stem-library');
+  const inStem = !stem.hidden;
+  const active = inStem ? stem : nsw;
+  const subject = $('#stem-subject').value;
+  const scoped = inStem ? !!subject : selectedYear !== 'all' || !!selectedTopic || !!selectedCourse;
+  const globalSearch = !!search.value.trim() && !scoped;
+  const input = inStem ? $('#stem-search') : search;
+  input.placeholder = scoped ? 'Search filtered labs' : 'Search all 100 labs';
+  input.closest('label').querySelector('.sr-only').textContent = input.placeholder;
+  if (inStem || globalSearch) prepareStemLibrary();
+
+  // Move the actual grids so thumbnails, keyboard focus and card handlers stay intact.
+  const stemBox = $('#stem-cards');
+  const other = inStem ? cardBox : stemBox;
+  const heading = $('.other-collection', active);
+  const primary = inStem ? stemBox : cardBox;
+  if (primary.parentNode !== active) heading.before(primary);
+  if (globalSearch) {
+    if (other.parentNode !== active) heading.after(other);
+    if (cardArtPending) drawCardArt();
+  } else {
+    if (other.parentNode === active) $('.other-collection', inStem ? nsw : stem).before(other);
+  }
+  function filterCards(labs, grid, passesFilter) {
+    let count = 0;
+    labs.forEach((lab, index) => {
+      const visible = matches(lab) && (!scoped || passesFilter(lab));
+      grid.children[index].hidden = !visible;
+      if (visible) count++;
+    });
+    return count;
+  }
+  const nswCount = inStem && !globalSearch ? 0 : filterCards(experiments, cardBox, lab =>
+    (selectedYear === 'all' || String(lab.year) === selectedYear)
+    && (!selectedTopic || lab.topic === selectedTopic)
+    && (!selectedCourse || lab.course === selectedCourse));
+  const stemCount = !inStem && !globalSearch ? 0 : filterCards(stemLabs, stemBox, lab => lab.subject === subject);
+  const extra = inStem ? nswCount : stemCount;
+  heading.hidden = !extra;
+  heading.textContent = inStem ? 'NSW science' : 'STEM explorations';
+  const count = nswCount + stemCount;
+  const empty = $('.no-results', active);
+  empty.hidden = count !== 0;
+  if (!count) {
+    const broaden = scoped && !!search.value.trim();
+    $('p', empty).textContent = broaden ? 'No matches with these filters.' : 'No matches. Try a shorter topic or a different spelling.';
+    $('button', empty).textContent = broaden ? 'Search all 100 labs' : 'Clear search and filters';
+  }
+  const label = count + (count === 1 ? ' simulation' : ' simulations') + (globalSearch ? ' across both collections' : '');
+  const status = $('.result-count', active);
+  if (status.textContent !== label) status.textContent = label;
 }

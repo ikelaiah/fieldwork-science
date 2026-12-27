@@ -3,6 +3,7 @@ const simulation = $('#simulation');
 const simContent = $('#sim-content');
 let activeExperiment = null;
 let cleanupSimulation = null;
+let detachGuide;
 let lastCard = null;
 let focusLibraryAfterClose = false;
 
@@ -38,7 +39,9 @@ function startTrial(experiment, previewValue) {
     reset.onclick = () => {
       stopTrial();
       // Rebuild just the experiment. The comparison and its canvases stay intact.
+      const guide = $('#step-guide');
       grid.innerHTML = initialMarkup;
+      $('#step-guide').replaceWith(guide);
       setup();
       $('#trial-reset').focus();
       $('#capture-status').textContent = 'Trial reset. Captured observations unchanged.';
@@ -59,10 +62,14 @@ function route() {
   $('#stem-library').hidden = !stem;
   $('#nsw-nav').setAttribute('aria-current', stem ? 'false' : 'page');
   $('#stem-nav').setAttribute('aria-current', stem ? 'page' : 'false');
-  if (stem && !next) prepareStemLibrary();
-  $('.back').href = libraryHash;
+  if (!next) updateCatalogue();
+  $('.back').href = lastCard?.hash === location.hash ? '#' + lastCard.closest('.library').id : libraryHash;
   if (next && activeExperiment === next) return;
   stopTrial();
+  // A cached picture must not retain its old controls or the rest of the simulation DOM.
+  for (const canvas of simContent.querySelectorAll('.capture-gallery canvas')) canvas.remove();
+  detachGuide?.();
+  detachGuide = null;
 
   if (next) {
     suspendLandingPreview();
@@ -78,13 +85,19 @@ function route() {
     const previewValue = pendingPreview?.id === id ? pendingPreview.value : undefined;
     pendingPreview = null;
     startTrial(next, previewValue);
+    detachGuide = setupStepGuide();
     $('#go-steps').onclick = () => {
+      if (!$('#step-guide').hidden) {
+        $('#step-text').focus({preventScroll:true});
+        $('#step-guide').scrollIntoView({block:'start'});
+        return;
+      }
       $('#lab-steps').open = true;
       $('#compare-title').focus();
       $('.comparison').scrollIntoView({block:'start'});
     };
     $('#print-working')?.addEventListener('click', () => window.print());
-    setupComparison();
+    setupComparison(next.id);
     window.scrollTo({top: 0, behavior: 'instant'});
     $('#sim-title').focus({preventScroll: true});
     return;
@@ -94,7 +107,7 @@ function route() {
   activeExperiment = null;
   if (document.fullscreenElement === simulation) document.exitFullscreen().catch(() => {});
   simulation.hidden = true;
-  // Drop the trial, capture canvases and readings when returning to the catalogue.
+  // Release the live trial. Captures belong to the lab for this page session.
   if (returned) simContent.replaceChildren();
   catalogue.hidden = false;
   if (!stem && cardArtPending) drawCardArt();
@@ -120,7 +133,7 @@ async function shareLab(experiment) {
   const title = document.title;
   const status = $('#share-status');
   const manual = $('#manual-share');
-  status.textContent = '';
+  status.textContent = 'Shared links open with default settings and no observations.';
   manual.hidden = true;
   if (typeof navigator.share === 'function') {
     try {
@@ -133,7 +146,7 @@ async function shareLab(experiment) {
   if (activeExperiment !== experiment || !status.isConnected) return;
   try {
     await navigator.clipboard.writeText(url.href);
-    status.textContent = 'Link copied';
+    status.textContent = 'Link copied. Opens with default settings and no observations.';
   } catch {
     if (activeExperiment !== experiment || !manual.isConnected) return;
     manual.hidden = false;

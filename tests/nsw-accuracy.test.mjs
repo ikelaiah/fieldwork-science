@@ -134,3 +134,17 @@ test('the first 18 elements each have two distinct isotopes with the same neutra
     Array.from(masses, mass => `${symbol}-${mass}`).filter(isotope => unstable.has(isotope))
   ).join(','), 'Be-10,F-18,Na-22,Al-26,P-32');
 });
+
+test('both collections are searchable by title, guide terms and hyphenated identifiers', () => {
+  const {ctx, labs} = catalogueFixture();
+  const all = [...labs, ...runInContext('stemLabs', ctx)];
+  assert.equal(all.length, 100);
+  runInContext("guideTitles.set('double-slit', 'Double-slit interference')", ctx);
+  const find = query => all.filter(ctx.catalogueQuery(query)).map(lab => lab.id);
+  for (const lab of all) assert.ok(find(lab.name).includes(lab.id), lab.name);
+  for (const query of ['double slit', 'Double-slit interference', 'double‑slit', 'interference', 'two slits']) {
+    assert.ok(find(query).includes('double-slit'), query);
+  }
+  assert.equal(find('stage 6').length, 11);
+  assert.deepEqual(find('SC4-FOR-01'), ['forces-and-motion']);
+});

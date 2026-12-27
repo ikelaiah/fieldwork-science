@@ -59,9 +59,9 @@ export function guideLinks(pages, {nsw, stem}) {
         <h2 id="guide-heading">Online lesson guides</h2>
         <p>Explore worked examples from our ${nsw.length} NSW science lessons and ${stem.length} independent STEM explorations. Download the collection to run all ${nsw.length + stem.length} labs offline.</p>
       </div>
-${pages.map(({lab, title, subtitle, url}) => `      <article>
+${pages.map(({lab, title, subtitle, url}) => `      <article data-guide="${lab.id}">
         <p class="exhibit-subject">${escape(subtitle)}</p>
-        <h3><a href="${url}">${escape(title)} <span aria-hidden="true">↗</span></a></h3>
+        <h3><a href="${url}">${escape(title)} <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13 13 3M3 3h10v10"/></svg></a></h3>
         <p>${escape(lab.question)}</p>
         <a class="try-lab" href="#${lab.id}">Open simulation<span class="sr-only"> for ${escape(lab.name)}</span> <span aria-hidden="true">→</span></a>
       </article>`).join('\n')}
@@ -104,7 +104,7 @@ ${styles}</style>
       <p class="subject">${escape(subtitle)}</p>
       <h1 id="title">${escape(title)}</h1>
       <p class="question">${escape(lab.question)}</p>
-      <a class="launch" href="../../#${lab.id}">Open simulation <span aria-hidden="true">↗</span></a>
+      <a class="launch" href="../../#${lab.id}">Open simulation <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13 13 3M3 3h10v10"/></svg></a>
     </div>
     <figure>${diagram}<figcaption>${escape(guide.caption)}</figcaption></figure>
   </section>
