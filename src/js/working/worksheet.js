@@ -19,7 +19,7 @@ function worksheetMarkup(lab) {
   return `<section class="worksheet${maths ? ' maths-sheet' : ''}" aria-labelledby="worksheet-title">
     <div class="compare-head">
       <div><h2 id="worksheet-title" tabindex="-1"><span class="print-scope">Worksheet · </span>${maths ? 'Worked solution' : 'Worked calculations'}</h2>
-        <p>${maths ? lab.question : 'Check your readings. Round only your final answer.'}</p>
+        <p>${maths ? lab.question : moon ? 'Check your readings.' : 'Check your readings. Round only your final answer.'}</p>
         <p class="print-scope">${moon ? 'Choose what to include with the current trial.' : 'Print the current trial and its working, or save a PDF.'}</p>
         <label class="print-scope" id="print-pair-option" hidden><input type="checkbox" id="print-pair" checked> Include the A and B readings${moon ? ' and orbit' : ''}</label>
         ${moon ? '<label class="print-scope" id="print-maths-option"><input type="checkbox" id="print-maths" checked> Include worked calculations and terms</label>' : ''}
@@ -32,7 +32,7 @@ function worksheetMarkup(lab) {
     ${moon ? `<p id="moon-trial" class="print-scope"></p><p id="moon-cycle"></p>
       <button type="button" class="link-button" id="moon-maths" aria-expanded="false" aria-controls="calculation">Show calculation and terms</button>` : ''}
     <div id="calculation">
-      ${moon ? `<p id="moon-precision"></p><p><strong>Modulo</strong> keeps the days left after complete 29.5-day cycles. For example, day 29.5 starts a new cycle at day 0.</p>
+      ${moon ? `<p>Round only your final answer.</p><p id="moon-precision"></p><p><strong>Modulo</strong> keeps the days left after complete 29.5-day cycles. For example, day 29.5 starts a new cycle at day 0.</p>
         <p><strong>Cosine (cos)</strong> tells us how far the Moon lies towards the Sun along the Sun–Earth line, as a fraction of the orbit radius. At either quarter it is zero, so half the disc looks bright.</p>` : ''}
       <ol id="working-steps"></ol>
     </div>

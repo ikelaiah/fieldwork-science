@@ -78,6 +78,13 @@ function setupStepGuide(state) {
     $('#previous-step').disabled = index === 0;
     $('#next-step').disabled = index === steps.length - 1;
   }
+  $('#go-steps').onclick = () => {
+    const action = $('#choose-phase') && $('.compare-actions .primary');
+    // Return from manual browsing to the guided action named in the shortcut.
+    if (action) showStep(moonCaptureTarget(state)?.slot ?? 2);
+    (action || $('#step-text')).focus({preventScroll:true});
+    $('#step-guide').scrollIntoView({block:'start'});
+  };
   $('#previous-step').onclick = () => showStep(state.step - 1);
   $('#next-step').onclick = () => showStep(state.step + 1);
   $('#view-pair').onclick = () => {
@@ -230,9 +237,12 @@ function setupComparison(id) {
       if (state.hint?.phase === phase && phase) {
         warning = phase + ' selected. Choose Replace ' + (state.hint.slot ? 'B' : 'A') + '.';
       }
+      const target = moonCaptureTarget(state);
       primary = $('#' + moonCaptureAction(state, phase));
       suggest.hidden = primary !== suggest;
-      if (!suggest.hidden) suggest.textContent = 'Select ' + moonCaptureTarget(state).phase;
+      if (!suggest.hidden) suggest.textContent = 'Select ' + target.phase;
+      const step = target ? target.slot + 1 : 3;
+      $('#go-steps').textContent = `Go to step ${step} · ${primary.textContent}`;
     } else {
       primary = observations.length === 2 ? viewPair : capture;
     }
@@ -251,10 +261,14 @@ function setupComparison(id) {
     state.hint = comparisonHint(id, observations);
     refreshGuide(advance);
     const complete = observations.length === 2;
+    capture.textContent = ['Capture A', 'Capture B', 'Replace B'][observations.length];
     highlightAction();
     const option = $('#print-pair-option');
     if (option) option.hidden = !complete;
-    if (worksheetLink) worksheetLink.hidden = !observations.length;
+    if (worksheetLink) {
+      worksheetLink.hidden = !observations.length;
+      worksheetLink.textContent = complete ? 'Worksheet · Print options for A and B' : 'Worksheet and print options';
+    }
     // Keep the requested repair available even with the edit group collapsed.
     edit.hidden = !observations.length;
     edit.textContent = complete ? 'Edit captures' : 'Edit A';
@@ -264,13 +278,15 @@ function setupComparison(id) {
     if (state.hint?.slot !== 0) controls.push(replaceA.id);
     if (complete && state.hint?.slot !== 1) controls.push(capture.id);
     edit.setAttribute('aria-controls', controls.join(' '));
+    if (repeat && complete) capture.before(viewPair);
     if (state.hint?.slot === 0) replaceA.after(edit);
     else if (complete && state.hint?.slot !== 1) capture.before(edit);
+    else if (repeat && !complete) capture.after(viewPair, edit);
     else capture.after(edit);
+    if (repeat) capture.parentElement.classList.toggle('one-moon-capture', observations.length === 1);
     showEdits(false);
     for (const canvas of result.querySelectorAll('canvas')) canvas.remove();
     result.replaceChildren();
-    capture.textContent = ['Capture A', 'Capture B', 'Replace B'][observations.length];
     clear.textContent = complete ? 'Clear pair' : 'Clear A';
     undo.hidden = !state.previous;
     $('#view-pair').hidden = !observations.length;

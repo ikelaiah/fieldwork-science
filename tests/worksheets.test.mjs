@@ -446,3 +446,10 @@ test('Moon worksheet identifies captures by exact day before rounding', () => {
   assert.equal(label(7.4, pair), 'Current trial · First quarter · Day 7.4');
   assert.equal(label(7.375, [pair[0], pair[0]]), 'Current trial · First quarter · Day 7.4 · Matches A and B');
 });
+
+test('Moon rounding instructions appear only inside the calculation disclosure', () => {
+  const sheet = model.worksheetMarkup(nsw.find(lab => lab.id === 'moon-phases'));
+  const [intro, calculation] = sheet.split('<div id="calculation">');
+  assert.doesNotMatch(intro, /Round only/);
+  assert.match(calculation.split('</div>')[0], /Round only your final answer/);
+});

@@ -81,7 +81,7 @@ export function guideContent(guide, diagram) {
   const {lab, title, subtitle, steps, outcome, calculation} = guide;
   const [resource, resourceUrl] = lab.resource;
   const prediction = lab.id === 'moon-phases'
-    ? 'At first quarter the left half looks bright in this view. Which side do you expect to be bright at last quarter?'
+    ? 'In our Southern Hemisphere view, the left half looks bright at first quarter. Which side do you expect to be bright at last quarter?'
     : 'If you move the screen further from the slits, what will happen to the spacing between the bright bands?';
   return `<main>
   <section class="intro" aria-labelledby="title">

@@ -100,10 +100,6 @@ function route() {
       target.focus({preventScroll:true});
       target.scrollIntoView({block:'center'});
     };
-    $('#go-steps').onclick = () => {
-      $('#step-text').focus({preventScroll:true});
-      $('#step-guide').scrollIntoView({block:'start'});
-    };
     $('#print-working')?.addEventListener('click', () => window.print());
     const maths = $('#moon-maths');
     if (maths) maths.onclick = () => {

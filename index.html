@@ -467,7 +467,7 @@
   .readouts:has(.measure:nth-child(4)) {display:grid; grid-template-columns:repeat(2, minmax(0, 1fr));}
   .readouts:has(.measure:nth-child(4)) .measure:nth-child(odd) {border-left:0;}
   .readouts .measure:last-child:nth-child(odd) {grid-column:1/-1;}
-  .compare-actions {flex-wrap:wrap;}
+  .compare-actions.one-moon-capture .primary { flex-basis: 100%; }
   .capture-gallery {gap:5px;}
   .capture-gallery figure {padding:4px;}
   .capture-table {font-size:12px;}
@@ -835,7 +835,7 @@ summary { color: #235245; cursor: pointer; padding-block: 10px; font-weight: 650
     </div>
     <div class="prediction">
       <h2>Make a prediction</h2>
-      <p>At first quarter the left half looks bright in this view. Which side do you expect to be bright at last quarter?</p>
+      <p>In our Southern Hemisphere view, the left half looks bright at first quarter. Which side do you expect to be bright at last quarter?</p>
       <details>
         <summary>Check the diagram</summary>
         <figure><div class="phase-grid" role="img" aria-label="New Moon is dark, first quarter is lit on the left, full Moon is fully lit and last quarter is lit on the right.">
@@ -13360,8 +13360,20 @@ function updateCatalogue() {
     let count = 0;
     labs.forEach((lab, index) => {
       const visible = matches(lab) && (!scoped || passesFilter(lab));
-      grid.children[index].hidden = !visible;
-      if (visible) count++;
+      const card = grid.children[index];
+      card.hidden = !visible;
+      if (!visible) return;
+      count++;
+      const saved = labCaptures.get(lab.id)?.pair.length || 0;
+      if (saved || card.hasAttribute('data-saved')) {
+        const action = card.querySelector('.card-link');
+        card.toggleAttribute('data-saved', !!saved);
+        action.firstChild.textContent = saved
+          ? `Resume simulation · ${saved} observation${saved === 1 ? '' : 's'} saved `
+          : 'Open simulation ';
+        if (saved) action.removeAttribute('aria-hidden');
+        else if (grid === cardBox) action.setAttribute('aria-hidden', 'true');
+      }
     });
     return count;
   }
@@ -14074,6 +14086,13 @@ function setupStepGuide(state) {
     $('#previous-step').disabled = index === 0;
     $('#next-step').disabled = index === steps.length - 1;
   }
+  $('#go-steps').onclick = () => {
+    const action = $('#choose-phase') && $('.compare-actions .primary');
+    // Return from manual browsing to the guided action named in the shortcut.
+    if (action) showStep(moonCaptureTarget(state)?.slot ?? 2);
+    (action || $('#step-text')).focus({preventScroll:true});
+    $('#step-guide').scrollIntoView({block:'start'});
+  };
   $('#previous-step').onclick = () => showStep(state.step - 1);
   $('#next-step').onclick = () => showStep(state.step + 1);
   $('#view-pair').onclick = () => {
@@ -14226,9 +14245,12 @@ function setupComparison(id) {
       if (state.hint?.phase === phase && phase) {
         warning = phase + ' selected. Choose Replace ' + (state.hint.slot ? 'B' : 'A') + '.';
       }
+      const target = moonCaptureTarget(state);
       primary = $('#' + moonCaptureAction(state, phase));
       suggest.hidden = primary !== suggest;
-      if (!suggest.hidden) suggest.textContent = 'Select ' + moonCaptureTarget(state).phase;
+      if (!suggest.hidden) suggest.textContent = 'Select ' + target.phase;
+      const step = target ? target.slot + 1 : 3;
+      $('#go-steps').textContent = `Go to step ${step} · ${primary.textContent}`;
     } else {
       primary = observations.length === 2 ? viewPair : capture;
     }
@@ -14247,10 +14269,14 @@ function setupComparison(id) {
     state.hint = comparisonHint(id, observations);
     refreshGuide(advance);
     const complete = observations.length === 2;
+    capture.textContent = ['Capture A', 'Capture B', 'Replace B'][observations.length];
     highlightAction();
     const option = $('#print-pair-option');
     if (option) option.hidden = !complete;
-    if (worksheetLink) worksheetLink.hidden = !observations.length;
+    if (worksheetLink) {
+      worksheetLink.hidden = !observations.length;
+      worksheetLink.textContent = complete ? 'Worksheet · Print options for A and B' : 'Worksheet and print options';
+    }
     // Keep the requested repair available even with the edit group collapsed.
     edit.hidden = !observations.length;
     edit.textContent = complete ? 'Edit captures' : 'Edit A';
@@ -14260,13 +14286,15 @@ function setupComparison(id) {
     if (state.hint?.slot !== 0) controls.push(replaceA.id);
     if (complete && state.hint?.slot !== 1) controls.push(capture.id);
     edit.setAttribute('aria-controls', controls.join(' '));
+    if (repeat && complete) capture.before(viewPair);
     if (state.hint?.slot === 0) replaceA.after(edit);
     else if (complete && state.hint?.slot !== 1) capture.before(edit);
+    else if (repeat && !complete) capture.after(viewPair, edit);
     else capture.after(edit);
+    if (repeat) capture.parentElement.classList.toggle('one-moon-capture', observations.length === 1);
     showEdits(false);
     for (const canvas of result.querySelectorAll('canvas')) canvas.remove();
     result.replaceChildren();
-    capture.textContent = ['Capture A', 'Capture B', 'Replace B'][observations.length];
     clear.textContent = complete ? 'Clear pair' : 'Clear A';
     undo.hidden = !state.previous;
     $('#view-pair').hidden = !observations.length;
@@ -15661,7 +15689,7 @@ function worksheetMarkup(lab) {
   return `<section class="worksheet${maths ? ' maths-sheet' : ''}" aria-labelledby="worksheet-title">
     <div class="compare-head">
       <div><h2 id="worksheet-title" tabindex="-1"><span class="print-scope">Worksheet · </span>${maths ? 'Worked solution' : 'Worked calculations'}</h2>
-        <p>${maths ? lab.question : 'Check your readings. Round only your final answer.'}</p>
+        <p>${maths ? lab.question : moon ? 'Check your readings.' : 'Check your readings. Round only your final answer.'}</p>
         <p class="print-scope">${moon ? 'Choose what to include with the current trial.' : 'Print the current trial and its working, or save a PDF.'}</p>
         <label class="print-scope" id="print-pair-option" hidden><input type="checkbox" id="print-pair" checked> Include the A and B readings${moon ? ' and orbit' : ''}</label>
         ${moon ? '<label class="print-scope" id="print-maths-option"><input type="checkbox" id="print-maths" checked> Include worked calculations and terms</label>' : ''}
@@ -15674,7 +15702,7 @@ function worksheetMarkup(lab) {
     ${moon ? `<p id="moon-trial" class="print-scope"></p><p id="moon-cycle"></p>
       <button type="button" class="link-button" id="moon-maths" aria-expanded="false" aria-controls="calculation">Show calculation and terms</button>` : ''}
     <div id="calculation">
-      ${moon ? `<p id="moon-precision"></p><p><strong>Modulo</strong> keeps the days left after complete 29.5-day cycles. For example, day 29.5 starts a new cycle at day 0.</p>
+      ${moon ? `<p>Round only your final answer.</p><p id="moon-precision"></p><p><strong>Modulo</strong> keeps the days left after complete 29.5-day cycles. For example, day 29.5 starts a new cycle at day 0.</p>
         <p><strong>Cosine (cos)</strong> tells us how far the Moon lies towards the Sun along the Sun–Earth line, as a fraction of the orbit radius. At either quarter it is zero, so half the disc looks bright.</p>` : ''}
       <ol id="working-steps"></ol>
     </div>
@@ -16339,10 +16367,6 @@ function route() {
       if (target.tagName !== 'SELECT') target.tabIndex = -1;
       target.focus({preventScroll:true});
       target.scrollIntoView({block:'center'});
-    };
-    $('#go-steps').onclick = () => {
-      $('#step-text').focus({preventScroll:true});
-      $('#step-guide').scrollIntoView({block:'start'});
     };
     $('#print-working')?.addEventListener('click', () => window.print());
     const maths = $('#moon-maths');

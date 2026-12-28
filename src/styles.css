@@ -444,7 +444,7 @@
   .readouts:has(.measure:nth-child(4)) {display:grid; grid-template-columns:repeat(2, minmax(0, 1fr));}
   .readouts:has(.measure:nth-child(4)) .measure:nth-child(odd) {border-left:0;}
   .readouts .measure:last-child:nth-child(odd) {grid-column:1/-1;}
-  .compare-actions {flex-wrap:wrap;}
+  .compare-actions.one-moon-capture .primary { flex-basis: 100%; }
   .capture-gallery {gap:5px;}
   .capture-gallery figure {padding:4px;}
   .capture-table {font-size:12px;}

@@ -227,8 +227,20 @@ function updateCatalogue() {
     let count = 0;
     labs.forEach((lab, index) => {
       const visible = matches(lab) && (!scoped || passesFilter(lab));
-      grid.children[index].hidden = !visible;
-      if (visible) count++;
+      const card = grid.children[index];
+      card.hidden = !visible;
+      if (!visible) return;
+      count++;
+      const saved = labCaptures.get(lab.id)?.pair.length || 0;
+      if (saved || card.hasAttribute('data-saved')) {
+        const action = card.querySelector('.card-link');
+        card.toggleAttribute('data-saved', !!saved);
+        action.firstChild.textContent = saved
+          ? `Resume simulation · ${saved} observation${saved === 1 ? '' : 's'} saved `
+          : 'Open simulation ';
+        if (saved) action.removeAttribute('aria-hidden');
+        else if (grid === cardBox) action.setAttribute('aria-hidden', 'true');
+      }
     });
     return count;
   }
