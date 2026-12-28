@@ -153,7 +153,7 @@ function setupMoon(previewDay = 0) {
     </div>
     <div class="control">
       <label for="choose-phase">Jump to a phase</label>
-      <select id="choose-phase">
+      <select id="choose-phase" aria-describedby="moon-view">
         <option value="">Choose a phase</option>
         ${phaseNames.map((name, index) => `<option value="${index}">${name}</option>`).join('')}
       </select>
@@ -182,11 +182,11 @@ function setupMoon(previewDay = 0) {
     const illuminated = `${Math.round(50 * (1 - Math.cos(angle)))}%`;
     slider.value = day.toFixed(1);
     const side = moonBrightSide(index);
-    const description = `${phase}. ${illuminated} illuminated. Bright area in this view: ${side}.`;
+    const description = `${phase}. ${illuminated} illuminated. Bright area in the Southern Hemisphere view: ${side}. ${moonGeometry(day)}`;
     slider.setAttribute('aria-valuetext', `Day ${day.toFixed(1)} of ${lunarMonth}`);
     if (view.textContent !== description) view.textContent = description;
     select.value = String(index);
-    writeMeasures([['Moon phase', phase], ['Lit portion seen from Earth', illuminated], ['Bright area in this view', side], ['Cycle day', day.toFixed(1)]], {day});
+    writeMeasures([['Moon phase', phase], ['Lit portion seen from Earth', illuminated], ['Bright area in this view', side], ['Cycle day', day.toFixed(1)]], {day}, description);
     drawMoonScene(ctx, day);
     return description;
   }

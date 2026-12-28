@@ -205,7 +205,7 @@ function updateCatalogue() {
   const stemCount = !inStem && !globalSearch ? 0 : filterCards(stemLabs, stemBox, lab => lab.subject === subject);
   const extra = inStem ? nswCount : stemCount;
   heading.hidden = !extra;
-  heading.textContent = inStem ? 'NSW science' : 'STEM explorations';
+  heading.textContent = inStem ? 'NSW labs' : 'STEM labs';
   const count = nswCount + stemCount;
   const empty = $('.no-results', active);
   empty.hidden = count !== 0;

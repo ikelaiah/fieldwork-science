@@ -61,6 +61,7 @@ function renderSimulation(experiment) {
   const investigation = steps
     ? `<details class="investigation-steps" id="lab-steps" open>
         <summary>Investigation steps</summary>
+        <button class="link-button" type="button" id="return-controls">Go to controls ↑</button>
         <ol>${steps.map(step => `<li>${step}</li>`).join('')}</ol>
       </details>`
     : '';
@@ -70,7 +71,8 @@ function renderSimulation(experiment) {
     <h1 tabindex="-1" id="sim-title">${experiment.name}</h1><p>${experiment.summary}</p></div>
     <div class="lab-share">
       <button type="button" class="link-button" id="go-steps" aria-controls="lab-steps">Investigation steps</button>
-      <button type="button" class="button" id="share-lab">Share lab</button>
+      <button type="button" class="button" id="share-lab" aria-describedby="share-scope">Share lab</button>
+      <p id="share-scope">Links open a fresh lab without your settings or observations.</p>
       <span role="status" id="share-status"></span>
       <label id="manual-share" hidden>Copy this lab link <input type="url" readonly></label>
     </div></div>
@@ -78,6 +80,7 @@ function renderSimulation(experiment) {
       <div class="scene">
         <div class="stage"><canvas id="scene" width="1440" height="840" aria-hidden="true"></canvas></div>
         <div class="readouts" id="readouts" role="region" tabindex="-1" aria-label="Simulation readings"></div>
+        ${experiment.id === 'moon-phases' ? '<button type="button" class="link-button" id="inspect-moon" aria-haspopup="dialog">Enlarge Moon views</button>' : ''}
         <details class="scene-description" hidden><summary>Scene in words</summary><p id="scene-text"></p></details>
       </div>
       <div class="instrument-panel">
@@ -96,20 +99,33 @@ function renderSimulation(experiment) {
     <section class="comparison" aria-labelledby="compare-title">
       <div class="compare-head">
         <div><h2 id="compare-title" tabindex="-1" aria-describedby="lab-question">Compare observations</h2><p id="lab-question">${experiment.question}</p></div>
-        <div class="compare-actions">
-          <button class="button primary" type="button" id="capture">Capture A</button>
-          <button class="button" type="button" id="clear-captures" hidden>Clear pair</button>
-          <button class="button" type="button" id="undo-captures" hidden>Undo</button>
-          <button type="button" class="link-button" id="view-pair" hidden>View captures</button>
+        <div class="capture-tools">
+          <div class="compare-actions">
+            <button class="button primary" type="button" id="capture">Capture A</button>
+            <button class="button" type="button" id="replace-a" hidden>Replace A</button>
+            <button class="button" type="button" id="clear-captures" hidden>Clear pair</button>
+            <button class="button" type="button" id="undo-captures" hidden>Undo</button>
+            <button type="button" class="link-button" id="view-pair" hidden>View captures</button>
+          </div>
+          <p role="status" id="capture-status"></p>
+          <p class="capture-note">Saved in this tab only. Reloading or closing clears captures.</p>
         </div>
       </div>
-      <p class="capture-note">Captures stay in this tab as you browse labs. Reloading or closing the page clears them.</p>
       <dialog id="enlarged" aria-labelledby="enlarged-title">
         <form method="dialog" class="about-heading"><h2 id="enlarged-title"></h2><button class="button" autofocus>Close</button></form>
-        <canvas width="720" height="420"></canvas>
+        <div class="zoom-tools">
+          ${experiment.id === 'moon-phases' ? `<label>View <select id="moon-panel">
+            <option value="both">Both views</option><option value="orbit">Orbit view</option><option value="earth">View from Earth</option>
+          </select></label>` : ''}
+          <button class="button" type="button" id="magnify" aria-pressed="false">2× zoom</button>
+        </div>
+        <div class="zoom-window" tabindex="0" role="region" aria-label="Diagram. Scroll to pan when zoomed.">
+          <canvas width="720" height="420" role="img"></canvas>
+        </div>
+        <p id="zoom-description"></p>
       </dialog>
       ${investigation}
-      <div id="comparison-result" tabindex="-1"></div><p role="status" id="capture-status" class="sr-only"></p>
+      <div id="comparison-result" tabindex="-1"></div>
     </section>
     ${worksheetMarkup(experiment)}
     <div class="sim-more">

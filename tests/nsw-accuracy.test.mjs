@@ -148,3 +148,21 @@ test('both collections are searchable by title, guide terms and hyphenated ident
   assert.equal(find('stage 6').length, 11);
   assert.deepEqual(find('SC4-FOR-01'), ['forces-and-motion']);
 });
+
+test('Moon descriptions distinguish the geometry of all eight positions', () => {
+  const positions = ['between', 'below and to the left', 'below Earth', 'below and to the right',
+    'opposite the Sun', 'above and to the right', 'above Earth', 'above and to the left'];
+  positions.forEach((position, index) => {
+    const description = model.moonGeometry(index * 29.5 / 8);
+    assert.ok(description.includes(position));
+    assert.match(description, /sunlight travels from left to right/);
+  });
+  assert.equal(model.moonGeometry(29.5), model.moonGeometry(0));
+});
+
+test('Moon worksheet separates the fraction of a cycle from the lit fraction', () => {
+  assert.match(model.moonCycleExplanation(7.4), /one quarter.*50%/);
+  assert.match(model.moonCycleExplanation(14.75), /halfway.*100%/);
+  assert.match(model.moonCycleExplanation(22.1), /three quarters.*50%/);
+  assert.match(model.moonCycleExplanation(29.5), /full cycle.*0%/);
+});

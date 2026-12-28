@@ -3,7 +3,7 @@ const simulation = $('#simulation');
 const simContent = $('#sim-content');
 let activeExperiment = null;
 let cleanupSimulation = null;
-let detachGuide;
+let detachComparison;
 let lastCard = null;
 let focusLibraryAfterClose = false;
 
@@ -64,12 +64,13 @@ function route() {
   $('#stem-nav').setAttribute('aria-current', stem ? 'page' : 'false');
   if (!next) updateCatalogue();
   $('.back').href = lastCard?.hash === location.hash ? '#' + lastCard.closest('.library').id : libraryHash;
+  $('#back-label').textContent = $('.back').hash === '#stem-library' ? 'STEM labs' : 'NSW labs';
   if (next && activeExperiment === next) return;
   stopTrial();
   // A cached picture must not retain its old controls or the rest of the simulation DOM.
   for (const canvas of simContent.querySelectorAll('.capture-gallery canvas')) canvas.remove();
-  detachGuide?.();
-  detachGuide = null;
+  detachComparison?.();
+  detachComparison = null;
 
   if (next) {
     suspendLandingPreview();
@@ -85,7 +86,13 @@ function route() {
     const previewValue = pendingPreview?.id === id ? pendingPreview.value : undefined;
     pendingPreview = null;
     startTrial(next, previewValue);
-    detachGuide = setupStepGuide();
+    detachComparison = setupComparison(next.id);
+    $('#return-controls').onclick = () => {
+      const target = $('#choose-phase') || $('#controls-title') || $('#controls');
+      if (target.tagName !== 'SELECT') target.tabIndex = -1;
+      target.focus({preventScroll:true});
+      target.scrollIntoView({block:'center'});
+    };
     $('#go-steps').onclick = () => {
       if (!$('#step-guide').hidden) {
         $('#step-text').focus({preventScroll:true});
@@ -97,7 +104,12 @@ function route() {
       $('.comparison').scrollIntoView({block:'start'});
     };
     $('#print-working')?.addEventListener('click', () => window.print());
-    setupComparison(next.id);
+    const maths = $('#moon-maths');
+    if (maths) maths.onclick = () => {
+      const open = maths.getAttribute('aria-expanded') !== 'true';
+      maths.setAttribute('aria-expanded', String(open));
+      maths.textContent = open ? 'Hide calculation and terms' : 'Show calculation and terms';
+    };
     window.scrollTo({top: 0, behavior: 'instant'});
     $('#sim-title').focus({preventScroll: true});
     return;

@@ -25,3 +25,33 @@ function moonPhaseIndex(day) {
   }
   return 7;
 }
+
+// Positions refer to the diagram, not compass directions in the observer’s sky.
+function moonGeometry(day) {
+  const positions = [
+    'between the Sun and Earth, to the left of Earth',
+    'below and to the left of Earth',
+    'below Earth, at a right angle to the Sun–Earth line',
+    'below and to the right of Earth',
+    'to the right of Earth, opposite the Sun',
+    'above and to the right of Earth',
+    'above Earth, at a right angle to the Sun–Earth line',
+    'above and to the left of Earth'
+  ];
+  const index = moonPhaseIndex(day);
+  const quarter = index === 2 || index === 6;
+  return `In the orbit diagram, sunlight travels from left to right. The Moon is ${positions[index]}. The half facing the Sun is lit.` +
+    (quarter ? ' At this angle the boundary between light and dark crosses the centre of the disc we see from Earth.' : '');
+}
+
+function moonCycleExplanation(day) {
+  const phase = moonPhaseIndex(day);
+  const fractions = {2: 'one quarter', 4: 'halfway', 6: 'three quarters'};
+  let progress;
+  if (day >= lunarMonth) progress = 'One full cycle is complete. The next cycle starts now.';
+  else if (phase === 0) progress = 'The cycle is starting at new Moon.';
+  else if (fractions[phase]) progress = `The Moon is ${fractions[phase]} through its cycle.`;
+  else progress = `About ${(100 * day / lunarMonth).toFixed(1)}% of the cycle has passed.`;
+  const lit = Math.round(50 * (1 - Math.cos(moonAngle(day))));
+  return `${progress} From Earth we see ${lit}% of the Moon’s disc lit.`;
+}

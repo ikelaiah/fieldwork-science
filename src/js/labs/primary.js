@@ -219,7 +219,7 @@ registerPrimaryLab({
   skill: 'PQU',
   name: 'Material circuit tester',
   topic: 'Electrical energy',
-  summary: 'Clip a sample into a simple circuit and use the lamp to test whether it conducts.',
+  summary: 'Test a sample in a circuit. Does the lamp light up?',
   question: 'Which materials complete the circuit when only the sample changes?',
   description: 'A conducting sample completes the path through the battery and lamp. An insulating sample leaves the lamp off. Compare samples of the same length in the same circuit.',
   model: 'The model uses a 3 V battery. The lamp’s resistance stays the same. The metals offer very little resistance to the flow of electricity compared with the lamp. Dry wood and plastic stop the flow in this model.',

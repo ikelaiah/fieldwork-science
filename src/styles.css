@@ -550,3 +550,33 @@
 @media print { #step-guide { display: none; } }
 .comparison #view-pair { display: none; }
 #view-pair { min-height: 40px; text-decoration: underline; }
+
+/* Keep the field-guide headline and short teaching prompts together. */
+#hero-title { text-wrap: balance; }
+#hero-title em { white-space: nowrap; }
+.library-heading p, .card-body p, .worksheet p, .capture-tools p { text-wrap: pretty; }
+#share-scope { grid-column: 1 / -1; max-width: 32ch; margin: 0; text-wrap: pretty; }
+.lab-share:has(#share-status:not(:empty)) #share-scope { display: none; }
+#capture-status:not(:empty) { color: #235245; font-weight: 650; margin-top: 8px; font-size: 14px; }
+.capture-tools .capture-note { font-size: 13px; margin-top: 5px; }
+#return-controls, #inspect-moon, #moon-maths { min-height: 42px; text-decoration: underline; text-underline-offset: 3px; }
+#inspect-moon { padding-inline: 14px; }
+#lab-steps li[aria-current="step"]::marker { color: #235245; font-weight: 750; }
+#moon-cycle { margin-top: 12px; font-weight: 650; color: #235245; }
+#calculation p { font-size: 14px; max-width: 68ch; margin-block: 6px; }
+@media screen {
+  #moon-maths[aria-expanded="false"] + #calculation { display: none; }
+}
+@media (max-width: 800px) {
+  #return-controls { display: none; }
+  .capture-tools .button { padding-inline: 10px; }
+}
+.zoom-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-block: 10px; }
+.zoom-tools select { min-height: 40px; border: 1px solid #807888; border-radius: 8px; padding: 4px; background: var(--white); color: var(--ink); }
+#magnify { color: var(--ink); }
+#magnify[aria-pressed="true"] { color: white; background: #235245; }
+.zoom-window { max-width: calc(60vh * var(--diagram-ratio)); margin-inline: auto; max-height: 60vh; overflow: auto; overscroll-behavior: contain; }
+#enlarged .zoom-window canvas { margin: 0; }
+#enlarged .magnified canvas { width: 200%; max-width: none; }
+#zoom-description { font-size: 14px; max-width: 68ch; text-wrap: pretty; }
+#zoom-description:empty { display: none; }

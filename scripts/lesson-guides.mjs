@@ -96,7 +96,7 @@ ${styles}</style>
 <body>
 <header><nav aria-label="Main navigation">
   <a class="brand" href="../../">Fieldwork Science</a>
-  <a href="../../#${library}">All ${lab.stem ? 'STEM explorations' : 'NSW labs'} <span aria-hidden="true">→</span></a>
+  <a href="../../#${library}">${lab.stem ? 'STEM labs' : 'NSW labs'} <span aria-hidden="true">→</span></a>
 </nav></header>
 <main>
   <section class="intro" aria-labelledby="title">

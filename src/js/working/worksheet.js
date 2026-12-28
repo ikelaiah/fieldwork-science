@@ -15,18 +15,25 @@ function worksheetLabel(id) {
 function worksheetMarkup(lab) {
   if (!worksheets[lab.id]) return '';
   const maths = Boolean(mathsWorking[lab.id]);
+  const moon = lab.id === 'moon-phases';
   return `<section class="worksheet${maths ? ' maths-sheet' : ''}" aria-labelledby="worksheet-title">
     <div class="compare-head">
       <div><h2 id="worksheet-title">${maths ? 'Worked solution' : 'Worked calculations'}</h2>
-        <p>${maths ? lab.question : 'Check the readings for this trial. Some values are rounded, so keep full precision until your final answer.'}</p>
-        <p class="print-scope">Print the current trial and its working. Record A and B separately before closing or reloading the page.</p>
+        <p>${maths ? lab.question : 'Check your readings. Round only your final answer.'}</p>
+        <p class="print-scope">Print this trial and its working. Save A and B separately before you reload or close the page.</p>
       </div>
       <button class="button" type="button" id="print-working">Print worksheet</button>
     </div>
     <p class="paper-only">Name ______________________________ &nbsp; Date ______________</p>
     <p id="working-inputs"></p>
     ${maths ? '<p class="maths-rounding">Keep full precision as you work. Decimal answers may be rounded.</p>' : ''}
-    <ol id="working-steps"></ol>
+    ${moon ? `<p id="moon-cycle"></p>
+      <button type="button" class="link-button" id="moon-maths" aria-expanded="false" aria-controls="calculation">Show calculation and terms</button>` : ''}
+    <div id="calculation">
+      ${moon ? `<p><strong>Modulo</strong> keeps the days left after complete 29.5-day cycles. For example, day 29.5 starts a new cycle at day 0.</p>
+        <p><strong>Cosine (cos)</strong> tells us how far the Moon lies towards the Sun along the Sun–Earth line, as a fraction of the orbit radius. At either quarter it is zero, so half the disc looks bright.</p>` : ''}
+      <ol id="working-steps"></ol>
+    </div>
     <div class="worksheet-notes">
       ${maths ? '' : `<p class="paper-only">${lab.question}</p>`}
       <h3>Your working (optional)</h3>
@@ -63,6 +70,11 @@ function motionWorking(u, a, t) {
 function updateWorksheet(lab, inputs) {
   const calculate = worksheets[lab.id];
   if (!calculate) return;
+  if (lab.id === 'moon-phases') {
+    const cycle = $('#moon-cycle');
+    const message = moonCycleExplanation(inputs.day);
+    if (cycle.textContent !== message) cycle.textContent = message;
+  }
   const steps = calculate(inputs).filter(Boolean);
   const list = $('#working-steps');
   const given = $('#working-inputs');
