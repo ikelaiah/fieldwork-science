@@ -70,7 +70,7 @@ function renderSimulation(experiment) {
     <div class="sim-heading"><div><span class="topic">${simulationTopic(experiment)}</span>
     <h1 tabindex="-1" id="sim-title">${experiment.name}</h1><p>${experiment.summary}</p></div>
     <div class="lab-share">
-      <button type="button" class="link-button" id="go-steps" aria-controls="lab-steps">Investigation steps</button>
+      <button type="button" class="link-button" id="go-steps" aria-controls="step-guide">Investigation steps</button>
       <button type="button" class="button" id="share-lab" aria-describedby="share-scope">Share lab</button>
       <p id="share-scope">Links open a fresh lab without your settings or observations.</p>
       <span role="status" id="share-status"></span>
@@ -84,12 +84,25 @@ function renderSimulation(experiment) {
         <details class="scene-description" hidden><summary>Scene in words</summary><p id="scene-text"></p></details>
       </div>
       <div class="instrument-panel">
-        <div id="step-guide" hidden>
+        <div id="step-guide">
           <p id="step-text" tabindex="-1" aria-live="polite"></p>
           <div class="step-nav">
             <button type="button" class="link-button" id="previous-step">Previous</button>
             <button type="button" class="link-button" id="next-step">Next step</button>
             <button type="button" class="link-button" id="view-model">View model</button>
+          </div>
+          <div class="capture-tools">
+            <div class="compare-actions">
+              <button class="button primary" type="button" id="capture">Capture A</button>
+              <button class="button" type="button" id="replace-a" hidden>Replace A</button>
+              <button class="button" type="button" id="clear-captures" hidden>Clear pair</button>
+              <button class="button" type="button" id="undo-captures" hidden>Undo</button>
+              <button type="button" class="button" id="view-pair" hidden>View captures</button>
+            </div>
+            <p role="status" id="capture-status"></p>
+            <p id="comparison-warning" role="status"></p>
+            <button type="button" class="link-button" id="suggest-phase" hidden></button>
+            <p class="capture-note">Saved in this tab only. Reloading or closing clears captures.</p>
           </div>
         </div>
         <section class="controls" id="controls" aria-labelledby="controls-title"></section>
@@ -99,17 +112,6 @@ function renderSimulation(experiment) {
     <section class="comparison" aria-labelledby="compare-title">
       <div class="compare-head">
         <div><h2 id="compare-title" tabindex="-1" aria-describedby="lab-question">Compare observations</h2><p id="lab-question">${experiment.question}</p></div>
-        <div class="capture-tools">
-          <div class="compare-actions">
-            <button class="button primary" type="button" id="capture">Capture A</button>
-            <button class="button" type="button" id="replace-a" hidden>Replace A</button>
-            <button class="button" type="button" id="clear-captures" hidden>Clear pair</button>
-            <button class="button" type="button" id="undo-captures" hidden>Undo</button>
-            <button type="button" class="link-button" id="view-pair" hidden>View captures</button>
-          </div>
-          <p role="status" id="capture-status"></p>
-          <p class="capture-note">Saved in this tab only. Reloading or closing clears captures.</p>
-        </div>
       </div>
       <dialog id="enlarged" aria-labelledby="enlarged-title">
         <form method="dialog" class="about-heading"><h2 id="enlarged-title"></h2><button class="button" autofocus>Close</button></form>
@@ -119,6 +121,7 @@ function renderSimulation(experiment) {
           </select></label>` : ''}
           <button class="button" type="button" id="magnify" aria-pressed="false">2× zoom</button>
         </div>
+        <p id="pan-hint" hidden>Swipe, scroll or focus the diagram and use the arrow keys to pan.</p>
         <div class="zoom-window" tabindex="0" role="region" aria-label="Diagram. Scroll to pan when zoomed.">
           <canvas width="720" height="420" role="img"></canvas>
         </div>

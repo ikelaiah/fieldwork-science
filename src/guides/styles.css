@@ -54,3 +54,10 @@ ol, li + li, p + p { margin-top: 16px; }
 .launch { align-items: center; }
 p, li { text-wrap: pretty; }
 .lesson p, .lesson li { max-width: 68ch; }
+.prediction { background: #edf3ef; padding: 22px; border-radius: 12px; }
+.prediction h2 { font-size: 28px; margin-bottom: 10px; }
+summary { color: #235245; cursor: pointer; padding-block: 10px; font-weight: 650; text-decoration: underline; text-underline-offset: .2em; }
+@media print {
+  details::details-content { content-visibility: visible; }
+  summary { display: none; }
+}

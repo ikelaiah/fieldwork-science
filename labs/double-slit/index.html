@@ -7,6 +7,7 @@
 <title>Double-slit interference — Independent STEM · Wave optics | Fieldwork Science</title>
 <meta name="description" content="Measure several bright-fringe intervals and infer the wavelength of an unknown light source. Try the free simulation and follow a worked example.">
 <link rel="canonical" href="https://ikelaiah.github.io/fieldwork-science/labs/double-slit/">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
 <style>
 * { box-sizing: border-box; }
 body {
@@ -64,6 +65,13 @@ ol, li + li, p + p { margin-top: 16px; }
 .launch { align-items: center; }
 p, li { text-wrap: pretty; }
 .lesson p, .lesson li { max-width: 68ch; }
+.prediction { background: #edf3ef; padding: 22px; border-radius: 12px; }
+.prediction h2 { font-size: 28px; margin-bottom: 10px; }
+summary { color: #235245; cursor: pointer; padding-block: 10px; font-weight: 650; text-decoration: underline; text-underline-offset: .2em; }
+@media print {
+  details::details-content { content-visibility: visible; }
+  summary { display: none; }
+}
 </style>
 </head>
 <body>
@@ -79,7 +87,12 @@ p, li { text-wrap: pretty; }
       <p class="question">Does changing the screen distance change your wavelength estimate?</p>
       <a class="launch" href="../../#double-slit">Open simulation <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13 13 3M3 3h10v10"/></svg></a>
     </div>
-    <figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 230" role="img" aria-label="Bright fringes spaced 2.4 millimetres apart. Cursor A is at zero and cursor B is at 12 millimetres.">
+    <div class="prediction">
+      <h2>Make a prediction</h2>
+      <p>If you move the screen further from the slits, what will happen to the spacing between the bright bands?</p>
+      <details>
+        <summary>Check the diagram</summary>
+        <figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 230" role="img" aria-label="Bright fringes spaced 2.4 millimetres apart. Cursor A is at zero and cursor B is at 12 millimetres.">
   <defs>
     <linearGradient id="light">
       <stop stop-color="#ffb153" stop-opacity="0"/>
@@ -101,6 +114,8 @@ p, li { text-wrap: pretty; }
   </g>
 </svg>
 <figcaption>Five intervals between six bright bands of orange light. The scale shows distance from the central maximum.</figcaption></figure>
+      </details>
+    </div>
   </section>
   <div class="lesson">
     <section>
@@ -114,9 +129,12 @@ p, li { text-wrap: pretty; }
     </section>
     <section>
       <h2>Worked example</h2>
-      <p>With a screen distance of 1 m, the span from A to B is 12 mm. Divide by five intervals to get a mean spacing of 2.4 mm. Convert the screen distance to 1,000 mm before calculating the wavelength.</p>
-      <p class="calculation">2.4 mm × 0.25 mm ÷ 1,000 mm = 0.0006 mm = 600 nm</p>
-      <p>Move the screen to 1.5 m. The same five intervals now span 18 mm. Move B to the new peak and repeat the calculation. The spacing and the screen distance both grow by half, so the wavelength stays at 600 nm.</p>
+      <details>
+        <summary>Reveal the working and explanation</summary>
+        <p>With a screen distance of 1 m, the span from A to B is 12 mm. Divide by five intervals to get a mean spacing of 2.4 mm. Convert the screen distance to 1,000 mm before calculating the wavelength.</p>
+        <p class="calculation">2.4 mm × 0.25 mm ÷ 1,000 mm = 0.0006 mm = 600 nm</p>
+        <p>Move the screen to 1.5 m. The same five intervals now span 18 mm. Move B to the new peak and repeat the calculation. The spacing and the screen distance both grow by half, so the wavelength stays at 600 nm.</p>
+      </details>
     </section>
   </div>
   <section class="notes">

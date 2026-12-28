@@ -3,6 +3,7 @@
 <html lang="en-AU">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAzMiAzMiI+CiAgPGNpcmNsZSBjeD0iMTYiIGN5PSIxNiIgcj0iMTYiIGZpbGw9IiMyMzUyNDUiLz4KICA8cGF0aCBkPSJNMTYgNHYyNE00IDE2aDI0TTEwIDEwbDEyIDEyTTEwIDIybDEyLTEyIiBzdHJva2U9IiNmZmY5ZWMiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+Cjwvc3ZnPgo=" type="image/svg+xml">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f8f7f3">
 <link rel="canonical" href="https://ikelaiah.github.io/fieldwork-science/">
@@ -229,7 +230,7 @@
   .nav-link { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 650; text-decoration: none; }
   .nav-link:hover, footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
   .eyebrow { font-size: 11px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
-  .library { padding-top: 39px; scroll-margin-top: 18px; }
+  .library { padding-top: 39px; scroll-margin-top: 60px; }
   .library h2 { font: 400 clamp(38px,5.6vw,90px)/1.02 var(--display); letter-spacing: -.06em; }
   .sim-more h2 { font: 400 clamp(33px, 4vw, 42px)/1.07 var(--display); letter-spacing: -.046em; }
   .library-heading { display: flex; justify-content: space-between; align-items: end; gap: 16px; }
@@ -514,7 +515,16 @@
   #working-steps li span, #working-steps li:has(strong:empty) span, #working-steps strong { grid-column:2; text-align:left; }
 }
 @media print {
-  .print-scope { display:none; }
+  .print-scope, .worksheet #print-pair-option { display:none; }
+  #simulation:has(#print-pair-option:not([hidden]) input:checked) .comparison {
+    display: block; border: 0; background: none; padding: 0; margin: 0 0 12pt; break-inside: avoid;
+  }
+  .comparison :is(.capture-gallery, .investigation-steps, dialog) { display: none; }
+  .comparison h2 { font-size: 14pt; }
+  .capture-table { font-size: 10pt; }
+  .capture-table th, .capture-table td { padding: 4pt; color: black; }
+  .capture-table tr { break-inside: avoid; }
+  #simulation:has(.worksheet) #readouts::before { content: "Current trial"; display: block; font-weight: bold; }
   body:has(#simulation:not([hidden]) .worksheet) { background:white; color:black; font-size:11pt; }
   #simulation:has(.worksheet) { min-height:0; overflow:visible; }
   #simulation:has(.worksheet) :is(.sim-top, .lab-share, .sim-heading p, .comparison, .sim-more, button) { display:none; }
@@ -570,8 +580,18 @@
   #enlarged h2 { font-size: 24px; }
 }
 @media print { #step-guide { display: none; } }
-.comparison #view-pair { display: none; }
-#view-pair { min-height: 40px; text-decoration: underline; }
+#view-pair.primary { order: -1; }
+#suggest-phase { min-height: 40px; text-decoration: underline; }
+#comparison-warning:not(:empty) { border-left: 3px solid #99622f; color: #623c1a; padding-left: 10px; margin-top: 8px; }
+#pan-hint { font-size: 14px; margin: 8px 0; }
+#moon-precision:empty { display: none; }
+#print-pair-option { padding-block: 8px; display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
+#print-pair { width: 18px; height: 18px; accent-color: #235245; }
+@media (max-width: 540px) {
+  .cards:not(:has(.card:not([hidden]) ~ .card:not([hidden]))) .card { grid-column: 1 / -1; }
+  .cards:not(:has(.card:not([hidden]) ~ .card:not([hidden]))) .year-chip { position: static; display: inline-block; margin: 6px 10px; }
+  .cards:not(:has(.card:not([hidden]) ~ .card:not([hidden]))) .card-art { overflow: visible; margin-bottom: 28px; }
+}
 
 /* Keep the field-guide headline and short teaching prompts together. */
 #hero-title { text-wrap: balance; }
@@ -13562,17 +13582,39 @@ function nextGuideStep(steps, current, count) {
   return Math.min(index + 1, steps.length - 1);
 }
 
+// Saved trials always remain available, even outside the suggested investigation.
+function comparisonHint(id, pair) {
+  const [a, b] = pair;
+  if (!a) return null;
+  if (id === 'moon-phases') {
+    const phases = ['First quarter', 'Last quarter'];
+    const slot = pair.findIndex((item, i) => item.readings.get('Moon phase') !== phases[i]);
+    if (slot !== -1) {
+      const letter = slot ? 'B' : 'A';
+      const same = b && a.readings.get('Moon phase') === b.readings.get('Moon phase');
+      return {slot, phase: phases[slot], message:
+        (same ? 'Both captures show the same phase. ' : '') +
+        `For this investigation, use ${phases[slot]} for ${letter}, then select Replace ${letter}.`};
+    }
+  }
+  if (b && a.readings.size && a.readings.size === b.readings.size &&
+      [...a.readings].every(([key, value]) => b.readings.get(key) === value) &&
+      a.settings.length === b.settings.length && a.settings.every((value, i) => value === b.settings[i])) {
+    return {message: 'Both trials have the same settings and readings. Change a variable and replace B, or keep the pair if you meant to repeat the trial.'};
+  }
+  return null;
+}
+
 function setupStepGuide(state) {
-  const guide = $('#step-guide');
-  const actions = $('.capture-tools');
   const items = Array.from(document.querySelectorAll('#lab-steps li'));
   const steps = items.map(item => item.textContent);
-  const mobile = matchMedia('(max-width: 800px)');
   function showStep(index) {
     state.step = index;
     items.forEach((item, i) => {
       item.textContent = steps[i].replace(/\b[Cc]apture ([AB])\b/g, (instruction, slot) => {
-        return state.pair[slot === 'A' ? 0 : 1] ? `[${slot} saved]` : instruction;
+        const number = slot === 'A' ? 0 : 1;
+        if (!state.pair[number]) return instruction;
+        return state.hint?.slot === number ? `Replace ${slot}` : `[${slot} saved]`;
       });
       if (i === index) item.setAttribute('aria-current', 'step');
       else item.removeAttribute('aria-current');
@@ -13580,11 +13622,6 @@ function setupStepGuide(state) {
     $('#step-text').textContent = `Step ${index + 1} of ${steps.length} · ${items[index].textContent}`;
     $('#previous-step').disabled = index === 0;
     $('#next-step').disabled = index === steps.length - 1;
-  }
-  function layout() {
-    guide.hidden = !mobile.matches || !steps.length;
-    (guide.hidden ? $('.comparison .compare-head') : guide).append(actions);
-    $('#go-steps').setAttribute('aria-controls', guide.hidden ? 'lab-steps' : 'step-guide');
   }
   $('#previous-step').onclick = () => showStep(state.step - 1);
   $('#next-step').onclick = () => showStep(state.step + 1);
@@ -13596,13 +13633,12 @@ function setupStepGuide(state) {
     $('#scene').scrollIntoView({block:'center'});
     $('#readouts').focus({preventScroll:true});
   };
-  layout();
-  mobile.addEventListener('change', layout);
-  return {
-    refresh(advance) {
-      if (steps.length) showStep(advance ? nextGuideStep(steps, state.step, state.pair.length) : state.step);
-    },
-    detach() { mobile.removeEventListener('change', layout); }
+  return function refresh(advance) {
+    if (advance && state.hint?.slot !== undefined) {
+      showStep(state.hint.slot);
+    } else {
+      showStep(advance && !state.hint ? nextGuideStep(steps, state.step, state.pair.length) : state.step);
+    }
   };
 }
 
@@ -13617,6 +13653,7 @@ function inspectDiagram(picture, title, description) {
   function setZoom(on) {
     zoom.setAttribute('aria-pressed', String(on));
     area.classList.toggle('magnified', on);
+    $('#pan-hint').hidden = !on;
     area.scrollLeft = (area.scrollWidth - area.clientWidth) / 2;
     area.scrollTop = (area.scrollHeight - area.clientHeight) / 2;
   }
@@ -13632,7 +13669,7 @@ function inspectDiagram(picture, title, description) {
     setZoom(false);
   }
   if (panel) {
-    panel.value = 'both';
+    panel.value = 'earth';
     panel.onchange = draw;
   }
   zoom.onclick = () => setZoom(!area.classList.contains('magnified'));
@@ -13652,7 +13689,15 @@ function setupComparison(id) {
   const undo = $('#undo-captures');
   const replaceA = $('#replace-a');
   const state = labCaptures.get(id) || {pair: [], previous: null, step: 0};
-  const guide = setupStepGuide(state);
+  const refreshGuide = setupStepGuide(state);
+  $('#suggest-phase').onclick = () => {
+    const select = $('#choose-phase');
+    select.value = String(phaseNames.indexOf(state.hint.phase));
+    select.dispatchEvent(new Event('change', {bubbles:true}));
+    const target = state.hint.slot ? capture : replaceA;
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'center'});
+  };
   const syncCapture = () => { replaceA.disabled = capture.disabled; };
   const observer = new MutationObserver(syncCapture);
   observer.observe(capture, {attributes:true, attributeFilter:['disabled']});
@@ -13693,7 +13738,18 @@ function setupComparison(id) {
   }
 
   function display(advance = false) {
-    guide.refresh(advance);
+    state.hint = comparisonHint(id, observations);
+    refreshGuide(advance);
+    const complete = observations.length === 2;
+    const viewPair = $('#view-pair');
+    viewPair.classList.toggle('primary', complete);
+    capture.classList.toggle('primary', !complete);
+    $('#comparison-warning').textContent = state.hint?.message || '';
+    const suggest = $('#suggest-phase');
+    suggest.hidden = !state.hint?.phase;
+    if (!suggest.hidden) suggest.textContent = 'Select ' + state.hint.phase;
+    const option = $('#print-pair-option');
+    if (option) option.hidden = !complete;
     replaceA.hidden = !observations.length;
     for (const canvas of result.querySelectorAll('canvas')) canvas.remove();
     result.replaceChildren();
@@ -13778,7 +13834,7 @@ function setupComparison(id) {
     if (replacing) backup();
     else state.previous = null;
     observations[index] = takeObservation();
-    display(!replacing);
+    display(!replacing || !!state.hint || id === 'moon-phases');
     status.textContent = (replacing ? `${index ? 'B' : 'A'} replaced. ` : '') + summary();
   }
   capture.onclick = () => save(observations.length ? 1 : 0);
@@ -13801,10 +13857,7 @@ function setupComparison(id) {
   });
   display();
   status.textContent = summary();
-  return () => {
-    observer.disconnect();
-    guide.detach();
-  };
+  return () => observer.disconnect();
 }
 
 // working/nsw.js
@@ -15083,7 +15136,8 @@ function worksheetMarkup(lab) {
     <div class="compare-head">
       <div><h2 id="worksheet-title">${maths ? 'Worked solution' : 'Worked calculations'}</h2>
         <p>${maths ? lab.question : 'Check your readings. Round only your final answer.'}</p>
-        <p class="print-scope">Print this trial and its working. Save A and B separately before you reload or close the page.</p>
+        <p class="print-scope">Print the current trial and its working, or save a PDF.</p>
+        <label class="print-scope" id="print-pair-option" hidden><input type="checkbox" id="print-pair" checked> Include the A and B readings</label>
       </div>
       <button class="button" type="button" id="print-working">Print worksheet</button>
     </div>
@@ -15093,7 +15147,7 @@ function worksheetMarkup(lab) {
     ${moon ? `<p id="moon-cycle"></p>
       <button type="button" class="link-button" id="moon-maths" aria-expanded="false" aria-controls="calculation">Show calculation and terms</button>` : ''}
     <div id="calculation">
-      ${moon ? `<p><strong>Modulo</strong> keeps the days left after complete 29.5-day cycles. For example, day 29.5 starts a new cycle at day 0.</p>
+      ${moon ? `<p id="moon-precision"></p><p><strong>Modulo</strong> keeps the days left after complete 29.5-day cycles. For example, day 29.5 starts a new cycle at day 0.</p>
         <p><strong>Cosine (cos)</strong> tells us how far the Moon lies towards the Sun along the Sun–Earth line, as a fraction of the orbit radius. At either quarter it is zero, so half the disc looks bright.</p>` : ''}
       <ol id="working-steps"></ol>
     </div>
@@ -15134,6 +15188,11 @@ function updateWorksheet(lab, inputs) {
   const calculate = worksheets[lab.id];
   if (!calculate) return;
   if (lab.id === 'moon-phases') {
+    const precision = $('#moon-precision');
+    const rounded = inputs.day.toFixed(1);
+    const note = Number(rounded) === inputs.day ? '' :
+      `The display rounds to day ${rounded}. The calculation uses day ${workNumber(inputs.day)} before rounding.`;
+    if (precision.textContent !== note) precision.textContent = note;
     const cycle = $('#moon-cycle');
     const message = moonCycleExplanation(inputs.day);
     if (cycle.textContent !== message) cycle.textContent = message;
@@ -15230,7 +15289,7 @@ function renderSimulation(experiment) {
     <div class="sim-heading"><div><span class="topic">${simulationTopic(experiment)}</span>
     <h1 tabindex="-1" id="sim-title">${experiment.name}</h1><p>${experiment.summary}</p></div>
     <div class="lab-share">
-      <button type="button" class="link-button" id="go-steps" aria-controls="lab-steps">Investigation steps</button>
+      <button type="button" class="link-button" id="go-steps" aria-controls="step-guide">Investigation steps</button>
       <button type="button" class="button" id="share-lab" aria-describedby="share-scope">Share lab</button>
       <p id="share-scope">Links open a fresh lab without your settings or observations.</p>
       <span role="status" id="share-status"></span>
@@ -15244,12 +15303,25 @@ function renderSimulation(experiment) {
         <details class="scene-description" hidden><summary>Scene in words</summary><p id="scene-text"></p></details>
       </div>
       <div class="instrument-panel">
-        <div id="step-guide" hidden>
+        <div id="step-guide">
           <p id="step-text" tabindex="-1" aria-live="polite"></p>
           <div class="step-nav">
             <button type="button" class="link-button" id="previous-step">Previous</button>
             <button type="button" class="link-button" id="next-step">Next step</button>
             <button type="button" class="link-button" id="view-model">View model</button>
+          </div>
+          <div class="capture-tools">
+            <div class="compare-actions">
+              <button class="button primary" type="button" id="capture">Capture A</button>
+              <button class="button" type="button" id="replace-a" hidden>Replace A</button>
+              <button class="button" type="button" id="clear-captures" hidden>Clear pair</button>
+              <button class="button" type="button" id="undo-captures" hidden>Undo</button>
+              <button type="button" class="button" id="view-pair" hidden>View captures</button>
+            </div>
+            <p role="status" id="capture-status"></p>
+            <p id="comparison-warning" role="status"></p>
+            <button type="button" class="link-button" id="suggest-phase" hidden></button>
+            <p class="capture-note">Saved in this tab only. Reloading or closing clears captures.</p>
           </div>
         </div>
         <section class="controls" id="controls" aria-labelledby="controls-title"></section>
@@ -15259,17 +15331,6 @@ function renderSimulation(experiment) {
     <section class="comparison" aria-labelledby="compare-title">
       <div class="compare-head">
         <div><h2 id="compare-title" tabindex="-1" aria-describedby="lab-question">Compare observations</h2><p id="lab-question">${experiment.question}</p></div>
-        <div class="capture-tools">
-          <div class="compare-actions">
-            <button class="button primary" type="button" id="capture">Capture A</button>
-            <button class="button" type="button" id="replace-a" hidden>Replace A</button>
-            <button class="button" type="button" id="clear-captures" hidden>Clear pair</button>
-            <button class="button" type="button" id="undo-captures" hidden>Undo</button>
-            <button type="button" class="link-button" id="view-pair" hidden>View captures</button>
-          </div>
-          <p role="status" id="capture-status"></p>
-          <p class="capture-note">Saved in this tab only. Reloading or closing clears captures.</p>
-        </div>
       </div>
       <dialog id="enlarged" aria-labelledby="enlarged-title">
         <form method="dialog" class="about-heading"><h2 id="enlarged-title"></h2><button class="button" autofocus>Close</button></form>
@@ -15279,6 +15340,7 @@ function renderSimulation(experiment) {
           </select></label>` : ''}
           <button class="button" type="button" id="magnify" aria-pressed="false">2× zoom</button>
         </div>
+        <p id="pan-hint" hidden>Swipe, scroll or focus the diagram and use the arrow keys to pan.</p>
         <div class="zoom-window" tabindex="0" role="region" aria-label="Diagram. Scroll to pan when zoomed.">
           <canvas width="720" height="420" role="img"></canvas>
         </div>
@@ -15696,7 +15758,13 @@ function route() {
   $('#nsw-nav').setAttribute('aria-current', stem ? 'false' : 'page');
   $('#stem-nav').setAttribute('aria-current', stem ? 'page' : 'false');
   if (!next) updateCatalogue();
-  $('.back').href = lastCard?.hash === location.hash ? '#' + lastCard.closest('.library').id : libraryHash;
+  // Keep only the collection on this history entry. Trial data stays in memory.
+  let origin = history.state?.collection;
+  if (next && lastCard?.hash === location.hash && !origin) {
+    origin = '#' + lastCard.closest('.library').id;
+    history.replaceState({...history.state, collection: origin}, '');
+  }
+  $('.back').href = origin === '#stem-library' || origin === '#nsw-labs' ? origin : libraryHash;
   $('#back-label').textContent = $('.back').hash === '#stem-library' ? 'STEM labs' : 'NSW labs';
   if (next && activeExperiment === next) return;
   stopTrial();
@@ -15727,14 +15795,8 @@ function route() {
       target.scrollIntoView({block:'center'});
     };
     $('#go-steps').onclick = () => {
-      if (!$('#step-guide').hidden) {
-        $('#step-text').focus({preventScroll:true});
-        $('#step-guide').scrollIntoView({block:'start'});
-        return;
-      }
-      $('#lab-steps').open = true;
-      $('#compare-title').focus();
-      $('.comparison').scrollIntoView({block:'start'});
+      $('#step-text').focus({preventScroll:true});
+      $('#step-guide').scrollIntoView({block:'start'});
     };
     $('#print-working')?.addEventListener('click', () => window.print());
     const maths = $('#moon-maths');
@@ -15763,7 +15825,11 @@ function route() {
   } else if (returned || focusLibraryAfterClose) {
     const destination = lastCard && !lastCard.hidden && library.contains(lastCard) ? lastCard : library;
     destination.focus({preventScroll: true});
-    destination.scrollIntoView({behavior: 'instant', block: destination === library ? 'start' : 'center'});
+    // Keep the collection switch visible when the returned card also fits on screen.
+    const firstRow = destination === library ||
+      destination.getBoundingClientRect().bottom - $('.collection-switch').getBoundingClientRect().top <= innerHeight;
+    if (firstRow) library.scrollIntoView({behavior:'instant', block:'start'});
+    else destination.scrollIntoView({behavior:'instant', block:'center'});
     lastCard = null;
     focusLibraryAfterClose = false;
   } else if (id === 'nsw-labs' || id === 'stem-library') {

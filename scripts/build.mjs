@@ -144,6 +144,8 @@ async function build() {
   const pages = lessonGuides(lessons);
   const guides = guideLinks(pages, lessons);
   let html = template.replace(`src="${coverPath}"`, `src="data:image/jpeg;base64,${cover.toString('base64')}"`);
+  const icon = await readFile(new URL('favicon.svg', root));
+  html = html.replace('href="favicon.svg"', `href="data:image/svg+xml;base64,${icon.toString('base64')}"`);
   for (const [name, content] of Object.entries({styles, guides, vendor, app})) {
     const marker = `<!-- ${name} -->\n`;
     if (html.split(marker).length !== 2) throw new Error(`Expected one ${name} marker in the HTML template.`);

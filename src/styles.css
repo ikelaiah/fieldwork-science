@@ -207,7 +207,7 @@
   .nav-link { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 650; text-decoration: none; }
   .nav-link:hover, footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
   .eyebrow { font-size: 11px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
-  .library { padding-top: 39px; scroll-margin-top: 18px; }
+  .library { padding-top: 39px; scroll-margin-top: 60px; }
   .library h2 { font: 400 clamp(38px,5.6vw,90px)/1.02 var(--display); letter-spacing: -.06em; }
   .sim-more h2 { font: 400 clamp(33px, 4vw, 42px)/1.07 var(--display); letter-spacing: -.046em; }
   .library-heading { display: flex; justify-content: space-between; align-items: end; gap: 16px; }
@@ -492,7 +492,16 @@
   #working-steps li span, #working-steps li:has(strong:empty) span, #working-steps strong { grid-column:2; text-align:left; }
 }
 @media print {
-  .print-scope { display:none; }
+  .print-scope, .worksheet #print-pair-option { display:none; }
+  #simulation:has(#print-pair-option:not([hidden]) input:checked) .comparison {
+    display: block; border: 0; background: none; padding: 0; margin: 0 0 12pt; break-inside: avoid;
+  }
+  .comparison :is(.capture-gallery, .investigation-steps, dialog) { display: none; }
+  .comparison h2 { font-size: 14pt; }
+  .capture-table { font-size: 10pt; }
+  .capture-table th, .capture-table td { padding: 4pt; color: black; }
+  .capture-table tr { break-inside: avoid; }
+  #simulation:has(.worksheet) #readouts::before { content: "Current trial"; display: block; font-weight: bold; }
   body:has(#simulation:not([hidden]) .worksheet) { background:white; color:black; font-size:11pt; }
   #simulation:has(.worksheet) { min-height:0; overflow:visible; }
   #simulation:has(.worksheet) :is(.sim-top, .lab-share, .sim-heading p, .comparison, .sim-more, button) { display:none; }
@@ -548,8 +557,18 @@
   #enlarged h2 { font-size: 24px; }
 }
 @media print { #step-guide { display: none; } }
-.comparison #view-pair { display: none; }
-#view-pair { min-height: 40px; text-decoration: underline; }
+#view-pair.primary { order: -1; }
+#suggest-phase { min-height: 40px; text-decoration: underline; }
+#comparison-warning:not(:empty) { border-left: 3px solid #99622f; color: #623c1a; padding-left: 10px; margin-top: 8px; }
+#pan-hint { font-size: 14px; margin: 8px 0; }
+#moon-precision:empty { display: none; }
+#print-pair-option { padding-block: 8px; display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
+#print-pair { width: 18px; height: 18px; accent-color: #235245; }
+@media (max-width: 540px) {
+  .cards:not(:has(.card:not([hidden]) ~ .card:not([hidden]))) .card { grid-column: 1 / -1; }
+  .cards:not(:has(.card:not([hidden]) ~ .card:not([hidden]))) .year-chip { position: static; display: inline-block; margin: 6px 10px; }
+  .cards:not(:has(.card:not([hidden]) ~ .card:not([hidden]))) .card-art { overflow: visible; margin-bottom: 28px; }
+}
 
 /* Keep the field-guide headline and short teaching prompts together. */
 #hero-title { text-wrap: balance; }

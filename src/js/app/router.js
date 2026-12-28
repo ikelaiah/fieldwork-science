@@ -63,7 +63,13 @@ function route() {
   $('#nsw-nav').setAttribute('aria-current', stem ? 'false' : 'page');
   $('#stem-nav').setAttribute('aria-current', stem ? 'page' : 'false');
   if (!next) updateCatalogue();
-  $('.back').href = lastCard?.hash === location.hash ? '#' + lastCard.closest('.library').id : libraryHash;
+  // Keep only the collection on this history entry. Trial data stays in memory.
+  let origin = history.state?.collection;
+  if (next && lastCard?.hash === location.hash && !origin) {
+    origin = '#' + lastCard.closest('.library').id;
+    history.replaceState({...history.state, collection: origin}, '');
+  }
+  $('.back').href = origin === '#stem-library' || origin === '#nsw-labs' ? origin : libraryHash;
   $('#back-label').textContent = $('.back').hash === '#stem-library' ? 'STEM labs' : 'NSW labs';
   if (next && activeExperiment === next) return;
   stopTrial();
@@ -94,14 +100,8 @@ function route() {
       target.scrollIntoView({block:'center'});
     };
     $('#go-steps').onclick = () => {
-      if (!$('#step-guide').hidden) {
-        $('#step-text').focus({preventScroll:true});
-        $('#step-guide').scrollIntoView({block:'start'});
-        return;
-      }
-      $('#lab-steps').open = true;
-      $('#compare-title').focus();
-      $('.comparison').scrollIntoView({block:'start'});
+      $('#step-text').focus({preventScroll:true});
+      $('#step-guide').scrollIntoView({block:'start'});
     };
     $('#print-working')?.addEventListener('click', () => window.print());
     const maths = $('#moon-maths');
@@ -130,7 +130,11 @@ function route() {
   } else if (returned || focusLibraryAfterClose) {
     const destination = lastCard && !lastCard.hidden && library.contains(lastCard) ? lastCard : library;
     destination.focus({preventScroll: true});
-    destination.scrollIntoView({behavior: 'instant', block: destination === library ? 'start' : 'center'});
+    // Keep the collection switch visible when the returned card also fits on screen.
+    const firstRow = destination === library ||
+      destination.getBoundingClientRect().bottom - $('.collection-switch').getBoundingClientRect().top <= innerHeight;
+    if (firstRow) library.scrollIntoView({behavior:'instant', block:'start'});
+    else destination.scrollIntoView({behavior:'instant', block:'center'});
     lastCard = null;
     focusLibraryAfterClose = false;
   } else if (id === 'nsw-labs' || id === 'stem-library') {

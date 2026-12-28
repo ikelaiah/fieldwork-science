@@ -28,3 +28,32 @@ test('optional captures leave manual steps alone and never advance past the end'
   assert.equal(next(['Capture a sample.', 'Compare.'], 0, 1), 0);
   assert.equal(next(steps['seedling-light-trial'], 2, 2), 2);
 });
+
+function trial(phase, day) {
+  return {readings:new Map([['Moon phase', phase], ['Cycle day', day]]), settings:[day]};
+}
+
+test('Moon guidance checks the requested phase in each slot and retains off-guide captures', () => {
+  const hint = pair => context.comparisonHint('moon-phases', pair);
+  const first = trial('First quarter', '7.4');
+  const last = trial('Last quarter', '22.1');
+  const newMoon = trial('New Moon', '0');
+  const pair = [newMoon, newMoon];
+  assert.equal(hint([]), null);
+  assert.equal(hint([first]), null);
+  assert.equal(hint([last]).phase, 'First quarter');
+  assert.match(hint(pair).message, /same phase/);
+  assert.deepEqual(pair, [newMoon, newMoon]);
+  assert.equal(hint([first, first]).slot, 1);
+  assert.equal(hint([first, newMoon]).phase, 'Last quarter');
+  assert.equal(hint([first, last]), null);
+});
+
+test('matching readings only trigger the repeat reminder with matching settings', () => {
+  const hint = pair => context.comparisonHint('forces-and-motion', pair);
+  const a = {settings:['Mass · 2 kg'], readings:new Map([['Speed','0 m/s']])};
+  assert.equal(hint([a]), null);
+  assert.match(hint([a, a]).message, /same settings and readings/);
+  assert.equal(hint([a, {...a, settings:['Mass · 4 kg']}]), null);
+  assert.equal(hint([a, {...a, readings:new Map([['Speed','1 m/s']])}]), null);
+});

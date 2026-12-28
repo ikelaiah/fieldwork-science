@@ -20,7 +20,8 @@ function worksheetMarkup(lab) {
     <div class="compare-head">
       <div><h2 id="worksheet-title">${maths ? 'Worked solution' : 'Worked calculations'}</h2>
         <p>${maths ? lab.question : 'Check your readings. Round only your final answer.'}</p>
-        <p class="print-scope">Print this trial and its working. Save A and B separately before you reload or close the page.</p>
+        <p class="print-scope">Print the current trial and its working, or save a PDF.</p>
+        <label class="print-scope" id="print-pair-option" hidden><input type="checkbox" id="print-pair" checked> Include the A and B readings</label>
       </div>
       <button class="button" type="button" id="print-working">Print worksheet</button>
     </div>
@@ -30,7 +31,7 @@ function worksheetMarkup(lab) {
     ${moon ? `<p id="moon-cycle"></p>
       <button type="button" class="link-button" id="moon-maths" aria-expanded="false" aria-controls="calculation">Show calculation and terms</button>` : ''}
     <div id="calculation">
-      ${moon ? `<p><strong>Modulo</strong> keeps the days left after complete 29.5-day cycles. For example, day 29.5 starts a new cycle at day 0.</p>
+      ${moon ? `<p id="moon-precision"></p><p><strong>Modulo</strong> keeps the days left after complete 29.5-day cycles. For example, day 29.5 starts a new cycle at day 0.</p>
         <p><strong>Cosine (cos)</strong> tells us how far the Moon lies towards the Sun along the Sun–Earth line, as a fraction of the orbit radius. At either quarter it is zero, so half the disc looks bright.</p>` : ''}
       <ol id="working-steps"></ol>
     </div>
@@ -71,6 +72,11 @@ function updateWorksheet(lab, inputs) {
   const calculate = worksheets[lab.id];
   if (!calculate) return;
   if (lab.id === 'moon-phases') {
+    const precision = $('#moon-precision');
+    const rounded = inputs.day.toFixed(1);
+    const note = Number(rounded) === inputs.day ? '' :
+      `The display rounds to day ${rounded}. The calculation uses day ${workNumber(inputs.day)} before rounding.`;
+    if (precision.textContent !== note) precision.textContent = note;
     const cycle = $('#moon-cycle');
     const message = moonCycleExplanation(inputs.day);
     if (cycle.textContent !== message) cycle.textContent = message;

@@ -10,17 +10,39 @@ function nextGuideStep(steps, current, count) {
   return Math.min(index + 1, steps.length - 1);
 }
 
+// Saved trials always remain available, even outside the suggested investigation.
+function comparisonHint(id, pair) {
+  const [a, b] = pair;
+  if (!a) return null;
+  if (id === 'moon-phases') {
+    const phases = ['First quarter', 'Last quarter'];
+    const slot = pair.findIndex((item, i) => item.readings.get('Moon phase') !== phases[i]);
+    if (slot !== -1) {
+      const letter = slot ? 'B' : 'A';
+      const same = b && a.readings.get('Moon phase') === b.readings.get('Moon phase');
+      return {slot, phase: phases[slot], message:
+        (same ? 'Both captures show the same phase. ' : '') +
+        `For this investigation, use ${phases[slot]} for ${letter}, then select Replace ${letter}.`};
+    }
+  }
+  if (b && a.readings.size && a.readings.size === b.readings.size &&
+      [...a.readings].every(([key, value]) => b.readings.get(key) === value) &&
+      a.settings.length === b.settings.length && a.settings.every((value, i) => value === b.settings[i])) {
+    return {message: 'Both trials have the same settings and readings. Change a variable and replace B, or keep the pair if you meant to repeat the trial.'};
+  }
+  return null;
+}
+
 function setupStepGuide(state) {
-  const guide = $('#step-guide');
-  const actions = $('.capture-tools');
   const items = Array.from(document.querySelectorAll('#lab-steps li'));
   const steps = items.map(item => item.textContent);
-  const mobile = matchMedia('(max-width: 800px)');
   function showStep(index) {
     state.step = index;
     items.forEach((item, i) => {
       item.textContent = steps[i].replace(/\b[Cc]apture ([AB])\b/g, (instruction, slot) => {
-        return state.pair[slot === 'A' ? 0 : 1] ? `[${slot} saved]` : instruction;
+        const number = slot === 'A' ? 0 : 1;
+        if (!state.pair[number]) return instruction;
+        return state.hint?.slot === number ? `Replace ${slot}` : `[${slot} saved]`;
       });
       if (i === index) item.setAttribute('aria-current', 'step');
       else item.removeAttribute('aria-current');
@@ -28,11 +50,6 @@ function setupStepGuide(state) {
     $('#step-text').textContent = `Step ${index + 1} of ${steps.length} · ${items[index].textContent}`;
     $('#previous-step').disabled = index === 0;
     $('#next-step').disabled = index === steps.length - 1;
-  }
-  function layout() {
-    guide.hidden = !mobile.matches || !steps.length;
-    (guide.hidden ? $('.comparison .compare-head') : guide).append(actions);
-    $('#go-steps').setAttribute('aria-controls', guide.hidden ? 'lab-steps' : 'step-guide');
   }
   $('#previous-step').onclick = () => showStep(state.step - 1);
   $('#next-step').onclick = () => showStep(state.step + 1);
@@ -44,13 +61,12 @@ function setupStepGuide(state) {
     $('#scene').scrollIntoView({block:'center'});
     $('#readouts').focus({preventScroll:true});
   };
-  layout();
-  mobile.addEventListener('change', layout);
-  return {
-    refresh(advance) {
-      if (steps.length) showStep(advance ? nextGuideStep(steps, state.step, state.pair.length) : state.step);
-    },
-    detach() { mobile.removeEventListener('change', layout); }
+  return function refresh(advance) {
+    if (advance && state.hint?.slot !== undefined) {
+      showStep(state.hint.slot);
+    } else {
+      showStep(advance && !state.hint ? nextGuideStep(steps, state.step, state.pair.length) : state.step);
+    }
   };
 }
 
@@ -65,6 +81,7 @@ function inspectDiagram(picture, title, description) {
   function setZoom(on) {
     zoom.setAttribute('aria-pressed', String(on));
     area.classList.toggle('magnified', on);
+    $('#pan-hint').hidden = !on;
     area.scrollLeft = (area.scrollWidth - area.clientWidth) / 2;
     area.scrollTop = (area.scrollHeight - area.clientHeight) / 2;
   }
@@ -80,7 +97,7 @@ function inspectDiagram(picture, title, description) {
     setZoom(false);
   }
   if (panel) {
-    panel.value = 'both';
+    panel.value = 'earth';
     panel.onchange = draw;
   }
   zoom.onclick = () => setZoom(!area.classList.contains('magnified'));
@@ -100,7 +117,15 @@ function setupComparison(id) {
   const undo = $('#undo-captures');
   const replaceA = $('#replace-a');
   const state = labCaptures.get(id) || {pair: [], previous: null, step: 0};
-  const guide = setupStepGuide(state);
+  const refreshGuide = setupStepGuide(state);
+  $('#suggest-phase').onclick = () => {
+    const select = $('#choose-phase');
+    select.value = String(phaseNames.indexOf(state.hint.phase));
+    select.dispatchEvent(new Event('change', {bubbles:true}));
+    const target = state.hint.slot ? capture : replaceA;
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'center'});
+  };
   const syncCapture = () => { replaceA.disabled = capture.disabled; };
   const observer = new MutationObserver(syncCapture);
   observer.observe(capture, {attributes:true, attributeFilter:['disabled']});
@@ -141,7 +166,18 @@ function setupComparison(id) {
   }
 
   function display(advance = false) {
-    guide.refresh(advance);
+    state.hint = comparisonHint(id, observations);
+    refreshGuide(advance);
+    const complete = observations.length === 2;
+    const viewPair = $('#view-pair');
+    viewPair.classList.toggle('primary', complete);
+    capture.classList.toggle('primary', !complete);
+    $('#comparison-warning').textContent = state.hint?.message || '';
+    const suggest = $('#suggest-phase');
+    suggest.hidden = !state.hint?.phase;
+    if (!suggest.hidden) suggest.textContent = 'Select ' + state.hint.phase;
+    const option = $('#print-pair-option');
+    if (option) option.hidden = !complete;
     replaceA.hidden = !observations.length;
     for (const canvas of result.querySelectorAll('canvas')) canvas.remove();
     result.replaceChildren();
@@ -226,7 +262,7 @@ function setupComparison(id) {
     if (replacing) backup();
     else state.previous = null;
     observations[index] = takeObservation();
-    display(!replacing);
+    display(!replacing || !!state.hint || id === 'moon-phases');
     status.textContent = (replacing ? `${index ? 'B' : 'A'} replaced. ` : '') + summary();
   }
   capture.onclick = () => save(observations.length ? 1 : 0);
@@ -249,8 +285,5 @@ function setupComparison(id) {
   });
   display();
   status.textContent = summary();
-  return () => {
-    observer.disconnect();
-    guide.detach();
-  };
+  return () => observer.disconnect();
 }
