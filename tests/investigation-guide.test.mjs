@@ -131,3 +131,12 @@ test('only a matching phase with A alone needs an explicit repeat', () => {
   assert.equal(repeat([first], 'Last quarter'), false);
   assert.equal(repeat([first, first], 'First quarter'), false);
 });
+
+test('Moon previews cannot advance the active step or override a repair', () => {
+  const a = trial('First quarter', '7.4');
+  const b = trial('Last quarter', '22.1');
+  for (const [pair, active] of [[[], 0], [[a], 1], [[a,b], 2], [[a,a], 1], [[b,b], 0]]) {
+    const state = {pair, hint: context.comparisonHint('moon-phases', pair)};
+    for (const step of [0, 1, 2]) assert.equal(context.moonGuideStep({...state, step}), active);
+  }
+});

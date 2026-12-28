@@ -477,6 +477,9 @@
 
 .worksheet-label { display:block; margin-top:6px; color:#326052; font-size:12px; font-weight:700; }
 .worksheet { margin-top:16px; padding:18px 20px 6px; background:var(--white); border:1px solid var(--line); border-radius:15px; }
+@media screen {
+  .worksheet .compare-head { flex-direction: column; align-items: flex-start; gap: 8px; }
+}
 .worksheet .compare-head p { color:var(--muted); }
 #working-inputs:not(:empty) { margin-top:12px; font-size:14px; font-weight:600; color:#364d45; }
 #working-steps { list-style:none; counter-reset:step; padding:0; margin:14px 0 0; font-variant-numeric:tabular-nums; }
@@ -549,6 +552,12 @@
 #enlarged { width: min(760px, 96vw); padding: 12px; }
 #enlarged canvas { display: block; width: 100%; height: auto; margin-top: 10px; }
 #step-guide { color: #233e36; background: #edf3ef; padding: 12px 14px; border-radius: 12px; margin-bottom: 10px; scroll-margin-top: 12px; font-size: 14px; }
+#step-preview { border-bottom: 1px solid #a8beb5; margin-bottom: 10px; }
+#step-preview button { min-height: 42px; text-decoration: underline; color: inherit; }
+#step-orbit { display: none; }
+@media screen and (max-width: 800px) {
+  #step-orbit { display: block; width: min(100%, 250px); margin: 0 auto 8px; }
+}
 .step-nav { display: flex; flex-wrap: wrap; gap: 0 16px; }
 .step-nav button { min-height: 42px; color: inherit; text-decoration: underline; }
 .step-nav button:disabled { color: #58665f; text-decoration: none; cursor: default; }

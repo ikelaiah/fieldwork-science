@@ -85,6 +85,20 @@ function renderSimulation(experiment) {
       </div>
       <div class="instrument-panel">
         <div id="step-guide">
+          ${experiment.id === 'moon-phases' ? `
+            <div id="step-preview" hidden>
+              <p aria-live="polite"></p>
+              <button type="button" class="link-button" id="return-step">Return to current step</button>
+            </div>
+            <svg id="step-orbit" viewBox="0 0 250 110" role="img" text-anchor="middle" font-size="13" fill="currentColor">
+              <circle cx="24" cy="55" r="19" fill="#f5d28e" stroke="currentColor"/>
+              <text x="24" y="60">Sun</text>
+              <path d="M48 55h16m-6-5 6 5-6 5" stroke="currentColor" stroke-width="2" fill="none"/>
+              <circle cx="158" cy="55" r="42" fill="none" stroke="currentColor" stroke-dasharray="3 3"/>
+              <circle cx="158" cy="55" r="21" fill="#d8e9df" stroke="currentColor"/>
+              <text x="158" y="60">Earth</text>
+              <g id="step-moon"><circle r="7" fill="#624489" stroke="currentColor"/><text y="4" stroke="#edf3ef" stroke-width="3" paint-order="stroke">Moon</text></g>
+            </svg>` : ''}
           <p id="step-text" tabindex="-1" aria-live="polite"></p>
           <div class="step-nav">
             <button type="button" class="link-button" id="previous-step">Previous</button>

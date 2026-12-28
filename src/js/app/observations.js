@@ -63,30 +63,48 @@ function moonCaptureAction(state, currentPhase) {
   return target.slot === 0 && state.pair.length ? 'replace-a' : 'capture';
 }
 
+function moonGuideStep(state) {
+  return moonCaptureTarget(state)?.slot ?? 2;
+}
+
 function setupStepGuide(state) {
   const items = Array.from(document.querySelectorAll('#lab-steps li'));
   const steps = items.map(item => item.textContent);
+  const preview = $('#step-preview');
+  let browsing = null;
   function showStep(index) {
-    state.step = index;
+    // A preview never advances the saved investigation or its capture target.
+    state.step = preview ? moonGuideStep(state) : index;
+    browsing = index === state.step ? null : index;
+    if (preview) {
+      preview.hidden = browsing === null;
+      $('p', preview).textContent = preview.hidden ? '' : `Preview step ${index + 1} · ${steps[index]}`;
+    }
     const phase = state.hint?.phase && phaseNames[$('#choose-phase').value];
     items.forEach((item, i) => {
       item.textContent = stepWithStatus(steps[i], state, phase);
-      if (i === index) item.setAttribute('aria-current', 'step');
+      if (i === state.step) item.setAttribute('aria-current', 'step');
       else item.removeAttribute('aria-current');
     });
-    $('#step-text').textContent = `Step ${index + 1} of ${steps.length} · ${items[index].textContent}`;
+    const prefix = browsing === null ? 'Step' : 'Current step';
+    $('#step-text').textContent = `${prefix} ${state.step + 1} of ${steps.length} · ${items[state.step].textContent}`;
     $('#previous-step').disabled = index === 0;
     $('#next-step').disabled = index === steps.length - 1;
   }
   $('#go-steps').onclick = () => {
     const action = $('#choose-phase') && $('.compare-actions .primary');
     // Return from manual browsing to the guided action named in the shortcut.
-    if (action) showStep(moonCaptureTarget(state)?.slot ?? 2);
+    if (action) showStep(moonGuideStep(state));
     (action || $('#step-text')).focus({preventScroll:true});
     $('#step-guide').scrollIntoView({block:'start'});
   };
-  $('#previous-step').onclick = () => showStep(state.step - 1);
-  $('#next-step').onclick = () => showStep(state.step + 1);
+  if (preview) $('#return-step').onclick = $('#go-steps').onclick;
+  function browse(offset) {
+    showStep((browsing ?? state.step) + offset);
+    if (preview) $('#step-guide').scrollIntoView({block: 'nearest'});
+  }
+  $('#previous-step').onclick = () => browse(-1);
+  $('#next-step').onclick = () => browse(1);
   $('#view-pair').onclick = () => {
     $('#compare-title').focus({preventScroll:true});
     $('.comparison').scrollIntoView({block:'start'});
@@ -95,7 +113,11 @@ function setupStepGuide(state) {
     $('#scene').scrollIntoView({block:'center'});
     $('#readouts').focus({preventScroll:true});
   };
-  return function refresh(advance) {
+  return function refresh(advance, keepPreview = false) {
+    if (preview) {
+      showStep(keepPreview && browsing !== null ? browsing : moonGuideStep(state));
+      return;
+    }
     if (advance && state.hint?.slot !== undefined) {
       showStep(state.hint.slot);
     } else {
@@ -165,9 +187,18 @@ function setupComparison(id) {
   function showEdits(visible) {
     edit.setAttribute('aria-expanded', String(!edit.hidden && visible));
     const complete = state.pair.length === 2;
-    replaceA.hidden = !visible && state.hint?.slot !== 0;
-    capture.hidden = complete && !visible && state.hint?.slot !== 1;
+    const repairA = state.hint?.slot === 0 && primary === replaceA;
+    const repairB = state.hint?.slot === 1 && primary === capture;
+    replaceA.hidden = !visible && !repairA;
+    capture.hidden = complete && !visible && !repairB;
+    const controls = [clear.id];
+    if (repeat && !complete) controls.push(repeat.id);
+    if (!repairA) controls.push(replaceA.id);
+    if (complete && !repairB) controls.push(capture.id);
+    edit.setAttribute('aria-controls', controls.join(' '));
     clear.hidden = !visible;
+    if (repairA || repairB) edit.before(primary);
+    else if (state.hint?.phase && complete) edit.after(capture, replaceA);
     if (repeat) repeat.hidden = true;
     updateRepeatChoice();
   }
@@ -253,8 +284,8 @@ function setupComparison(id) {
   }
   $('#controls').addEventListener('phasechange', () => {
     highlightAction();
-    updateRepeatChoice();
-    if (state.hint?.phase) refreshGuide(false);
+    showEdits(edit.getAttribute('aria-expanded') === 'true');
+    if (state.hint?.phase) refreshGuide(false, true);
   });
 
   function display(advance = false) {
@@ -269,18 +300,12 @@ function setupComparison(id) {
       worksheetLink.hidden = !observations.length;
       worksheetLink.textContent = complete ? 'Worksheet · Print options for A and B' : 'Worksheet and print options';
     }
-    // Keep the requested repair available even with the edit group collapsed.
+    // Keep optional changes in Edit until the requested phase is selected.
     edit.hidden = !observations.length;
     edit.textContent = complete ? 'Edit captures' : 'Edit A';
     if (repeat) updateMoonTrial($('#scene').moonDay, observations);
-    const controls = [clear.id];
-    if (repeat && !complete) controls.push(repeat.id);
-    if (state.hint?.slot !== 0) controls.push(replaceA.id);
-    if (complete && state.hint?.slot !== 1) controls.push(capture.id);
-    edit.setAttribute('aria-controls', controls.join(' '));
     if (repeat && complete) capture.before(viewPair);
-    if (state.hint?.slot === 0) replaceA.after(edit);
-    else if (complete && state.hint?.slot !== 1) capture.before(edit);
+    if (complete) capture.before(edit);
     else if (repeat && !complete) capture.after(viewPair, edit);
     else capture.after(edit);
     if (repeat) capture.parentElement.classList.toggle('one-moon-capture', observations.length === 1);

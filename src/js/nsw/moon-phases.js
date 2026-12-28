@@ -184,6 +184,8 @@ function setupMoon(previewDay = lastMoonDay) {
   const status = $('#moon-status');
   const view = $('#moon-view');
   const live = $('.moon-live');
+  const marker = $('#step-moon');
+  const orbit = $('#step-orbit');
   const disc = $('canvas', live);
   const phaseLabel = $('strong', live);
   const reading = $('p', live);
@@ -205,6 +207,10 @@ function setupMoon(previewDay = lastMoonDay) {
     const index = moonPhaseIndex(day);
     const phase = phaseNames[index];
     const illuminated = `${Math.round(50 * (1 - Math.cos(angle)))}%`;
+    const x = -42 * Math.cos(angle);
+    marker.setAttribute('transform', `translate(${158 + x} ${55 + 42 * Math.sin(angle)})`);
+    marker.lastElementChild.setAttribute('x', x < -1 ? -28 : 28);
+    orbit.setAttribute('aria-label', phase + '. ' + moonGeometry(day));
     slider.value = day.toFixed(1);
     const side = moonBrightSide(index);
     const description = `${phase}. ${illuminated} illuminated. Bright area in the Southern Hemisphere view: ${side}. ${moonGeometry(day)}`;
