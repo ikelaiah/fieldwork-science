@@ -1,3 +1,21 @@
+// Keep the guide and simulation as separate links in the same filterable grid item.
+function addGuideLink(grid, id) {
+  const link = grid.querySelector(`[data-id="${id}"]`);
+  if (!link) return;
+  const card = document.createElement('article');
+  card.className = link.className;
+  Object.assign(card.dataset, link.dataset);
+  link.className = 'simulation-link';
+  link.removeAttribute('data-id');
+  const guide = document.createElement('a');
+  guide.href = `labs/${id}/`;
+  guide.className = 'guide-link';
+  guide.textContent = 'Prediction guide';
+  guide.setAttribute('aria-label', 'Prediction guide · ' + link.querySelector('h3').textContent);
+  link.replaceWith(card);
+  card.append(link, guide);
+}
+
 const search = $('#search');
 const filterBox = $('#filters');
 const cardBox = $('#cards');
@@ -92,7 +110,8 @@ function setUpCatalogue() {
     const subject = course ? `${course} (${edition}${alternate ? ' / ' + alternate.edition : ''})` : topic;
     return `
     <a class="card" href="#${id}" data-id="${id}" data-theme="${theme}">
-      <div class="card-art"><canvas width="520" height="288" aria-hidden="true"></canvas><span class="year-chip" aria-hidden="true">${catalogueYearLabel(year)}</span></div>
+      <div class="card-art"><canvas width="520" height="288" aria-hidden="true"></canvas></div>
+      <span class="year-chip" aria-hidden="true">${catalogueYearLabel(year)}</span>
       <div class="card-body">
         <span class="topic" id="topic-${id}"><span class="sr-only">${catalogueYearLabel(year)} · </span>Stage ${nswStage(experiment)} · ${subject}</span>
         <h3 id="title-${id}">${name}</h3><p id="summary-${id}">${summary}${worksheetLabel(id)}</p>
@@ -101,6 +120,7 @@ function setUpCatalogue() {
       </div>
     </a>`;
   }).join('');
+  for (const id of guideTitles.keys()) addGuideLink(cardBox, id);
   filterBox.addEventListener('click', event => {
     const option = event.target.closest('button[data-year]');
     if (!option) return;
@@ -153,7 +173,7 @@ function setUpCatalogue() {
     resetSearch(search);
   });
   cardBox.addEventListener('click', event => {
-    const card = event.target.closest('.card');
+    const card = event.target.closest('a[href^="#"]');
     if (card && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) lastCard = card;
   });
   updateFocusOptions();

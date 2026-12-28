@@ -128,12 +128,12 @@ function route() {
     $('#hero-open').focus({preventScroll: true});
     $('#featured-lab').scrollIntoView({behavior: 'instant'});
   } else if (returned || focusLibraryAfterClose) {
-    const destination = lastCard && !lastCard.hidden && library.contains(lastCard) ? lastCard : library;
+    const destination = lastCard && !lastCard.closest('[hidden].card') && library.contains(lastCard) ? lastCard : library;
     destination.focus({preventScroll: true});
-    // Keep the collection switch visible when the returned card also fits on screen.
-    const firstRow = destination === library ||
+    // Always show the collection switch for a single match, even if its footer falls below the fold.
+    const showSwitch = destination === library || library.querySelectorAll('.card:not([hidden])').length === 1 ||
       destination.getBoundingClientRect().bottom - $('.collection-switch').getBoundingClientRect().top <= innerHeight;
-    if (firstRow) library.scrollIntoView({behavior:'instant', block:'start'});
+    if (showSwitch) library.scrollIntoView({behavior:'instant', block:'start'});
     else destination.scrollIntoView({behavior:'instant', block:'center'});
     lastCard = null;
     focusLibraryAfterClose = false;

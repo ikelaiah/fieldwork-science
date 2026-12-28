@@ -57,3 +57,17 @@ test('matching readings only trigger the repeat reminder with matching settings'
   assert.equal(hint([a, {...a, settings:['Mass · 4 kg']}]), null);
   assert.equal(hint([a, {...a, readings:new Map([['Speed','1 m/s']])}]), null);
 });
+
+test('capture status preserves the instructions for saved and mismatched trials', () => {
+  const step = steps['moon-phases'][1];
+  const state = {pair: [trial('First quarter', '7.4')]};
+  assert.equal(context.stepWithStatus(step, state), step);
+  state.pair.push(trial('First quarter', '7.4'));
+  state.hint = context.comparisonHint('moon-phases', state.pair);
+  assert.equal(context.stepWithStatus(step, state), step + ' · Replace B');
+  state.pair[1] = trial('Last quarter', '22.1');
+  state.hint = context.comparisonHint('moon-phases', state.pair);
+  assert.equal(context.stepWithStatus(step, state), step + ' · B saved');
+  const shared = 'Capture A, move the screen and capture B.';
+  assert.equal(context.stepWithStatus(shared, state), shared + ' · A saved · B saved');
+});

@@ -142,11 +142,24 @@ function drawMoonScene(ctx, day) {
   textAt(ctx, 'Southern Hemisphere view', 570, 370, '#d6cbe0', 14, 'center', 500);
 }
 
-function setupMoon(previewDay = 0) {
+// Crop the disc from the Earth panel of a full-resolution 720 × 420 scene.
+function drawEarthView(source, target) {
+  const scale = source.width / 720;
+  target.getContext('2d').drawImage(source, 460 * scale, 96 * scale, 220 * scale, 220 * scale,
+    0, 0, target.width, target.height);
+}
+
+// Restore the unrounded model value on in-tab navigation only.
+let lastMoonDay = 0;
+function setupMoon(previewDay = lastMoonDay) {
   const ctx = sceneContext();
   const controls = $('#controls');
   controls.innerHTML = `
     <h2 id="controls-title">Controls</h2>
+    <div class="moon-live" aria-hidden="true">
+      <canvas width="160" height="160"></canvas>
+      <div><strong></strong><p></p></div>
+    </div>
     <div class="control">
       <label for="moon-day">Days since new Moon</label>
       <input type="range" min="0" max="29.5" step="0.1" value="0" id="moon-day" aria-describedby="moon-view">
@@ -170,6 +183,18 @@ function setupMoon(previewDay = 0) {
   const play = $('#moon-play');
   const status = $('#moon-status');
   const view = $('#moon-view');
+  const live = $('.moon-live');
+  const disc = $('canvas', live);
+  const phaseLabel = $('strong', live);
+  const reading = $('p', live);
+  const earth = live.cloneNode(true);
+  earth.className = 'moon-earth';
+  const earthDiscView = $('canvas', earth);
+  earthDiscView.width = earthDiscView.height = 440;
+  const earthLabel = $('p', earth);
+  $('strong', earth).textContent = 'View from Earth';
+  $('.stage').after(earth);
+  let previousPhase;
   let day = previewDay;
   let frame = 0;
   let startedAt = null;
@@ -186,8 +211,17 @@ function setupMoon(previewDay = 0) {
     slider.setAttribute('aria-valuetext', `Day ${day.toFixed(1)} of ${lunarMonth}`);
     if (view.textContent !== description) view.textContent = description;
     select.value = String(index);
+    if (previousPhase !== index) {
+      previousPhase = index;
+      controls.dispatchEvent(new Event('phasechange'));
+    }
     writeMeasures([['Moon phase', phase], ['Lit portion seen from Earth', illuminated], ['Bright area in this view', side], ['Cycle day', day.toFixed(1)]], {day}, description);
     drawMoonScene(ctx, day);
+    drawEarthView(ctx.canvas, disc);
+    drawEarthView(ctx.canvas, earthDiscView);
+    phaseLabel.textContent = phase;
+    reading.textContent = `${illuminated} lit · ${side}`;
+    earthLabel.textContent = phase + ' · Southern Hemisphere view';
     return description;
   }
 
@@ -251,6 +285,7 @@ function setupMoon(previewDay = 0) {
   render();
   return () => {
     stop();
+    lastMoonDay = day;
     for (const image of orbitImages) image.removeEventListener('load', render);
     reducedMotion.removeEventListener('change', stop);
   };

@@ -422,3 +422,10 @@ test('every worksheet has a named reference calculation',()=>{
   assert.equal(verified.size,95);
   assert.deepEqual([...verified].sort(),Object.keys(worksheets).sort());
 });
+
+test('the Moon worksheet asks for the explanation after the comparison question', () => {
+  const moon = nsw.find(lab => lab.id === 'moon-phases');
+  const sheet = model.worksheetMarkup(moon);
+  assert.match(sheet, /positions of the Sun, Earth and Moon/);
+  assert.ok(!sheet.includes(moon.question));
+});

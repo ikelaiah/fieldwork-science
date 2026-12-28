@@ -93,15 +93,15 @@ function renderSimulation(experiment) {
           </div>
           <div class="capture-tools">
             <div class="compare-actions">
+              <button type="button" class="button" id="suggest-phase" hidden></button>
+              <button type="button" class="button" id="view-pair" hidden>View captures</button>
               <button class="button primary" type="button" id="capture">Capture A</button>
               <button class="button" type="button" id="replace-a" hidden>Replace A</button>
               <button class="button" type="button" id="clear-captures" hidden>Clear pair</button>
               <button class="button" type="button" id="undo-captures" hidden>Undo</button>
-              <button type="button" class="button" id="view-pair" hidden>View captures</button>
             </div>
             <p role="status" id="capture-status"></p>
             <p id="comparison-warning" role="status"></p>
-            <button type="button" class="link-button" id="suggest-phase" hidden></button>
             <p class="capture-note">Saved in this tab only. Reloading or closing clears captures.</p>
           </div>
         </div>

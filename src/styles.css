@@ -557,8 +557,24 @@
   #enlarged h2 { font-size: 24px; }
 }
 @media print { #step-guide { display: none; } }
-#view-pair.primary { order: -1; }
-#suggest-phase { min-height: 40px; text-decoration: underline; }
+a.simulation-link { display: flex; flex-direction: column; position: relative; flex: 1; text-decoration: none; color: inherit; }
+.guide-link { color: #235245; font-size: 14px; font-weight: 650; padding: 10px; text-underline-offset: 3px; }
+.card:has(.guide-link) .card-body { padding-bottom: 0; }
+.card a:focus-visible { outline-offset: -3px; }
+.moon-live, .moon-earth { display: none; }
+@media screen and (max-width: 800px) {
+  .year-chip { position: static; align-self: flex-start; margin: 8px 10px 0; }
+  .moon-live { display: flex; gap: 12px; align-items: center; font-size: 15px; }
+  .moon-live canvas { width: 64px; height: 64px; border-radius: 50%; }
+}
+#simulation[data-theme=moon] .scene { container-type: inline-size; }
+@container (max-width: 620px) {
+  /* Clip at the orbit divider. Scaling the entire stage keeps the drag overlay aligned. */
+  .scene .stage { width: calc(100% * 720 / 421); }
+  .moon-earth { display: flex; align-items: center; gap: 14px; background: #080f1e; color: #fcf5ff; padding: 12px; }
+  .moon-earth canvas { width: 36%; aspect-ratio: 1; border-radius: 50%; }
+  .moon-earth p { font-size: 14px; color: #d6cbe0; }
+}
 #comparison-warning:not(:empty) { border-left: 3px solid #99622f; color: #623c1a; padding-left: 10px; margin-top: 8px; }
 #pan-hint { font-size: 14px; margin: 8px 0; }
 #moon-precision:empty { display: none; }
@@ -566,8 +582,6 @@
 #print-pair { width: 18px; height: 18px; accent-color: #235245; }
 @media (max-width: 540px) {
   .cards:not(:has(.card:not([hidden]) ~ .card:not([hidden]))) .card { grid-column: 1 / -1; }
-  .cards:not(:has(.card:not([hidden]) ~ .card:not([hidden]))) .year-chip { position: static; display: inline-block; margin: 6px 10px; }
-  .cards:not(:has(.card:not([hidden]) ~ .card:not([hidden]))) .card-art { overflow: visible; margin-bottom: 28px; }
 }
 
 /* Keep the field-guide headline and short teaching prompts together. */

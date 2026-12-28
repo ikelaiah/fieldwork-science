@@ -36,7 +36,7 @@ function worksheetMarkup(lab) {
       <ol id="working-steps"></ol>
     </div>
     <div class="worksheet-notes">
-      ${maths ? '' : `<p class="paper-only">${lab.question}</p>`}
+      ${maths ? '' : `<p class="paper-only">${moon ? classroomGuides[lab.id].at(-1) : lab.question}</p>`}
       <h3>Your working (optional)</h3>
       <p>Check a step or try different inputs on paper. You don’t need to repeat the full solution.</p>
       <div class="writing-lines" aria-hidden="true"></div>

@@ -580,8 +580,24 @@
   #enlarged h2 { font-size: 24px; }
 }
 @media print { #step-guide { display: none; } }
-#view-pair.primary { order: -1; }
-#suggest-phase { min-height: 40px; text-decoration: underline; }
+a.simulation-link { display: flex; flex-direction: column; position: relative; flex: 1; text-decoration: none; color: inherit; }
+.guide-link { color: #235245; font-size: 14px; font-weight: 650; padding: 10px; text-underline-offset: 3px; }
+.card:has(.guide-link) .card-body { padding-bottom: 0; }
+.card a:focus-visible { outline-offset: -3px; }
+.moon-live, .moon-earth { display: none; }
+@media screen and (max-width: 800px) {
+  .year-chip { position: static; align-self: flex-start; margin: 8px 10px 0; }
+  .moon-live { display: flex; gap: 12px; align-items: center; font-size: 15px; }
+  .moon-live canvas { width: 64px; height: 64px; border-radius: 50%; }
+}
+#simulation[data-theme=moon] .scene { container-type: inline-size; }
+@container (max-width: 620px) {
+  /* Clip at the orbit divider. Scaling the entire stage keeps the drag overlay aligned. */
+  .scene .stage { width: calc(100% * 720 / 421); }
+  .moon-earth { display: flex; align-items: center; gap: 14px; background: #080f1e; color: #fcf5ff; padding: 12px; }
+  .moon-earth canvas { width: 36%; aspect-ratio: 1; border-radius: 50%; }
+  .moon-earth p { font-size: 14px; color: #d6cbe0; }
+}
 #comparison-warning:not(:empty) { border-left: 3px solid #99622f; color: #623c1a; padding-left: 10px; margin-top: 8px; }
 #pan-hint { font-size: 14px; margin: 8px 0; }
 #moon-precision:empty { display: none; }
@@ -589,8 +605,6 @@
 #print-pair { width: 18px; height: 18px; accent-color: #235245; }
 @media (max-width: 540px) {
   .cards:not(:has(.card:not([hidden]) ~ .card:not([hidden]))) .card { grid-column: 1 / -1; }
-  .cards:not(:has(.card:not([hidden]) ~ .card:not([hidden]))) .year-chip { position: static; display: inline-block; margin: 6px 10px; }
-  .cards:not(:has(.card:not([hidden]) ~ .card:not([hidden]))) .card-art { overflow: visible; margin-bottom: 28px; }
 }
 
 /* Keep the field-guide headline and short teaching prompts together. */
@@ -2094,11 +2108,24 @@ function drawMoonScene(ctx, day) {
   textAt(ctx, 'Southern Hemisphere view', 570, 370, '#d6cbe0', 14, 'center', 500);
 }
 
-function setupMoon(previewDay = 0) {
+// Crop the disc from the Earth panel of a full-resolution 720 × 420 scene.
+function drawEarthView(source, target) {
+  const scale = source.width / 720;
+  target.getContext('2d').drawImage(source, 460 * scale, 96 * scale, 220 * scale, 220 * scale,
+    0, 0, target.width, target.height);
+}
+
+// Restore the unrounded model value on in-tab navigation only.
+let lastMoonDay = 0;
+function setupMoon(previewDay = lastMoonDay) {
   const ctx = sceneContext();
   const controls = $('#controls');
   controls.innerHTML = `
     <h2 id="controls-title">Controls</h2>
+    <div class="moon-live" aria-hidden="true">
+      <canvas width="160" height="160"></canvas>
+      <div><strong></strong><p></p></div>
+    </div>
     <div class="control">
       <label for="moon-day">Days since new Moon</label>
       <input type="range" min="0" max="29.5" step="0.1" value="0" id="moon-day" aria-describedby="moon-view">
@@ -2122,6 +2149,18 @@ function setupMoon(previewDay = 0) {
   const play = $('#moon-play');
   const status = $('#moon-status');
   const view = $('#moon-view');
+  const live = $('.moon-live');
+  const disc = $('canvas', live);
+  const phaseLabel = $('strong', live);
+  const reading = $('p', live);
+  const earth = live.cloneNode(true);
+  earth.className = 'moon-earth';
+  const earthDiscView = $('canvas', earth);
+  earthDiscView.width = earthDiscView.height = 440;
+  const earthLabel = $('p', earth);
+  $('strong', earth).textContent = 'View from Earth';
+  $('.stage').after(earth);
+  let previousPhase;
   let day = previewDay;
   let frame = 0;
   let startedAt = null;
@@ -2138,8 +2177,17 @@ function setupMoon(previewDay = 0) {
     slider.setAttribute('aria-valuetext', `Day ${day.toFixed(1)} of ${lunarMonth}`);
     if (view.textContent !== description) view.textContent = description;
     select.value = String(index);
+    if (previousPhase !== index) {
+      previousPhase = index;
+      controls.dispatchEvent(new Event('phasechange'));
+    }
     writeMeasures([['Moon phase', phase], ['Lit portion seen from Earth', illuminated], ['Bright area in this view', side], ['Cycle day', day.toFixed(1)]], {day}, description);
     drawMoonScene(ctx, day);
+    drawEarthView(ctx.canvas, disc);
+    drawEarthView(ctx.canvas, earthDiscView);
+    phaseLabel.textContent = phase;
+    reading.textContent = `${illuminated} lit · ${side}`;
+    earthLabel.textContent = phase + ' · Southern Hemisphere view';
     return description;
   }
 
@@ -2203,6 +2251,7 @@ function setupMoon(previewDay = 0) {
   render();
   return () => {
     stop();
+    lastMoonDay = day;
     for (const image of orbitImages) image.removeEventListener('load', render);
     reducedMotion.removeEventListener('change', stop);
   };
@@ -12816,6 +12865,24 @@ function phaseBench(ui){
 }
 
 // app/nsw-library.js
+// Keep the guide and simulation as separate links in the same filterable grid item.
+function addGuideLink(grid, id) {
+  const link = grid.querySelector(`[data-id="${id}"]`);
+  if (!link) return;
+  const card = document.createElement('article');
+  card.className = link.className;
+  Object.assign(card.dataset, link.dataset);
+  link.className = 'simulation-link';
+  link.removeAttribute('data-id');
+  const guide = document.createElement('a');
+  guide.href = `labs/${id}/`;
+  guide.className = 'guide-link';
+  guide.textContent = 'Prediction guide';
+  guide.setAttribute('aria-label', 'Prediction guide · ' + link.querySelector('h3').textContent);
+  link.replaceWith(card);
+  card.append(link, guide);
+}
+
 const search = $('#search');
 const filterBox = $('#filters');
 const cardBox = $('#cards');
@@ -12910,7 +12977,8 @@ function setUpCatalogue() {
     const subject = course ? `${course} (${edition}${alternate ? ' / ' + alternate.edition : ''})` : topic;
     return `
     <a class="card" href="#${id}" data-id="${id}" data-theme="${theme}">
-      <div class="card-art"><canvas width="520" height="288" aria-hidden="true"></canvas><span class="year-chip" aria-hidden="true">${catalogueYearLabel(year)}</span></div>
+      <div class="card-art"><canvas width="520" height="288" aria-hidden="true"></canvas></div>
+      <span class="year-chip" aria-hidden="true">${catalogueYearLabel(year)}</span>
       <div class="card-body">
         <span class="topic" id="topic-${id}"><span class="sr-only">${catalogueYearLabel(year)} · </span>Stage ${nswStage(experiment)} · ${subject}</span>
         <h3 id="title-${id}">${name}</h3><p id="summary-${id}">${summary}${worksheetLabel(id)}</p>
@@ -12919,6 +12987,7 @@ function setUpCatalogue() {
       </div>
     </a>`;
   }).join('');
+  for (const id of guideTitles.keys()) addGuideLink(cardBox, id);
   filterBox.addEventListener('click', event => {
     const option = event.target.closest('button[data-year]');
     if (!option) return;
@@ -12971,7 +13040,7 @@ function setUpCatalogue() {
     resetSearch(search);
   });
   cardBox.addEventListener('click', event => {
-    const card = event.target.closest('.card');
+    const card = event.target.closest('a[href^="#"]');
     if (card && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) lastCard = card;
   });
   updateFocusOptions();
@@ -13047,6 +13116,7 @@ function prepareStemLibrary() {
     a.innerHTML='<div class="card-art"><canvas width="480" height="280" aria-hidden="true"></canvas></div><div class="card-body"><span class="topic">'+lab.subject+' · '+lab.topic+'</span><h3 id="title-'+lab.id+'">'+lab.name+'</h3><p id="summary-'+lab.id+'">'+lab.summary+worksheetLabel(lab.id)+'</p><div class="card-link">Open simulation <span>→</span></div></div>';
     host.append(a);
   }
+  for (const id of guideTitles.keys()) addGuideLink(host, id);
   function drawPreviews(){
     for(const [i,lab] of stemLabs.entries()){
       const ctx=host.children[i].querySelector('canvas').getContext('2d');ctx.setTransform(2/3,0,0,2/3,0,0);
@@ -13059,7 +13129,7 @@ function prepareStemLibrary() {
   for(const image of [...Object.values(galleryStills),...Object.values(stemPhotos),photo,solarPhoto,expansionAssets.earth]) {
     if(!hasImage(image))image.addEventListener('load',queuePreviews,{once:true});
   }
-  host.addEventListener('click',e=>{const a=e.target.closest('a');if(a)lastCard=a;});
+  host.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a)lastCard=a;});
 }
 
 // app/previews.js
@@ -13605,17 +13675,22 @@ function comparisonHint(id, pair) {
   return null;
 }
 
+function stepWithStatus(step, state) {
+  const notes = [];
+  for (const [index, letter] of ['A', 'B'].entries()) {
+    if (!state.pair[index] || !new RegExp('\\b[Cc]apture ' + letter + '\\b').test(step)) continue;
+    notes.push(state.hint?.slot === index ? 'Replace ' + letter : letter + ' saved');
+  }
+  return [step, ...notes].join(' · ');
+}
+
 function setupStepGuide(state) {
   const items = Array.from(document.querySelectorAll('#lab-steps li'));
   const steps = items.map(item => item.textContent);
   function showStep(index) {
     state.step = index;
     items.forEach((item, i) => {
-      item.textContent = steps[i].replace(/\b[Cc]apture ([AB])\b/g, (instruction, slot) => {
-        const number = slot === 'A' ? 0 : 1;
-        if (!state.pair[number]) return instruction;
-        return state.hint?.slot === number ? `Replace ${slot}` : `[${slot} saved]`;
-      });
+      item.textContent = stepWithStatus(steps[i], state);
       if (i === index) item.setAttribute('aria-current', 'step');
       else item.removeAttribute('aria-current');
     });
@@ -13737,17 +13812,27 @@ function setupComparison(id) {
     };
   }
 
+  const suggest = $('#suggest-phase');
+  const viewPair = $('#view-pair');
+  function highlightAction() {
+    const phase = state.hint?.phase;
+    const ready = phase && $('#choose-phase').value === String(phaseNames.indexOf(phase));
+    suggest.hidden = !phase || ready;
+    if (phase) suggest.textContent = 'Select ' + phase;
+    let primary = observations.length === 2 ? viewPair : capture;
+    if (phase) primary = ready ? (state.hint.slot ? capture : replaceA) : suggest;
+    for (const button of [capture, replaceA, suggest, viewPair]) {
+      button.classList.toggle('primary', button === primary);
+    }
+  }
+  $('#controls').addEventListener('phasechange', highlightAction);
+
   function display(advance = false) {
     state.hint = comparisonHint(id, observations);
     refreshGuide(advance);
     const complete = observations.length === 2;
-    const viewPair = $('#view-pair');
-    viewPair.classList.toggle('primary', complete);
-    capture.classList.toggle('primary', !complete);
+    highlightAction();
     $('#comparison-warning').textContent = state.hint?.message || '';
-    const suggest = $('#suggest-phase');
-    suggest.hidden = !state.hint?.phase;
-    if (!suggest.hidden) suggest.textContent = 'Select ' + state.hint.phase;
     const option = $('#print-pair-option');
     if (option) option.hidden = !complete;
     replaceA.hidden = !observations.length;
@@ -13779,7 +13864,14 @@ function setupComparison(id) {
       zoom.className = 'zoom-capture';
       zoom.setAttribute('aria-haspopup', 'dialog');
       zoom.setAttribute('aria-label', 'Enlarge ' + caption.textContent);
-      zoom.append(observation.picture, 'Enlarge');
+      let preview = observation.picture;
+      if (id === 'moon-phases') {
+        preview = document.createElement('canvas');
+        preview.width = preview.height = 440;
+        drawEarthView(observation.picture, preview);
+        caption.textContent += ' · ' + observation.readings.get('Moon phase');
+      }
+      zoom.append(preview, 'Enlarge');
       zoom.onclick = () => inspectDiagram(observation.picture, caption.textContent, observation.description);
       figure.append(zoom, caption);
       if (observation.description) {
@@ -15152,7 +15244,7 @@ function worksheetMarkup(lab) {
       <ol id="working-steps"></ol>
     </div>
     <div class="worksheet-notes">
-      ${maths ? '' : `<p class="paper-only">${lab.question}</p>`}
+      ${maths ? '' : `<p class="paper-only">${moon ? classroomGuides[lab.id].at(-1) : lab.question}</p>`}
       <h3>Your working (optional)</h3>
       <p>Check a step or try different inputs on paper. You don’t need to repeat the full solution.</p>
       <div class="writing-lines" aria-hidden="true"></div>
@@ -15312,15 +15404,15 @@ function renderSimulation(experiment) {
           </div>
           <div class="capture-tools">
             <div class="compare-actions">
+              <button type="button" class="button" id="suggest-phase" hidden></button>
+              <button type="button" class="button" id="view-pair" hidden>View captures</button>
               <button class="button primary" type="button" id="capture">Capture A</button>
               <button class="button" type="button" id="replace-a" hidden>Replace A</button>
               <button class="button" type="button" id="clear-captures" hidden>Clear pair</button>
               <button class="button" type="button" id="undo-captures" hidden>Undo</button>
-              <button type="button" class="button" id="view-pair" hidden>View captures</button>
             </div>
             <p role="status" id="capture-status"></p>
             <p id="comparison-warning" role="status"></p>
-            <button type="button" class="link-button" id="suggest-phase" hidden></button>
             <p class="capture-note">Saved in this tab only. Reloading or closing clears captures.</p>
           </div>
         </div>
@@ -15823,12 +15915,12 @@ function route() {
     $('#hero-open').focus({preventScroll: true});
     $('#featured-lab').scrollIntoView({behavior: 'instant'});
   } else if (returned || focusLibraryAfterClose) {
-    const destination = lastCard && !lastCard.hidden && library.contains(lastCard) ? lastCard : library;
+    const destination = lastCard && !lastCard.closest('[hidden].card') && library.contains(lastCard) ? lastCard : library;
     destination.focus({preventScroll: true});
-    // Keep the collection switch visible when the returned card also fits on screen.
-    const firstRow = destination === library ||
+    // Always show the collection switch for a single match, even if its footer falls below the fold.
+    const showSwitch = destination === library || library.querySelectorAll('.card:not([hidden])').length === 1 ||
       destination.getBoundingClientRect().bottom - $('.collection-switch').getBoundingClientRect().top <= innerHeight;
-    if (firstRow) library.scrollIntoView({behavior:'instant', block:'start'});
+    if (showSwitch) library.scrollIntoView({behavior:'instant', block:'start'});
     else destination.scrollIntoView({behavior:'instant', block:'center'});
     lastCard = null;
     focusLibraryAfterClose = false;

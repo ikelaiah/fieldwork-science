@@ -7,6 +7,7 @@ function prepareStemLibrary() {
     a.innerHTML='<div class="card-art"><canvas width="480" height="280" aria-hidden="true"></canvas></div><div class="card-body"><span class="topic">'+lab.subject+' · '+lab.topic+'</span><h3 id="title-'+lab.id+'">'+lab.name+'</h3><p id="summary-'+lab.id+'">'+lab.summary+worksheetLabel(lab.id)+'</p><div class="card-link">Open simulation <span>→</span></div></div>';
     host.append(a);
   }
+  for (const id of guideTitles.keys()) addGuideLink(host, id);
   function drawPreviews(){
     for(const [i,lab] of stemLabs.entries()){
       const ctx=host.children[i].querySelector('canvas').getContext('2d');ctx.setTransform(2/3,0,0,2/3,0,0);
@@ -19,5 +20,5 @@ function prepareStemLibrary() {
   for(const image of [...Object.values(galleryStills),...Object.values(stemPhotos),photo,solarPhoto,expansionAssets.earth]) {
     if(!hasImage(image))image.addEventListener('load',queuePreviews,{once:true});
   }
-  host.addEventListener('click',e=>{const a=e.target.closest('a');if(a)lastCard=a;});
+  host.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a)lastCard=a;});
 }

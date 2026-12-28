@@ -33,17 +33,22 @@ function comparisonHint(id, pair) {
   return null;
 }
 
+function stepWithStatus(step, state) {
+  const notes = [];
+  for (const [index, letter] of ['A', 'B'].entries()) {
+    if (!state.pair[index] || !new RegExp('\\b[Cc]apture ' + letter + '\\b').test(step)) continue;
+    notes.push(state.hint?.slot === index ? 'Replace ' + letter : letter + ' saved');
+  }
+  return [step, ...notes].join(' · ');
+}
+
 function setupStepGuide(state) {
   const items = Array.from(document.querySelectorAll('#lab-steps li'));
   const steps = items.map(item => item.textContent);
   function showStep(index) {
     state.step = index;
     items.forEach((item, i) => {
-      item.textContent = steps[i].replace(/\b[Cc]apture ([AB])\b/g, (instruction, slot) => {
-        const number = slot === 'A' ? 0 : 1;
-        if (!state.pair[number]) return instruction;
-        return state.hint?.slot === number ? `Replace ${slot}` : `[${slot} saved]`;
-      });
+      item.textContent = stepWithStatus(steps[i], state);
       if (i === index) item.setAttribute('aria-current', 'step');
       else item.removeAttribute('aria-current');
     });
@@ -165,17 +170,27 @@ function setupComparison(id) {
     };
   }
 
+  const suggest = $('#suggest-phase');
+  const viewPair = $('#view-pair');
+  function highlightAction() {
+    const phase = state.hint?.phase;
+    const ready = phase && $('#choose-phase').value === String(phaseNames.indexOf(phase));
+    suggest.hidden = !phase || ready;
+    if (phase) suggest.textContent = 'Select ' + phase;
+    let primary = observations.length === 2 ? viewPair : capture;
+    if (phase) primary = ready ? (state.hint.slot ? capture : replaceA) : suggest;
+    for (const button of [capture, replaceA, suggest, viewPair]) {
+      button.classList.toggle('primary', button === primary);
+    }
+  }
+  $('#controls').addEventListener('phasechange', highlightAction);
+
   function display(advance = false) {
     state.hint = comparisonHint(id, observations);
     refreshGuide(advance);
     const complete = observations.length === 2;
-    const viewPair = $('#view-pair');
-    viewPair.classList.toggle('primary', complete);
-    capture.classList.toggle('primary', !complete);
+    highlightAction();
     $('#comparison-warning').textContent = state.hint?.message || '';
-    const suggest = $('#suggest-phase');
-    suggest.hidden = !state.hint?.phase;
-    if (!suggest.hidden) suggest.textContent = 'Select ' + state.hint.phase;
     const option = $('#print-pair-option');
     if (option) option.hidden = !complete;
     replaceA.hidden = !observations.length;
@@ -207,7 +222,14 @@ function setupComparison(id) {
       zoom.className = 'zoom-capture';
       zoom.setAttribute('aria-haspopup', 'dialog');
       zoom.setAttribute('aria-label', 'Enlarge ' + caption.textContent);
-      zoom.append(observation.picture, 'Enlarge');
+      let preview = observation.picture;
+      if (id === 'moon-phases') {
+        preview = document.createElement('canvas');
+        preview.width = preview.height = 440;
+        drawEarthView(observation.picture, preview);
+        caption.textContent += ' · ' + observation.readings.get('Moon phase');
+      }
+      zoom.append(preview, 'Enlarge');
       zoom.onclick = () => inspectDiagram(observation.picture, caption.textContent, observation.description);
       figure.append(zoom, caption);
       if (observation.description) {
