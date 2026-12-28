@@ -1,10 +1,27 @@
-const queueCardArt=onNextFrame(drawCardArt);
-let cardArtPending = true;
+// The catalogue moves existing cards between collections during search.
+// Observe the cards themselves so hidden and offscreen results cost no painting.
+const nearbyCards = new Set();
+const cardObserver = new IntersectionObserver(entries => {
+  for (const {target, isIntersecting} of entries) {
+    if (isIntersecting) nearbyCards.add(target);
+    else nearbyCards.delete(target);
+  }
+  drawCardArt();
+}, {rootMargin: '300px'});
+
+function observeCards(grid) {
+  for (const card of grid.children) cardObserver.observe(card);
+}
+
+const queueCardArt = onNextFrame(drawCardArt);
 function drawCardArt() {
-  // Opening a shared lab should not paint 34 offscreen thumbnails.
-  cardArtPending = catalogue.hidden || cardBox.closest('.library').hidden;
-  if (cardArtPending) return;
-  for (const card of cardBox.children) {
+  if (catalogue.hidden) return;
+  for (const card of nearbyCards) {
+    if (card.hidden) continue;
+    if (card.classList.contains('stem-entry')) {
+      drawStemPreview(card);
+      continue;
+    }
     if(card.dataset.id==='circuit-builder'){
       const canvas=card.querySelector('canvas'),ctx=canvas.getContext('2d'),parts=patchExample('parallel');
       ctx.save();ctx.setTransform(canvas.width/530,0,0,canvas.height/294,-canvas.width*.293,-canvas.height*.135);

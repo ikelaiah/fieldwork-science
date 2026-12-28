@@ -117,7 +117,7 @@ function setupLandingPreview() {
       ctx.canvas.classList.remove('orbitable');
       ctx.canvas.removeAttribute('title');
     }
-    drawLandingInstrument(ctx,mode,value,elapsed);
+    if (visible) drawLandingInstrument(ctx,mode,value,elapsed);
   }
 
   function draw() {
@@ -158,7 +158,6 @@ function setupLandingPreview() {
   }
 
   for (const button of buttons) {
-    $('.preview-thumb', button).style.backgroundImage = 'url("' + landingPreviews[button.dataset.preview].thumbnail.src + '")';
     button.addEventListener('click', () => select(button.dataset.preview));
   }
   play.addEventListener('click', () => {
@@ -206,9 +205,25 @@ function setupLandingPreview() {
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
     if (!visible) suspend();
-    else if (mode === 'pendulum') paint();
+    else paint();
   }).observe($('.instrument'));
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); });
+  const nearby = new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      nearby.unobserve(entry.target);
+      if (entry.target === coverImage) {
+        coverImage.src = coverImage.dataset.src;
+      } else {
+        for (const button of buttons) {
+          const image = requestImage(landingPreviews[button.dataset.preview].thumbnail);
+          $('.preview-thumb', button).style.backgroundImage = `url("${image.src}")`;
+        }
+      }
+    }
+  }, {rootMargin: '300px'});
+  if (!coverImage.hasAttribute('src')) nearby.observe(coverImage);
+  nearby.observe($('.instrument'));
   watchImages([photo, cellImages.plant], draw);
   select('moon');
   return suspend;

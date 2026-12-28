@@ -1,18 +1,31 @@
+// Keep Image instances stable for canvas and Three.js listeners. Registering a
+// redraw handler must not download every texture in the catalogue.
+const pendingImages = new WeakMap();
 function loadImage(path) {
-  const url = embeddedImages[path];
-  if (!url) throw new Error(`Missing embedded image: ${path}`);
+  const url = imageSources[path];
+  if (!url) throw new Error(`Missing image: ${path}`);
   const image = new Image();
-  image.src = url;
+  pendingImages.set(image, url);
   return image;
 }
 
 function loadImageGroup(group) {
   const prefix = group + '/';
-  const paths = Object.keys(embeddedImages).filter(path => path.startsWith(prefix));
+  const paths = Object.keys(imageSources).filter(path => path.startsWith(prefix));
   return Object.fromEntries(paths.map(path => [path.slice(prefix.length, -'.webp'.length), loadImage(path)]));
 }
 
+function requestImage(image) {
+  const url = pendingImages.get(image);
+  if (url) {
+    pendingImages.delete(image);
+    image.src = url;
+  }
+  return image;
+}
+
 function hasImage(image) {
+  requestImage(image);
   return image.complete && Boolean(image.naturalWidth);
 }
 

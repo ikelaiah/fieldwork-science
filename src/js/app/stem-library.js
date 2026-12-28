@@ -8,17 +8,15 @@ function prepareStemLibrary() {
     host.append(a);
   }
   for (const id of guideTitles.keys()) addGuideLink(host, id);
-  function drawPreviews(){
-    for(const [i,lab] of stemLabs.entries()){
-      const ctx=host.children[i].querySelector('canvas').getContext('2d');ctx.setTransform(2/3,0,0,2/3,0,0);
-      const still=galleryStills[lab.id];
-      if(still && hasImage(still))ctx.drawImage(still,0,0,720,420);else lab.paint(ctx,initialExperiment(lab));
-    }
-  }
-  const queuePreviews=onNextFrame(drawPreviews);
-  drawPreviews();
-  for(const image of [...Object.values(galleryStills),...Object.values(stemPhotos),photo,solarPhoto,expansionAssets.earth]) {
-    if(!hasImage(image))image.addEventListener('load',queuePreviews,{once:true});
-  }
+  observeCards(host);
   host.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(a)lastCard=a;});
+}
+
+function drawStemPreview(card) {
+  const lab = stemLabs.find(entry => entry.id === card.dataset.id);
+  const ctx = card.querySelector('canvas').getContext('2d');
+  ctx.setTransform(2/3, 0, 0, 2/3, 0, 0);
+  const still = galleryStills[lab.id];
+  if (still && hasImage(still)) ctx.drawImage(still, 0, 0, 720, 420);
+  else lab.paint(ctx, initialExperiment(lab));
 }

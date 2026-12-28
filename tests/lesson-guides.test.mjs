@@ -25,8 +25,8 @@ test('both guides are discoverable in the first MB without running the app', () 
     assert.ok(initial.includes(`href="#${id}"`));
   }
   assert.match(initial, /34 NSW science lessons and 66 independent STEM explorations/);
-  assert.match(initial, /download="index.html"/);
-  assert.doesNotMatch(home.toString(), /<(?:script|img)\b[^>]*\bsrc="(?!data:)|<link rel="stylesheet"/i);
+  assert.ok(initial.includes('href="./offline.html" download="index.html"'));
+  assert.doesNotMatch(read("offline.html").toString(), /<(?:script|img)\b[^>]*\bsrc="(?!data:)|<link rel="stylesheet"/i);
 });
 
 test('static guides have unique metadata and launch the existing classroom links', () => {
@@ -73,4 +73,23 @@ test('students see the prediction before checking the diagram or launching the l
     const launch = page.indexOf('<a class="launch"');
     assert.ok(prompt >= 0 && prompt < diagram && diagram < launch, id);
   }
+});
+
+test('the lightweight web page and standalone download use identical artwork', () => {
+  const web = home.toString();
+  const offline = read('offline.html').toString();
+  const manifest = html => JSON.parse(html.match(/^const imageSources = (\{[\s\S]*?^\});$/m)[1]);
+  const paths = manifest(web);
+  const embedded = manifest(offline);
+  assert.ok(home.length < 2_000_000, 'Keep the initial document under 2 MB');
+  assert.ok(!/data:image\/(webp|jpeg);base64,/.test(web));
+  assert.deepEqual(Object.keys(paths), Object.keys(embedded));
+  assert.ok(Object.keys(paths).length >= 130);
+  for (const [name, path] of Object.entries(paths)) {
+    assert.equal(path, 'src/images/' + name);
+    assert.ok(embedded[name] === 'data:image/webp;base64,' + read(path).toString('base64'), name);
+  }
+  const cover = 'src/artwork/wentworth-falls.jpg';
+  assert.ok(web.includes('data-src="' + cover + '"'));
+  assert.ok(offline.includes('src="data:image/jpeg;base64,' + read(cover).toString('base64') + '"'));
 });

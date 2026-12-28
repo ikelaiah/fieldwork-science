@@ -17,7 +17,7 @@ function moonDisc(ctx, x, y, radius, angle, base = '#29273c') {
     ctx.clip();
     ctx.fillStyle = '#e4ddea';
     ctx.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
-    if (photo.complete && photo.naturalWidth) {
+    if (hasImage(photo)) {
       ctx.drawImage(photo, x - radius, y - radius, 2 * radius, 2 * radius);
     }
     ctx.restore();

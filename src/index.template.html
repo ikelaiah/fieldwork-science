@@ -29,6 +29,13 @@
   <a class="skip" href="#nsw-labs">Skip to simulations</a>
   <header id="library" class="cover">
     <img class="cover-image" src="artwork/wentworth-falls.jpg" alt="Walkers cross a footbridge above the cascade at Wentworth Falls in the Blue Mountains, NSW" width="2160" height="1440" fetchpriority="high">
+    <script type="text/javascript">
+      // Start the original cover immediately on home visits. Deep links may never need it.
+      const coverImage = document.currentScript.previousElementSibling;
+      if (coverImage.dataset.src && (!location.hash || location.hash === '#library')) {
+        coverImage.src = coverImage.dataset.src;
+      }
+    </script>
     <nav class="cover-nav wrap nav" aria-label="Main navigation">
       <a class="brand" href="#library" aria-label="Fieldwork Science home"><span class="brand-mark" aria-hidden="true"></span> Fieldwork Science</a>
       <a class="nav-link" href="#nsw-labs">NSW labs</a>
@@ -120,7 +127,7 @@
     <div class="wrap footer-inner">
       <p>Free, open-source simulations for NSW classrooms. Student observations stay in the open page.</p>
       <div class="footer-links">
-        <a href="./index.html" download="index.html" id="download">Download HTML</a>
+        <a href="./offline.html" download="index.html" id="download">Download HTML</a>
         <button type="button" class="link-button" data-about aria-haspopup="dialog">About &amp; privacy</button>
         <button type="button" class="link-button" id="open-credits">Credits and licences</button>
       </div>

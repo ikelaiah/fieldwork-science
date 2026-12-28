@@ -9,12 +9,13 @@ const experiments = [
 setupSiteControls();
 setUpCatalogue();
 setupGuideReturn();
+observeCards(cardBox);
 
 watchImages([
   ...Object.values(expansionAssets), ...Object.values(seniorAssets), ...Object.values(year12Assets),
-  ...Object.values(galleryStills), ...Object.values(instrumentCards), cellImages.plant, labImage, trolleyImage
+  ...Object.values(stemPhotos), ...Object.values(galleryStills), ...Object.values(instrumentCards),
+  cellImages.plant, labImage, trolleyImage, solarPhoto, photo
 ], queueCardArt);
 
-photo.addEventListener('load', queueCardArt);
 const suspendLandingPreview = setupLandingPreview();
 route();

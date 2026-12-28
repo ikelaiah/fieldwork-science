@@ -219,7 +219,6 @@ function updateCatalogue() {
   if (primary.parentNode !== active) heading.before(primary);
   if (globalSearch) {
     if (other.parentNode !== active) heading.after(other);
-    if (cardArtPending) drawCardArt();
   } else {
     if (other.parentNode === active) $('.other-collection', inStem ? nsw : stem).before(other);
   }
@@ -300,7 +299,7 @@ function setupGuideReturn() {
     const featured = guide.closest('[data-guide]');
     const library = $('.library:not([hidden])');
     const id = featured ? featured.dataset.guide : guide.closest('.card').dataset.id;
-    if ([...labCaptures.values()].some(state => state.pair.length || state.previous)) {
+    if (offlineBuild || [...labCaptures.values()].some(state => state.pair.length || state.previous)) {
       event.preventDefault();
       showLessonGuide(id, library);
       return;

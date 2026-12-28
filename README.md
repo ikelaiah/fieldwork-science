@@ -30,8 +30,8 @@ The [lesson review](tasks/lesson-review.md) includes a reference example and lim
 - **School access.** NSW public school staff can check [application approval and consent conditions](https://education.nsw.gov.au/policy-library/policies/pd-2024-0481-01) in Software Hub and check [student web filtering](https://education.nsw.gov.au/policy-library/policies/pd-2020-0471-01) separately. The project makes no claim of departmental approval. Other schools follow their own procedures.
 - **Student privacy.** The labs require no accounts, names, profile fields or uploads. The app processes settings and observations in the open page. It does not transmit them or create persistent student records. Opening a guide from a result or during a filtered search temporarily saves your search, filters and starting card in this tab to restore your place. Moon phases remembers the current day when you return within the page. Captures stay in this tab while you browse labs. Reloading or closing the page clears them.
 - **Sharing and printing.** **Share lab** shares only the lab link and title, or copies the link. It excludes settings and results. Printed worksheets and PDFs include the current trial and any selected comparison. Handle those copies under your school’s usual procedures.
-- **A single file.** The simulation code, styles, images, and datasets are embedded in `index.html`. School IT can inspect the same file students use. The app does not use analytics, tracking scripts, cookies, persistent browser storage, or a database. It does not request access to the camera, microphone, or location.
-- **Hosting and resource links.** The public site host handles the request for the file. GitHub Pages logs visitor IP addresses for security. Resource links open separate sites subject to their own privacy practices. Opening the saved file locally allows the simulations to run without contacting the host. [GitHub Pages documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)
+- **A single offline file.** The web page requests artwork as needed. The offline download embeds the simulation code, styles, images and datasets in one file. The app does not use analytics, tracking scripts, cookies, persistent browser storage, or a database. It does not request access to the camera, microphone, or location.
+- **Hosting and resource links.** The public site host handles requests for the page and its images. GitHub Pages logs visitor IP addresses for security. Resource links open separate sites subject to their own privacy practices. Opening the saved file locally allows the simulations to run without contacting the host. [GitHub Pages documentation](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages)
 
 ## Maintain the site
 
@@ -43,9 +43,9 @@ node scripts/build.mjs --check
 node --test
 ```
 
-Open the generated `index.html` in a browser to preview your changes. The build also generates the online guides under `labs/<id>/index.html` and the [sitemap](https://ikelaiah.github.io/fieldwork-science/sitemap.xml). Commit the generated files with their sources. The `--check` command verifies all four outputs. Only the root `index.html` is needed to run the labs offline.
+Open the generated `index.html` in a browser to preview your changes. The build also generates the online guides under `labs/<id>/index.html` and the [sitemap](https://ikelaiah.github.io/fieldwork-science/sitemap.xml). Commit the generated files with their sources. The `--check` command verifies all five outputs. Deploy both root HTML files with `src/images/` and `src/artwork/`. The **Download HTML** link saves the self-contained `offline.html` as `index.html`.
 
-For a GitHub release, put the version heading in the release title. Start the body directly with the changes and attach the verified `index.html`.
+For a GitHub release, put the version heading in the release title. Start the body directly with the changes and attach the verified `offline.html` renamed to `index.html`.
 
 | To edit | Go to |
 | --- | --- |
@@ -58,7 +58,7 @@ For a GitHub release, put the version heading in the release title. Start the bo
 | Navigation, filters, previews and observations | [`src/js/app/`](./src/js/app/) |
 | Images and catalogue previews | [`src/images/`](./src/images/) |
 
-The build embeds the WebP files and combines the JavaScript source files into a single script. Add new JavaScript files to the ordered list in [`scripts/build.mjs`](./scripts/build.mjs). Keep each lesson’s `id` stable because it is used in its URL and to look up its preview image.
+The build embeds the WebP files in the offline copy and combines the JavaScript source files into a single script. Add new JavaScript files to the ordered list in [`scripts/build.mjs`](./scripts/build.mjs). Keep each lesson’s `id` stable because it is used in its URL and to look up its preview image.
 
 ## Licence and credits
 

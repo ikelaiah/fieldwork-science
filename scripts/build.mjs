@@ -108,7 +108,7 @@ async function readText(file) {
   return (await readFile(file, 'utf8')).replace(/\r\n/g, '\n');
 }
 
-async function embedImages() {
+async function imageSources() {
   const directory = fileURLToPath(new URL('images/', source));
   const entries = await readdir(directory, {recursive: true, withFileTypes: true});
   const paths = entries
@@ -119,7 +119,10 @@ async function embedImages() {
     const bytes = await readFile(join(directory, path));
     return [path, `data:image/webp;base64,${bytes.toString('base64')}`];
   }));
-  return `const embeddedImages = ${JSON.stringify(Object.fromEntries(images), null, 2)};\n`;
+  return {
+    web: Object.fromEntries(paths.map(path => [path, 'src/images/' + path])),
+    offline: Object.fromEntries(images)
+  };
 }
 
 async function build() {
@@ -128,18 +131,12 @@ async function build() {
     readText(new URL('index.template.html', source)),
     readText(new URL('styles.css', source)),
     readText(new URL('vendor/three-r160.min.js', source)),
-    embedImages(),
+    imageSources(),
     readFile(new URL(coverPath, source)),
     readText(new URL('guides/styles.css', source)),
     ...scripts.map(file => readText(new URL(`js/${file}`, source)))
   ]);
   const sections = sources.map((code, index) => `// ${scripts[index]}\n${code}`);
-  const app = ["(() => {\n'use strict';\n", images, ...sections, '})();\n'].join('\n');
-  new Script(app, {filename: 'generated fieldwork script'});
-  if (/<\/script[\s/>]/i.test(app) || /<\/script[\s/>]/i.test(vendor)) {
-    throw new Error('Embedded JavaScript contains a closing script tag. Escape it before building.');
-  }
-
   const lessons = readLessons(new Map(scripts.map((file, index) => [file, sources[index]])));
   const pages = lessonGuides(lessons);
   // Reuse the standalone lesson markup inside the app when navigating away would lose work.
@@ -151,15 +148,28 @@ async function build() {
     documents.set(page.path + 'index.html', guidePage(page, guideStyles, diagram));
     guides += `<template id="guide-${page.id}">${guideContent(page, diagram)}</template>\n`;
   }
-  let html = template.replace(`src="${coverPath}"`, `src="data:image/jpeg;base64,${cover.toString('base64')}"`);
   const icon = await readFile(new URL('favicon.svg', root));
-  html = html.replace('href="favicon.svg"', `href="data:image/svg+xml;base64,${icon.toString('base64')}"`);
-  for (const [name, content] of Object.entries({styles, guides, vendor, app})) {
-    const marker = `<!-- ${name} -->\n`;
-    if (html.split(marker).length !== 2) throw new Error(`Expected one ${name} marker in the HTML template.`);
-    html = html.replace(marker, () => content);
+  function render(offline) {
+    const manifest = offline ? images.offline : images.web;
+    const app = ["(() => {\n'use strict';", `const offlineBuild = ${offline};`,
+      `const imageSources = ${JSON.stringify(manifest, null, 2)};`, ...sections, '})();\n'].join('\n');
+    new Script(app, {filename: 'generated fieldwork script'});
+    if (/<\/script[\s/>]/i.test(app) || /<\/script[\s/>]/i.test(vendor)) {
+      throw new Error('Embedded JavaScript contains a closing script tag. Escape it before building.');
+    }
+    const coverSource = offline ? `src="data:image/jpeg;base64,${cover.toString('base64')}"`
+      : `data-src="src/${coverPath}"`;
+    let html = template.replace(`src="${coverPath}"`, coverSource)
+      .replace('href="favicon.svg"', `href="data:image/svg+xml;base64,${icon.toString('base64')}"`);
+    for (const [name, content] of Object.entries({styles, guides, vendor, app})) {
+      const marker = `<!-- ${name} -->\n`;
+      if (html.split(marker).length !== 2) throw new Error(`Expected one ${name} marker in the HTML template.`);
+      html = html.replace(marker, () => content);
+    }
+    return html;
   }
-  return new Map([['index.html', html], ['sitemap.xml', sitemap(pages)], ...documents]);
+  return new Map([['index.html', render(false)], ['offline.html', render(true)],
+    ['sitemap.xml', sitemap(pages)], ...documents]);
 }
 
 const check = process.argv.includes('--check');

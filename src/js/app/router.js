@@ -119,7 +119,6 @@ function route() {
   // Release the live trial. Captures belong to the lab for this page session.
   if (returned) simContent.replaceChildren();
   catalogue.hidden = false;
-  if (!stem && cardArtPending) drawCardArt();
   document.title = 'Fieldwork Science — NSW Years 4–12 simulations';
   if (returned && (id === 'library' || id === 'featured-lab' || !id) && !focusLibraryAfterClose && !lastCard) {
     $('#hero-open').focus({preventScroll: true});
@@ -188,7 +187,7 @@ function showImageCredits() {
 
 function setupSiteControls() {
   const fullScreenControl = $('#fullscreen');
-  $('#download').href = location.href.split('#')[0];
+  if (offlineBuild) $('#download').href = location.href.split('#')[0];
   for (const button of document.querySelectorAll('[data-about]')) {
     button.addEventListener('click', () => showSiteDialog($('#about')));
   }
