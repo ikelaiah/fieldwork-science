@@ -136,6 +136,10 @@ function inspectDiagram(picture, title, description) {
   dialog.showModal();
 }
 
+function repeatsMoonPhase(pair, phase) {
+  return pair.length === 1 && pair[0].readings.get('Moon phase') === phase;
+}
+
 function setupComparison(id) {
   const result = $('#comparison-result');
   const capture = $('#capture');
@@ -144,12 +148,21 @@ function setupComparison(id) {
   const undo = $('#undo-captures');
   const replaceA = $('#replace-a');
   const edit = $('#edit-a');
+  const repeat = $('#repeat-b');
+  function updateRepeatChoice() {
+    if (!repeat || state.pair.length === 2) return;
+    const same = repeatsMoonPhase(state.pair, phaseNames[$('#choose-phase').value]);
+    capture.hidden = same;
+    repeat.hidden = !same || edit.getAttribute('aria-expanded') !== 'true';
+  }
   function showEdits(visible) {
     edit.setAttribute('aria-expanded', String(!edit.hidden && visible));
     const complete = state.pair.length === 2;
     replaceA.hidden = !visible && state.hint?.slot !== 0;
     capture.hidden = complete && !visible && state.hint?.slot !== 1;
     clear.hidden = !visible;
+    if (repeat) repeat.hidden = true;
+    updateRepeatChoice();
   }
   edit.onclick = () => showEdits(edit.getAttribute('aria-expanded') !== 'true');
   const worksheetLink = $('#go-worksheet');
@@ -230,6 +243,7 @@ function setupComparison(id) {
   }
   $('#controls').addEventListener('phasechange', () => {
     highlightAction();
+    updateRepeatChoice();
     if (state.hint?.phase) refreshGuide(false);
   });
 
@@ -244,7 +258,9 @@ function setupComparison(id) {
     // Keep the requested repair available even with the edit group collapsed.
     edit.hidden = !observations.length;
     edit.textContent = complete ? 'Edit captures' : 'Edit A';
+    if (repeat) updateMoonTrial($('#scene').moonDay, observations);
     const controls = [clear.id];
+    if (repeat && !complete) controls.push(repeat.id);
     if (state.hint?.slot !== 0) controls.push(replaceA.id);
     if (complete && state.hint?.slot !== 1) controls.push(capture.id);
     edit.setAttribute('aria-controls', controls.join(' '));
@@ -351,6 +367,7 @@ function setupComparison(id) {
     status.textContent = (replacing ? `${index ? 'B' : 'A'} replaced. ` : '') + summary();
   }
   capture.onclick = () => save(observations.length ? 1 : 0);
+  if (repeat) repeat.onclick = () => save(1);
   replaceA.onclick = () => save(0);
   clear.addEventListener('click', () => {
     backup();

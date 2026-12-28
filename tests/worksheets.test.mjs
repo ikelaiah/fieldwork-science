@@ -437,3 +437,12 @@ test('Moon printing offers independent options for the pair and the maths', () =
   assert.match(sheet, /id="print-maths" checked/);
   assert.ok(!model.worksheetMarkup(nsw.find(lab => lab.id === 'forces-and-motion')).includes('print-maths'));
 });
+
+test('Moon worksheet identifies captures by exact day before rounding', () => {
+  const pair = [{day: 7.375}, {day: 22.125}];
+  const label = model.moonTrialLabel;
+  assert.equal(label(7.375, pair), 'Current trial · First quarter · Day 7.4 · Matches A');
+  assert.equal(label(22.125, pair), 'Current trial · Last quarter · Day 22.1 · Matches B');
+  assert.equal(label(7.4, pair), 'Current trial · First quarter · Day 7.4');
+  assert.equal(label(7.375, [pair[0], pair[0]]), 'Current trial · First quarter · Day 7.4 · Matches A and B');
+});

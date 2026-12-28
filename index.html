@@ -339,7 +339,8 @@
   .sim-inner { padding-block: 26px 35px; }
   .sim-heading { display: flex; align-items: end; justify-content: space-between; gap: 10px 20px; margin-bottom: 19px; }
   .sim-heading .topic { padding: 5px 9px; border-radius: 5px; background: var(--tint); }
-  .sim-heading h1 { font: 400 clamp(37px, 5.2vw, 62px)/1.05 var(--display); letter-spacing: -.05em; margin-top: 7px; }
+  .sim-heading h1:focus-visible { outline-width: 2px; outline-offset: 3px; border-radius: 4px; }
+  .sim-heading h1 { width: fit-content; max-width: 100%; font: 400 clamp(37px, 5.2vw, 62px)/1.05 var(--display); letter-spacing: -.05em; margin-top: 7px; }
   .sim-heading p { margin-top: 7px; color: var(--muted); }
   .lab-share { display: grid; justify-items: start; flex: none; font-size: 13px; column-gap: 12px; max-width: 100%; }
   #go-steps { min-height: 40px; text-decoration: underline; }
@@ -440,7 +441,8 @@
 .compare-head h2 {font:400 26px/1.15 var(--display); letter-spacing:-.03em; color:#233e36;}
 .compare-head p {margin-top:3px; color:#364d45; font-size:14px;}
 .compare-actions {display:flex; flex-wrap:wrap; gap:8px;}
-.compare-actions .primary {background:#235245; border-color:#235245;}
+.compare-actions .button.primary { background: #235245; border-color: #235245; }
+.compare-actions .button.primary:is(:hover, :focus-visible):not(:disabled) { background: #193f35; border-color: #193f35; }
 #go-worksheet { margin-top: 6px; min-height: 44px; text-decoration: underline; text-underline-offset: .2em; }
 #edit-a[aria-expanded="true"] { background: #d8e9df; border-color: #235245; }
 .investigation-steps {margin:14px 0 0; padding:10px 0; border-top:1px solid #cbdbd2; color:#2b473e;}
@@ -621,6 +623,7 @@ a.simulation-link { display: flex; flex-direction: column; position: relative; f
 #return-controls, #inspect-moon, #moon-maths { min-height: 42px; text-decoration: underline; text-underline-offset: 3px; }
 #inspect-moon { padding-inline: 14px; }
 #lab-steps li[aria-current="step"]::marker { color: #235245; font-weight: 750; }
+#moon-trial { margin-top: 16px; color: #235245; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
 #moon-cycle { margin-top: 12px; font-weight: 650; color: #235245; }
 #calculation p { font-size: 14px; max-width: 68ch; margin-block: 6px; }
 @media screen {
@@ -2369,7 +2372,7 @@ function setupMoon(previewDay = lastMoonDay) {
       </select>
     </div>
     <div class="control-rows">
-      <button class="button primary" type="button" id="moon-play">Play orbit</button>
+      <button class="button" type="button" id="moon-play">Play orbit</button>
       <button class="button" type="button" id="moon-reset">Reset</button>
     </div>
     <p class="hint">Move the slider and compare the Moon’s position with its appearance from Earth.</p>
@@ -2414,6 +2417,7 @@ function setupMoon(previewDay = lastMoonDay) {
     }
     writeMeasures([['Moon phase', phase], ['Lit portion seen from Earth', illuminated], ['Bright area in this view', side], ['Cycle day', day.toFixed(1)]], {day}, description);
     ctx.canvas.moonDay = day;
+    updateMoonTrial(day, labCaptures.get('moon-phases')?.pair || []);
     drawMoonScene(ctx, day);
     drawEarthView(ctx.canvas, disc);
     drawEarthView(ctx.canvas, earthDiscView);
@@ -13307,6 +13311,20 @@ function setUpCatalogue() {
   });
   updateFocusOptions();
   updateCatalogue();
+
+  // Browsers can restore form values after pageshow without firing input/change.
+  // Wait for history traversal to finish before synchronising the two catalogues.
+  window.addEventListener('pageshow', () => setTimeout(() => {
+    if (catalogue.hidden) return;
+    const activeSearch = $('#stem-library').hidden ? search : $('#stem-search');
+    search.value = $('#stem-search').value = activeSearch.value;
+    selectedYear = yearSelect.value || 'all';
+    selectedCourse = courseSelect.value;
+    selectedTopic = topicSelect.value;
+    updateCourseOptions();
+    updateFocusOptions();
+    updateCatalogue();
+  }, 0));
 }
 
 function updateCatalogue() {
@@ -14114,6 +14132,10 @@ function inspectDiagram(picture, title, description) {
   dialog.showModal();
 }
 
+function repeatsMoonPhase(pair, phase) {
+  return pair.length === 1 && pair[0].readings.get('Moon phase') === phase;
+}
+
 function setupComparison(id) {
   const result = $('#comparison-result');
   const capture = $('#capture');
@@ -14122,12 +14144,21 @@ function setupComparison(id) {
   const undo = $('#undo-captures');
   const replaceA = $('#replace-a');
   const edit = $('#edit-a');
+  const repeat = $('#repeat-b');
+  function updateRepeatChoice() {
+    if (!repeat || state.pair.length === 2) return;
+    const same = repeatsMoonPhase(state.pair, phaseNames[$('#choose-phase').value]);
+    capture.hidden = same;
+    repeat.hidden = !same || edit.getAttribute('aria-expanded') !== 'true';
+  }
   function showEdits(visible) {
     edit.setAttribute('aria-expanded', String(!edit.hidden && visible));
     const complete = state.pair.length === 2;
     replaceA.hidden = !visible && state.hint?.slot !== 0;
     capture.hidden = complete && !visible && state.hint?.slot !== 1;
     clear.hidden = !visible;
+    if (repeat) repeat.hidden = true;
+    updateRepeatChoice();
   }
   edit.onclick = () => showEdits(edit.getAttribute('aria-expanded') !== 'true');
   const worksheetLink = $('#go-worksheet');
@@ -14208,6 +14239,7 @@ function setupComparison(id) {
   }
   $('#controls').addEventListener('phasechange', () => {
     highlightAction();
+    updateRepeatChoice();
     if (state.hint?.phase) refreshGuide(false);
   });
 
@@ -14222,7 +14254,9 @@ function setupComparison(id) {
     // Keep the requested repair available even with the edit group collapsed.
     edit.hidden = !observations.length;
     edit.textContent = complete ? 'Edit captures' : 'Edit A';
+    if (repeat) updateMoonTrial($('#scene').moonDay, observations);
     const controls = [clear.id];
+    if (repeat && !complete) controls.push(repeat.id);
     if (state.hint?.slot !== 0) controls.push(replaceA.id);
     if (complete && state.hint?.slot !== 1) controls.push(capture.id);
     edit.setAttribute('aria-controls', controls.join(' '));
@@ -14329,6 +14363,7 @@ function setupComparison(id) {
     status.textContent = (replacing ? `${index ? 'B' : 'A'} replaced. ` : '') + summary();
   }
   capture.onclick = () => save(observations.length ? 1 : 0);
+  if (repeat) repeat.onclick = () => save(1);
   replaceA.onclick = () => save(0);
   clear.addEventListener('click', () => {
     backup();
@@ -15636,7 +15671,7 @@ function worksheetMarkup(lab) {
     <p class="paper-only">Name ______________________________ &nbsp; Date ______________</p>
     <p id="working-inputs"></p>
     ${maths ? '<p class="maths-rounding">Keep full precision as you work. Decimal answers may be rounded.</p>' : ''}
-    ${moon ? `<p id="moon-cycle"></p>
+    ${moon ? `<p id="moon-trial" class="print-scope"></p><p id="moon-cycle"></p>
       <button type="button" class="link-button" id="moon-maths" aria-expanded="false" aria-controls="calculation">Show calculation and terms</button>` : ''}
     <div id="calculation">
       ${moon ? `<p id="moon-precision"></p><p><strong>Modulo</strong> keeps the days left after complete 29.5-day cycles. For example, day 29.5 starts a new cycle at day 0.</p>
@@ -15674,6 +15709,21 @@ function motionWorking(u, a, t) {
     ['Velocity', w`v = u + at = ${u} m/s + (${a} m/s² × ${t} s)`, w`${u+a*t} m/s`],
     ['Displacement', w`x = ut + ½at² = ${u} m/s × ${t} s + ½ × (${a} m/s²) × (${t} s)²`, w`${u*t+a*t*t/2} m`]
   ];
+}
+
+function moonTrialLabel(day, pair) {
+  const matches = [];
+  pair.forEach((capture, index) => {
+    if (capture.day === day) matches.push(index === 0 ? 'A' : 'B');
+  });
+  const match = matches.length ? ' · Matches ' + matches.join(' and ') : '';
+  return `Current trial · ${phaseNames[moonPhaseIndex(day)]} · Day ${day.toFixed(1)}${match}`;
+}
+
+function updateMoonTrial(day, pair) {
+  const label = $('#moon-trial');
+  const text = moonTrialLabel(day, pair);
+  if (label.textContent !== text) label.textContent = text;
 }
 
 function updateWorksheet(lab, inputs) {
@@ -15808,6 +15858,7 @@ function renderSimulation(experiment) {
               <button type="button" class="button" id="view-pair" hidden>View captures</button>
               <button class="button primary" type="button" id="capture">Capture A</button>
               <button class="button" type="button" id="edit-a" aria-expanded="false" aria-controls="replace-a clear-captures" hidden>Edit A</button>
+              ${experiment.id === 'moon-phases' ? '<button class="button" type="button" id="repeat-b" hidden>Save same phase as B</button>' : ''}
               <button class="button" type="button" id="replace-a" hidden>Replace A</button>
               <button class="button" type="button" id="clear-captures" hidden>Clear pair</button>
               <button class="button" type="button" id="undo-captures" hidden>Undo</button>

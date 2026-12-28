@@ -29,7 +29,7 @@ function worksheetMarkup(lab) {
     <p class="paper-only">Name ______________________________ &nbsp; Date ______________</p>
     <p id="working-inputs"></p>
     ${maths ? '<p class="maths-rounding">Keep full precision as you work. Decimal answers may be rounded.</p>' : ''}
-    ${moon ? `<p id="moon-cycle"></p>
+    ${moon ? `<p id="moon-trial" class="print-scope"></p><p id="moon-cycle"></p>
       <button type="button" class="link-button" id="moon-maths" aria-expanded="false" aria-controls="calculation">Show calculation and terms</button>` : ''}
     <div id="calculation">
       ${moon ? `<p id="moon-precision"></p><p><strong>Modulo</strong> keeps the days left after complete 29.5-day cycles. For example, day 29.5 starts a new cycle at day 0.</p>
@@ -67,6 +67,21 @@ function motionWorking(u, a, t) {
     ['Velocity', w`v = u + at = ${u} m/s + (${a} m/s² × ${t} s)`, w`${u+a*t} m/s`],
     ['Displacement', w`x = ut + ½at² = ${u} m/s × ${t} s + ½ × (${a} m/s²) × (${t} s)²`, w`${u*t+a*t*t/2} m`]
   ];
+}
+
+function moonTrialLabel(day, pair) {
+  const matches = [];
+  pair.forEach((capture, index) => {
+    if (capture.day === day) matches.push(index === 0 ? 'A' : 'B');
+  });
+  const match = matches.length ? ' · Matches ' + matches.join(' and ') : '';
+  return `Current trial · ${phaseNames[moonPhaseIndex(day)]} · Day ${day.toFixed(1)}${match}`;
+}
+
+function updateMoonTrial(day, pair) {
+  const label = $('#moon-trial');
+  const text = moonTrialLabel(day, pair);
+  if (label.textContent !== text) label.textContent = text;
 }
 
 function updateWorksheet(lab, inputs) {

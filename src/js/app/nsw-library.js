@@ -178,6 +178,20 @@ function setUpCatalogue() {
   });
   updateFocusOptions();
   updateCatalogue();
+
+  // Browsers can restore form values after pageshow without firing input/change.
+  // Wait for history traversal to finish before synchronising the two catalogues.
+  window.addEventListener('pageshow', () => setTimeout(() => {
+    if (catalogue.hidden) return;
+    const activeSearch = $('#stem-library').hidden ? search : $('#stem-search');
+    search.value = $('#stem-search').value = activeSearch.value;
+    selectedYear = yearSelect.value || 'all';
+    selectedCourse = courseSelect.value;
+    selectedTopic = topicSelect.value;
+    updateCourseOptions();
+    updateFocusOptions();
+    updateCatalogue();
+  }, 0));
 }
 
 function updateCatalogue() {

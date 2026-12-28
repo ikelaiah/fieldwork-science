@@ -316,7 +316,8 @@
   .sim-inner { padding-block: 26px 35px; }
   .sim-heading { display: flex; align-items: end; justify-content: space-between; gap: 10px 20px; margin-bottom: 19px; }
   .sim-heading .topic { padding: 5px 9px; border-radius: 5px; background: var(--tint); }
-  .sim-heading h1 { font: 400 clamp(37px, 5.2vw, 62px)/1.05 var(--display); letter-spacing: -.05em; margin-top: 7px; }
+  .sim-heading h1:focus-visible { outline-width: 2px; outline-offset: 3px; border-radius: 4px; }
+  .sim-heading h1 { width: fit-content; max-width: 100%; font: 400 clamp(37px, 5.2vw, 62px)/1.05 var(--display); letter-spacing: -.05em; margin-top: 7px; }
   .sim-heading p { margin-top: 7px; color: var(--muted); }
   .lab-share { display: grid; justify-items: start; flex: none; font-size: 13px; column-gap: 12px; max-width: 100%; }
   #go-steps { min-height: 40px; text-decoration: underline; }
@@ -417,7 +418,8 @@
 .compare-head h2 {font:400 26px/1.15 var(--display); letter-spacing:-.03em; color:#233e36;}
 .compare-head p {margin-top:3px; color:#364d45; font-size:14px;}
 .compare-actions {display:flex; flex-wrap:wrap; gap:8px;}
-.compare-actions .primary {background:#235245; border-color:#235245;}
+.compare-actions .button.primary { background: #235245; border-color: #235245; }
+.compare-actions .button.primary:is(:hover, :focus-visible):not(:disabled) { background: #193f35; border-color: #193f35; }
 #go-worksheet { margin-top: 6px; min-height: 44px; text-decoration: underline; text-underline-offset: .2em; }
 #edit-a[aria-expanded="true"] { background: #d8e9df; border-color: #235245; }
 .investigation-steps {margin:14px 0 0; padding:10px 0; border-top:1px solid #cbdbd2; color:#2b473e;}
@@ -598,6 +600,7 @@ a.simulation-link { display: flex; flex-direction: column; position: relative; f
 #return-controls, #inspect-moon, #moon-maths { min-height: 42px; text-decoration: underline; text-underline-offset: 3px; }
 #inspect-moon { padding-inline: 14px; }
 #lab-steps li[aria-current="step"]::marker { color: #235245; font-weight: 750; }
+#moon-trial { margin-top: 16px; color: #235245; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
 #moon-cycle { margin-top: 12px; font-weight: 650; color: #235245; }
 #calculation p { font-size: 14px; max-width: 68ch; margin-block: 6px; }
 @media screen {

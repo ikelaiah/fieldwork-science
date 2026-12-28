@@ -172,7 +172,7 @@ function setupMoon(previewDay = lastMoonDay) {
       </select>
     </div>
     <div class="control-rows">
-      <button class="button primary" type="button" id="moon-play">Play orbit</button>
+      <button class="button" type="button" id="moon-play">Play orbit</button>
       <button class="button" type="button" id="moon-reset">Reset</button>
     </div>
     <p class="hint">Move the slider and compare the Moon’s position with its appearance from Earth.</p>
@@ -217,6 +217,7 @@ function setupMoon(previewDay = lastMoonDay) {
     }
     writeMeasures([['Moon phase', phase], ['Lit portion seen from Earth', illuminated], ['Bright area in this view', side], ['Cycle day', day.toFixed(1)]], {day}, description);
     ctx.canvas.moonDay = day;
+    updateMoonTrial(day, labCaptures.get('moon-phases')?.pair || []);
     drawMoonScene(ctx, day);
     drawEarthView(ctx.canvas, disc);
     drawEarthView(ctx.canvas, earthDiscView);

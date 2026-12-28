@@ -122,3 +122,12 @@ test('incorrect A changes the live instruction from phase selection to replaceme
   assert.match(prompt('First quarter'), /^Choose Replace A/);
   assert.doesNotMatch(prompt('First quarter'), /Capture A|Select First quarter/);
 });
+
+test('only a matching phase with A alone needs an explicit repeat', () => {
+  const first = trial('First quarter', '7.4');
+  const repeat = context.repeatsMoonPhase;
+  assert.equal(repeat([], 'First quarter'), false);
+  assert.equal(repeat([first], 'First quarter'), true);
+  assert.equal(repeat([first], 'Last quarter'), false);
+  assert.equal(repeat([first, first], 'First quarter'), false);
+});
