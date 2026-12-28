@@ -42,6 +42,13 @@ function stepWithStatus(step, state) {
   return [step, ...notes].join(' · ');
 }
 
+// Suggestions guide the next save without preventing exploratory observations.
+function moonCaptureTarget(state) {
+  const slot = state.hint?.slot ?? state.pair.length;
+  if (slot > 1) return null;
+  return {slot, phase: slot === 0 ? 'First quarter' : 'Last quarter'};
+}
+
 function setupStepGuide(state) {
   const items = Array.from(document.querySelectorAll('#lab-steps li'));
   const steps = items.map(item => item.textContent);
@@ -59,8 +66,8 @@ function setupStepGuide(state) {
   $('#previous-step').onclick = () => showStep(state.step - 1);
   $('#next-step').onclick = () => showStep(state.step + 1);
   $('#view-pair').onclick = () => {
-    $('#comparison-result').focus({preventScroll:true});
-    $('#comparison-result').scrollIntoView({block:'start'});
+    $('#compare-title').focus({preventScroll:true});
+    $('.comparison').scrollIntoView({block:'start'});
   };
   $('#view-model').onclick = () => {
     $('#scene').scrollIntoView({block:'center'});
@@ -125,9 +132,10 @@ function setupComparison(id) {
   const refreshGuide = setupStepGuide(state);
   $('#suggest-phase').onclick = () => {
     const select = $('#choose-phase');
-    select.value = String(phaseNames.indexOf(state.hint.phase));
+    const {slot, phase} = moonCaptureTarget(state);
+    select.value = String(phaseNames.indexOf(phase));
     select.dispatchEvent(new Event('change', {bubbles:true}));
-    const target = state.hint.slot ? capture : replaceA;
+    const target = slot === 0 && state.pair.length ? replaceA : capture;
     target.focus({preventScroll:true});
     target.scrollIntoView({block:'center'});
   };
@@ -160,7 +168,7 @@ function setupComparison(id) {
       settings.push(label.textContent.trim() + ' · ' + value);
     }
     for (const button of $('#controls').querySelectorAll('button[aria-pressed=true]')) settings.push(button.textContent.trim());
-    return {picture, readings, settings, description: $('#scene-text').textContent};
+    return {picture, readings, settings, day: scene.moonDay, description: $('#scene-text').textContent};
   }
 
   if ($('#inspect-moon')) {
@@ -173,12 +181,13 @@ function setupComparison(id) {
   const suggest = $('#suggest-phase');
   const viewPair = $('#view-pair');
   function highlightAction() {
-    const phase = state.hint?.phase;
+    const phase = id === 'moon-phases' && moonCaptureTarget(state)?.phase;
     const ready = phase && $('#choose-phase').value === String(phaseNames.indexOf(phase));
     suggest.hidden = !phase || ready;
     if (phase) suggest.textContent = 'Select ' + phase;
     let primary = observations.length === 2 ? viewPair : capture;
-    if (phase) primary = ready ? (state.hint.slot ? capture : replaceA) : suggest;
+    if (phase && !ready) primary = suggest;
+    else if (phase) primary = state.hint?.slot === 0 ? replaceA : capture;
     for (const button of [capture, replaceA, suggest, viewPair]) {
       button.classList.toggle('primary', button === primary);
     }
@@ -198,6 +207,7 @@ function setupComparison(id) {
     result.replaceChildren();
     capture.textContent = ['Capture A', 'Capture B', 'Replace B'][observations.length];
     clear.hidden = !observations.length;
+    clear.textContent = complete ? 'Clear pair' : 'Clear A';
     undo.hidden = !state.previous;
     $('#view-pair').hidden = !observations.length;
     if (!observations.length) return;
@@ -265,6 +275,7 @@ function setupComparison(id) {
       for (const observation of observations) row.insertCell().textContent = observation.readings.get(label) ?? '—';
       if (observations.length === 2 && observations[0].readings.get(label) !== observations[1].readings.get(label)) row.className = 'changed';
     }
+    if (id === 'moon-phases' && complete) result.append(moonPairOrbit(observations));
     result.append(gallery, table);
   }
 

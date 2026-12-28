@@ -8,6 +8,7 @@ const experiments = [
 
 setupSiteControls();
 setUpCatalogue();
+setupGuideReturn();
 
 watchImages([
   ...Object.values(expansionAssets), ...Object.values(seniorAssets), ...Object.values(year12Assets),

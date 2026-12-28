@@ -20,8 +20,9 @@ function worksheetMarkup(lab) {
     <div class="compare-head">
       <div><h2 id="worksheet-title">${maths ? 'Worked solution' : 'Worked calculations'}</h2>
         <p>${maths ? lab.question : 'Check your readings. Round only your final answer.'}</p>
-        <p class="print-scope">Print the current trial and its working, or save a PDF.</p>
-        <label class="print-scope" id="print-pair-option" hidden><input type="checkbox" id="print-pair" checked> Include the A and B readings</label>
+        <p class="print-scope">${moon ? 'Choose what to include with the current trial.' : 'Print the current trial and its working, or save a PDF.'}</p>
+        <label class="print-scope" id="print-pair-option" hidden><input type="checkbox" id="print-pair" checked> Include the A and B readings${moon ? ' and orbit' : ''}</label>
+        ${moon ? '<label class="print-scope" id="print-maths-option"><input type="checkbox" id="print-maths" checked> Include worked calculations and terms</label>' : ''}
       </div>
       <button class="button" type="button" id="print-working">Print worksheet</button>
     </div>

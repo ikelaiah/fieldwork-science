@@ -153,7 +153,7 @@ async function build() {
   }
   const outputs = new Map([['index.html', html], ['sitemap.xml', sitemap(pages)]]);
   for (const page of pages) {
-    const diagram = await readText(new URL(`guides/${page.id}.svg`, source));
+    const diagram = await readText(new URL(`guides/${page.id}.${page.id === 'moon-phases' ? 'html' : 'svg'}`, source));
     outputs.set(page.path + 'index.html', guidePage(page, guideStyles, diagram));
   }
   return outputs;

@@ -587,8 +587,6 @@ a.simulation-link { display: flex; flex-direction: column; position: relative; f
 .moon-live, .moon-earth { display: none; }
 @media screen and (max-width: 800px) {
   .year-chip { position: static; align-self: flex-start; margin: 8px 10px 0; }
-  .moon-live { display: flex; gap: 12px; align-items: center; font-size: 15px; }
-  .moon-live canvas { width: 64px; height: 64px; border-radius: 50%; }
 }
 #simulation[data-theme=moon] .scene { container-type: inline-size; }
 @container (max-width: 620px) {
@@ -636,6 +634,31 @@ a.simulation-link { display: flex; flex-direction: column; position: relative; f
 #enlarged .magnified canvas { width: 200%; max-width: none; }
 #zoom-description { font-size: 14px; max-width: 68ch; text-wrap: pretty; }
 #zoom-description:empty { display: none; }
+
+/* Use the same saved positions for the on-screen comparison and worksheet. */
+.pair-orbit { margin: 0; color: #233e36; }
+.pair-orbit svg { display: block; width: 100%; max-width: 310px; margin: auto; }
+@media screen {
+  .moon-live { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+  .moon-live canvas { width: 56px; height: 56px; border-radius: 50%; }
+  #simulation[data-theme=moon] .capture-gallery canvas { max-width: 132px; margin-inline: auto; }
+  #simulation[data-theme=moon] .capture-gallery { max-width: 540px; margin: 10px auto; }
+  #print-maths-option { display: flex; gap: 8px; align-items: center; padding-block: 8px; font-size: 14px; font-weight: 600; }
+  #print-maths { width: 18px; height: 18px; accent-color: #235245; }
+}
+@media screen and (min-width: 760px) {
+  #comparison-result:has(.pair-orbit) { display: grid; grid-template-columns: 2fr 3fr; align-items: center; }
+  .pair-orbit + .capture-gallery { width: 100%; }
+  .pair-orbit ~ table { grid-column: 1/-1; }
+}
+@media print {
+  .worksheet:has(#print-maths:not(:checked)) :is(#calculation, .compare-head, .worksheet-notes h3, .worksheet-notes p:not(.paper-only)) { display: none; }
+  .worksheet:has(#print-maths:not(:checked)) .writing-lines { height: 120pt; }
+  #comparison-result:has(.pair-orbit) { display: grid; grid-template-columns: 32% 1fr; align-items: center; gap: 10pt; }
+  .pair-orbit { color: black; }
+  .pair-orbit circle { fill: white; }
+  .pair-orbit circle[r="3"] { fill: black; }
+}
 </style>
 </head>
 <body>
@@ -775,7 +798,7 @@ a.simulation-link { display: flex; flex-direction: column; position: relative; f
   <p>The <a href="https://github.com/ikelaiah/fieldwork-science/blob/main/tasks/lesson-review.md" target="_blank" rel="noopener noreferrer">lesson review</a> lists NSW syllabus connections, examples and model limits for all 100 labs. Project checks cover selected calculations and browser behaviour. They do not establish independent classroom validation.</p>
   <p><a href="https://github.com/ikelaiah/fieldwork-science/issues" target="_blank" rel="noopener noreferrer">Report an error on GitHub</a> with the lab name, settings and expected result. Reports are public. Leave out student details.</p>
   <h3>Privacy and school IT</h3>
-  <p>No accounts, advertising or analytics. The app keeps searches, settings and observations in the open page. It does not transmit them or create persistent student records. Leaving a lab resets its controls. Captures stay in this tab while you browse labs. Reloading or closing the page clears them.</p>
+  <p>No accounts, advertising or analytics. The app keeps settings and observations in the open page. It does not transmit them or create persistent student records. Opening a prediction guide from a result temporarily saves your search, filters and starting card in this tab to restore your place. Moon phases remembers the current day when you return within the page. Captures stay in this tab while you browse labs. Reloading or closing the page clears them.</p>
   <p><strong>Share lab</strong> shares only the lab link and title, or copies the link. Printed worksheets and PDFs include the current trial.</p>
   <p>GitHub Pages logs visitor IP addresses for security. External sites have their own privacy practices. Use <strong>Download HTML</strong> in the catalogue footer to run all labs locally. External links need internet access.</p>
   <p>NSW public school staff should check Software Hub approval and consent conditions, then check student web filtering separately. Other schools should follow their own procedures.</p>
@@ -2182,11 +2205,12 @@ function setupMoon(previewDay = lastMoonDay) {
       controls.dispatchEvent(new Event('phasechange'));
     }
     writeMeasures([['Moon phase', phase], ['Lit portion seen from Earth', illuminated], ['Bright area in this view', side], ['Cycle day', day.toFixed(1)]], {day}, description);
+    ctx.canvas.moonDay = day;
     drawMoonScene(ctx, day);
     drawEarthView(ctx.canvas, disc);
     drawEarthView(ctx.canvas, earthDiscView);
     phaseLabel.textContent = phase;
-    reading.textContent = `${illuminated} lit · ${side}`;
+    reading.textContent = `${illuminated} lit · ${side} · Day ${day.toFixed(1)}`;
     earthLabel.textContent = phase + ' · Southern Hemisphere view';
     return description;
   }
@@ -2255,6 +2279,36 @@ function setupMoon(previewDay = lastMoonDay) {
     for (const image of orbitImages) image.removeEventListener('load', render);
     reducedMotion.removeEventListener('change', stop);
   };
+}
+
+// Use the same model orientation as drawMoonScene. Keep the saved days at full precision.
+function moonPairOrbit(pair) {
+  const points = pair.map(({day}) => ({
+    x: 175 - 58 * Math.cos(moonAngle(day)),
+    y: 83 + 58 * Math.sin(moonAngle(day))
+  }));
+  const close = Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y) < 28;
+  const markers = points.map(({x, y}, i) => {
+    // Offset the labels for near-coincident trials while retaining both exact positions.
+    const direction = points[0].x <= points[1].x ? 1 : -1;
+    const labelX = close ? x + direction * (i ? 20 : -20) : x;
+    return `<line x1="${x}" y1="${y}" x2="${labelX}" y2="${y}" stroke="currentColor"/>
+      <circle cx="${x}" cy="${y}" r="3" fill="currentColor"/>
+      <circle cx="${labelX}" cy="${y}" r="13" fill="white" stroke="currentColor"/>
+      <text x="${labelX}" y="${y+5}" font-weight="bold">${i ? 'B' : 'A'}</text>`;
+  }).join('');
+  const figure = document.createElement('figure');
+  figure.className = 'pair-orbit';
+  figure.innerHTML = `<svg viewBox="0 0 270 166" role="img" text-anchor="middle" font-size="15" fill="currentColor">
+    <circle cx="28" cy="83" r="20" fill="#f5d28e" stroke="currentColor"/>
+    <text x="28" y="88">Sun</text>
+    <path d="M52 83h24m-6-5 6 5-6 5" stroke="currentColor" stroke-width="2" fill="none"/>
+    <circle cx="175" cy="83" r="58" stroke="currentColor" stroke-dasharray="4 4" fill="none"/>
+    <circle cx="175" cy="83" r="25" stroke="currentColor" fill="#d8e9df"/>
+    <text x="175" y="88">Earth</text>${markers}</svg>`;
+  figure.firstElementChild.setAttribute('aria-label', pair.map(({day}, i) =>
+    (i ? 'B. ' : 'A. ') + moonGeometry(day)).join(' '));
+  return figure;
 }
 
 // nsw/forces-and-motion.js
@@ -13106,6 +13160,43 @@ function updateCatalogue() {
   if (status.textContent !== label) status.textContent = label;
 }
 
+// Static guides open a new document. Pass only catalogue navigation in this tab,
+// never observations or trial settings. A blocked storage API must not block a lab.
+function setupGuideReturn() {
+  const key = 'fieldwork:guide-return';
+  catalogue.addEventListener('click', event => {
+    const guide = event.target.closest('.guide-link');
+    if (!guide || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const origin = {
+      id: guide.closest('.card').dataset.id,
+      collection: '#' + guide.closest('.library').id,
+      query: search.value, year: selectedYear, topic: selectedTopic,
+      course: selectedCourse, subject: $('#stem-subject').value
+    };
+    try { sessionStorage.setItem(key, JSON.stringify(origin)); } catch {}
+  });
+  let origin;
+  try {
+    const saved = sessionStorage.getItem(key);
+    sessionStorage.removeItem(key);
+    origin = JSON.parse(saved);
+  } catch { return; }
+  const id = location.hash.slice(1);
+  if (!origin || origin.id !== id || !guideTitles.has(id) ||
+      document.referrer !== new URL(`labs/${id}/`, location.href).href) return;
+  search.value = $('#stem-search').value = origin.query;
+  selectedYear = $('#year-select').value = origin.year;
+  selectedCourse = origin.course;
+  selectedTopic = origin.topic;
+  $('#stem-subject').value = origin.subject;
+  updateCourseOptions();
+  updateFocusOptions();
+  prepareStemLibrary();
+  lastCard = $(`.card[data-id="${id}"] .simulation-link`);
+  const collection = origin.collection === '#stem-library' ? '#stem-library' : '#nsw-labs';
+  history.replaceState({...history.state, collection}, '');
+}
+
 // app/stem-library.js
 function prepareStemLibrary() {
   const host=$('#stem-cards');
@@ -13684,6 +13775,13 @@ function stepWithStatus(step, state) {
   return [step, ...notes].join(' · ');
 }
 
+// Suggestions guide the next save without preventing exploratory observations.
+function moonCaptureTarget(state) {
+  const slot = state.hint?.slot ?? state.pair.length;
+  if (slot > 1) return null;
+  return {slot, phase: slot === 0 ? 'First quarter' : 'Last quarter'};
+}
+
 function setupStepGuide(state) {
   const items = Array.from(document.querySelectorAll('#lab-steps li'));
   const steps = items.map(item => item.textContent);
@@ -13701,8 +13799,8 @@ function setupStepGuide(state) {
   $('#previous-step').onclick = () => showStep(state.step - 1);
   $('#next-step').onclick = () => showStep(state.step + 1);
   $('#view-pair').onclick = () => {
-    $('#comparison-result').focus({preventScroll:true});
-    $('#comparison-result').scrollIntoView({block:'start'});
+    $('#compare-title').focus({preventScroll:true});
+    $('.comparison').scrollIntoView({block:'start'});
   };
   $('#view-model').onclick = () => {
     $('#scene').scrollIntoView({block:'center'});
@@ -13767,9 +13865,10 @@ function setupComparison(id) {
   const refreshGuide = setupStepGuide(state);
   $('#suggest-phase').onclick = () => {
     const select = $('#choose-phase');
-    select.value = String(phaseNames.indexOf(state.hint.phase));
+    const {slot, phase} = moonCaptureTarget(state);
+    select.value = String(phaseNames.indexOf(phase));
     select.dispatchEvent(new Event('change', {bubbles:true}));
-    const target = state.hint.slot ? capture : replaceA;
+    const target = slot === 0 && state.pair.length ? replaceA : capture;
     target.focus({preventScroll:true});
     target.scrollIntoView({block:'center'});
   };
@@ -13802,7 +13901,7 @@ function setupComparison(id) {
       settings.push(label.textContent.trim() + ' · ' + value);
     }
     for (const button of $('#controls').querySelectorAll('button[aria-pressed=true]')) settings.push(button.textContent.trim());
-    return {picture, readings, settings, description: $('#scene-text').textContent};
+    return {picture, readings, settings, day: scene.moonDay, description: $('#scene-text').textContent};
   }
 
   if ($('#inspect-moon')) {
@@ -13815,12 +13914,13 @@ function setupComparison(id) {
   const suggest = $('#suggest-phase');
   const viewPair = $('#view-pair');
   function highlightAction() {
-    const phase = state.hint?.phase;
+    const phase = id === 'moon-phases' && moonCaptureTarget(state)?.phase;
     const ready = phase && $('#choose-phase').value === String(phaseNames.indexOf(phase));
     suggest.hidden = !phase || ready;
     if (phase) suggest.textContent = 'Select ' + phase;
     let primary = observations.length === 2 ? viewPair : capture;
-    if (phase) primary = ready ? (state.hint.slot ? capture : replaceA) : suggest;
+    if (phase && !ready) primary = suggest;
+    else if (phase) primary = state.hint?.slot === 0 ? replaceA : capture;
     for (const button of [capture, replaceA, suggest, viewPair]) {
       button.classList.toggle('primary', button === primary);
     }
@@ -13840,6 +13940,7 @@ function setupComparison(id) {
     result.replaceChildren();
     capture.textContent = ['Capture A', 'Capture B', 'Replace B'][observations.length];
     clear.hidden = !observations.length;
+    clear.textContent = complete ? 'Clear pair' : 'Clear A';
     undo.hidden = !state.previous;
     $('#view-pair').hidden = !observations.length;
     if (!observations.length) return;
@@ -13907,6 +14008,7 @@ function setupComparison(id) {
       for (const observation of observations) row.insertCell().textContent = observation.readings.get(label) ?? '—';
       if (observations.length === 2 && observations[0].readings.get(label) !== observations[1].readings.get(label)) row.className = 'changed';
     }
+    if (id === 'moon-phases' && complete) result.append(moonPairOrbit(observations));
     result.append(gallery, table);
   }
 
@@ -15228,8 +15330,9 @@ function worksheetMarkup(lab) {
     <div class="compare-head">
       <div><h2 id="worksheet-title">${maths ? 'Worked solution' : 'Worked calculations'}</h2>
         <p>${maths ? lab.question : 'Check your readings. Round only your final answer.'}</p>
-        <p class="print-scope">Print the current trial and its working, or save a PDF.</p>
-        <label class="print-scope" id="print-pair-option" hidden><input type="checkbox" id="print-pair" checked> Include the A and B readings</label>
+        <p class="print-scope">${moon ? 'Choose what to include with the current trial.' : 'Print the current trial and its working, or save a PDF.'}</p>
+        <label class="print-scope" id="print-pair-option" hidden><input type="checkbox" id="print-pair" checked> Include the A and B readings${moon ? ' and orbit' : ''}</label>
+        ${moon ? '<label class="print-scope" id="print-maths-option"><input type="checkbox" id="print-maths" checked> Include worked calculations and terms</label>' : ''}
       </div>
       <button class="button" type="button" id="print-working">Print worksheet</button>
     </div>
@@ -15438,8 +15541,8 @@ function renderSimulation(experiment) {
         </div>
         <p id="zoom-description"></p>
       </dialog>
-      ${investigation}
       <div id="comparison-result" tabindex="-1"></div>
+      ${investigation}
     </section>
     ${worksheetMarkup(experiment)}
     <div class="sim-more">
@@ -16024,6 +16127,7 @@ const experiments = [
 
 setupSiteControls();
 setUpCatalogue();
+setupGuideReturn();
 
 watchImages([
   ...Object.values(expansionAssets), ...Object.values(seniorAssets), ...Object.values(year12Assets),

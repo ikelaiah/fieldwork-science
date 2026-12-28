@@ -127,8 +127,8 @@ function renderSimulation(experiment) {
         </div>
         <p id="zoom-description"></p>
       </dialog>
-      ${investigation}
       <div id="comparison-result" tabindex="-1"></div>
+      ${investigation}
     </section>
     ${worksheetMarkup(experiment)}
     <div class="sim-more">

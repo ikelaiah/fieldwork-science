@@ -71,3 +71,20 @@ test('capture status preserves the instructions for saved and mismatched trials'
   const shared = 'Capture A, move the screen and capture B.';
   assert.equal(context.stepWithStatus(shared, state), shared + ' · A saved · B saved');
 });
+
+test('Moon suggestions precede capture, prioritise repairs and stop at a valid pair', () => {
+  const state = {pair: []};
+  const target = () => {
+    state.hint = context.comparisonHint('moon-phases', state.pair);
+    return context.moonCaptureTarget(state);
+  };
+  assert.equal(target().phase, 'First quarter');
+  state.pair.push(trial('New Moon', '0.0'));
+  assert.equal(target().slot, 0);
+  state.pair[0] = trial('First quarter', '7.4');
+  assert.equal(target().phase, 'Last quarter');
+  state.pair.push(state.pair[0]);
+  assert.equal(target().slot, 1);
+  state.pair[1] = trial('Last quarter', '22.1');
+  assert.equal(target(), null);
+});

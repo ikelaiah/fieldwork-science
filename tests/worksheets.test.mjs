@@ -429,3 +429,11 @@ test('the Moon worksheet asks for the explanation after the comparison question'
   assert.match(sheet, /positions of the Sun, Earth and Moon/);
   assert.ok(!sheet.includes(moon.question));
 });
+
+test('Moon printing offers independent options for the pair and the maths', () => {
+  const moon = nsw.find(lab => lab.id === 'moon-phases');
+  const sheet = model.worksheetMarkup(moon);
+  assert.match(sheet, /id="print-pair" checked/);
+  assert.match(sheet, /id="print-maths" checked/);
+  assert.ok(!model.worksheetMarkup(nsw.find(lab => lab.id === 'forces-and-motion')).includes('print-maths'));
+});

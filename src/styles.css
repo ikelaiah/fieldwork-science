@@ -564,8 +564,6 @@ a.simulation-link { display: flex; flex-direction: column; position: relative; f
 .moon-live, .moon-earth { display: none; }
 @media screen and (max-width: 800px) {
   .year-chip { position: static; align-self: flex-start; margin: 8px 10px 0; }
-  .moon-live { display: flex; gap: 12px; align-items: center; font-size: 15px; }
-  .moon-live canvas { width: 64px; height: 64px; border-radius: 50%; }
 }
 #simulation[data-theme=moon] .scene { container-type: inline-size; }
 @container (max-width: 620px) {
@@ -613,3 +611,28 @@ a.simulation-link { display: flex; flex-direction: column; position: relative; f
 #enlarged .magnified canvas { width: 200%; max-width: none; }
 #zoom-description { font-size: 14px; max-width: 68ch; text-wrap: pretty; }
 #zoom-description:empty { display: none; }
+
+/* Use the same saved positions for the on-screen comparison and worksheet. */
+.pair-orbit { margin: 0; color: #233e36; }
+.pair-orbit svg { display: block; width: 100%; max-width: 310px; margin: auto; }
+@media screen {
+  .moon-live { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+  .moon-live canvas { width: 56px; height: 56px; border-radius: 50%; }
+  #simulation[data-theme=moon] .capture-gallery canvas { max-width: 132px; margin-inline: auto; }
+  #simulation[data-theme=moon] .capture-gallery { max-width: 540px; margin: 10px auto; }
+  #print-maths-option { display: flex; gap: 8px; align-items: center; padding-block: 8px; font-size: 14px; font-weight: 600; }
+  #print-maths { width: 18px; height: 18px; accent-color: #235245; }
+}
+@media screen and (min-width: 760px) {
+  #comparison-result:has(.pair-orbit) { display: grid; grid-template-columns: 2fr 3fr; align-items: center; }
+  .pair-orbit + .capture-gallery { width: 100%; }
+  .pair-orbit ~ table { grid-column: 1/-1; }
+}
+@media print {
+  .worksheet:has(#print-maths:not(:checked)) :is(#calculation, .compare-head, .worksheet-notes h3, .worksheet-notes p:not(.paper-only)) { display: none; }
+  .worksheet:has(#print-maths:not(:checked)) .writing-lines { height: 120pt; }
+  #comparison-result:has(.pair-orbit) { display: grid; grid-template-columns: 32% 1fr; align-items: center; gap: 10pt; }
+  .pair-orbit { color: black; }
+  .pair-orbit circle { fill: white; }
+  .pair-orbit circle[r="3"] { fill: black; }
+}

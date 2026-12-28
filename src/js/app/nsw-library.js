@@ -238,3 +238,40 @@ function updateCatalogue() {
   const status = $('.result-count', active);
   if (status.textContent !== label) status.textContent = label;
 }
+
+// Static guides open a new document. Pass only catalogue navigation in this tab,
+// never observations or trial settings. A blocked storage API must not block a lab.
+function setupGuideReturn() {
+  const key = 'fieldwork:guide-return';
+  catalogue.addEventListener('click', event => {
+    const guide = event.target.closest('.guide-link');
+    if (!guide || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const origin = {
+      id: guide.closest('.card').dataset.id,
+      collection: '#' + guide.closest('.library').id,
+      query: search.value, year: selectedYear, topic: selectedTopic,
+      course: selectedCourse, subject: $('#stem-subject').value
+    };
+    try { sessionStorage.setItem(key, JSON.stringify(origin)); } catch {}
+  });
+  let origin;
+  try {
+    const saved = sessionStorage.getItem(key);
+    sessionStorage.removeItem(key);
+    origin = JSON.parse(saved);
+  } catch { return; }
+  const id = location.hash.slice(1);
+  if (!origin || origin.id !== id || !guideTitles.has(id) ||
+      document.referrer !== new URL(`labs/${id}/`, location.href).href) return;
+  search.value = $('#stem-search').value = origin.query;
+  selectedYear = $('#year-select').value = origin.year;
+  selectedCourse = origin.course;
+  selectedTopic = origin.topic;
+  $('#stem-subject').value = origin.subject;
+  updateCourseOptions();
+  updateFocusOptions();
+  prepareStemLibrary();
+  lastCard = $(`.card[data-id="${id}"] .simulation-link`);
+  const collection = origin.collection === '#stem-library' ? '#stem-library' : '#nsw-labs';
+  history.replaceState({...history.state, collection}, '');
+}

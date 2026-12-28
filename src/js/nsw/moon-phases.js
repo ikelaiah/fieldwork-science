@@ -216,11 +216,12 @@ function setupMoon(previewDay = lastMoonDay) {
       controls.dispatchEvent(new Event('phasechange'));
     }
     writeMeasures([['Moon phase', phase], ['Lit portion seen from Earth', illuminated], ['Bright area in this view', side], ['Cycle day', day.toFixed(1)]], {day}, description);
+    ctx.canvas.moonDay = day;
     drawMoonScene(ctx, day);
     drawEarthView(ctx.canvas, disc);
     drawEarthView(ctx.canvas, earthDiscView);
     phaseLabel.textContent = phase;
-    reading.textContent = `${illuminated} lit · ${side}`;
+    reading.textContent = `${illuminated} lit · ${side} · Day ${day.toFixed(1)}`;
     earthLabel.textContent = phase + ' · Southern Hemisphere view';
     return description;
   }
@@ -289,4 +290,34 @@ function setupMoon(previewDay = lastMoonDay) {
     for (const image of orbitImages) image.removeEventListener('load', render);
     reducedMotion.removeEventListener('change', stop);
   };
+}
+
+// Use the same model orientation as drawMoonScene. Keep the saved days at full precision.
+function moonPairOrbit(pair) {
+  const points = pair.map(({day}) => ({
+    x: 175 - 58 * Math.cos(moonAngle(day)),
+    y: 83 + 58 * Math.sin(moonAngle(day))
+  }));
+  const close = Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y) < 28;
+  const markers = points.map(({x, y}, i) => {
+    // Offset the labels for near-coincident trials while retaining both exact positions.
+    const direction = points[0].x <= points[1].x ? 1 : -1;
+    const labelX = close ? x + direction * (i ? 20 : -20) : x;
+    return `<line x1="${x}" y1="${y}" x2="${labelX}" y2="${y}" stroke="currentColor"/>
+      <circle cx="${x}" cy="${y}" r="3" fill="currentColor"/>
+      <circle cx="${labelX}" cy="${y}" r="13" fill="white" stroke="currentColor"/>
+      <text x="${labelX}" y="${y+5}" font-weight="bold">${i ? 'B' : 'A'}</text>`;
+  }).join('');
+  const figure = document.createElement('figure');
+  figure.className = 'pair-orbit';
+  figure.innerHTML = `<svg viewBox="0 0 270 166" role="img" text-anchor="middle" font-size="15" fill="currentColor">
+    <circle cx="28" cy="83" r="20" fill="#f5d28e" stroke="currentColor"/>
+    <text x="28" y="88">Sun</text>
+    <path d="M52 83h24m-6-5 6 5-6 5" stroke="currentColor" stroke-width="2" fill="none"/>
+    <circle cx="175" cy="83" r="58" stroke="currentColor" stroke-dasharray="4 4" fill="none"/>
+    <circle cx="175" cy="83" r="25" stroke="currentColor" fill="#d8e9df"/>
+    <text x="175" y="88">Earth</text>${markers}</svg>`;
+  figure.firstElementChild.setAttribute('aria-label', pair.map(({day}, i) =>
+    (i ? 'B. ' : 'A. ') + moonGeometry(day)).join(' '));
+  return figure;
 }

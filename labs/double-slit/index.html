@@ -72,6 +72,22 @@ summary { color: #235245; cursor: pointer; padding-block: 10px; font-weight: 650
   details::details-content { content-visibility: visible; }
   summary { display: none; }
 }
+.prediction figure { container-type: inline-size; }
+.phase-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 6px; padding: 20px 8px; text-align: center; color: #fff9ec; font-size: 15px;
+}
+.phase-grid .disc {
+  display: block; width: min(80%, 96px); aspect-ratio: 1; margin: 0 auto 8px;
+  background: #37485a; border: 1px solid #718191; border-radius: 50%;
+}
+.phase-grid .first { background: linear-gradient(to right, #fff4d9 50%, #37485a 50%); }
+.phase-grid .full { background: #fff4d9; }
+.phase-grid .last { background: linear-gradient(to left, #fff4d9 50%, #37485a 50%); }
+.phase-grid small { display: block; color: #deef9d; font: 15px/1.5 monospace; }
+@container (min-width: 460px) {
+  .phase-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 </style>
 </head>
 <body>
