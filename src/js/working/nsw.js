@@ -79,7 +79,7 @@ const nswWorking = {
     const angle = moonAngle(day);
     return [
       ['Cycle angle', w`360° × (${day} days modulo ${lunarMonth} days) ÷ ${lunarMonth} days`, w`${angle*180/Math.PI}°`],
-      ['Lit disc', w`[1 − cos(${angle*180/Math.PI}°)] ÷ 2 × 100%`, w`${Math.round(50*(1-Math.cos(angle)))}%`]
+      ['Lit disc', w`[1 − cos(${angle*180/Math.PI}°)] ÷ 2 × 100%`, moonIllumination(day)]
     ];
   },
 

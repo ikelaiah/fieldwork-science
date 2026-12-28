@@ -207,8 +207,8 @@
   .nav-link { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 650; text-decoration: none; }
   .nav-link:hover, footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
   .eyebrow { font-size: 11px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
-  .library { padding-top: 39px; scroll-margin-top: 60px; }
-  .library h2 { font: 400 clamp(38px,5.6vw,90px)/1.02 var(--display); letter-spacing: -.06em; }
+  .library { min-height: 100vh; padding-top: 39px; scroll-margin-top: 60px; }
+  .library h2 { width: fit-content; font: 400 clamp(38px,5.6vw,90px)/1.02 var(--display); letter-spacing: -.06em; }
   .sim-more h2 { font: 400 clamp(33px, 4vw, 42px)/1.07 var(--display); letter-spacing: -.046em; }
   .library-heading { display: flex; justify-content: space-between; align-items: end; gap: 16px; }
   .library-heading p { color: var(--muted); margin-top: 7px; }
@@ -274,7 +274,8 @@
   .topic { display: inline-block; color: var(--tint-ink); font-weight: 730; font-size: 12px; line-height: 1.35; }
   .card h3 { font-size: clamp(18px,1.65vw,27px); letter-spacing: -.035em; line-height: 1.2; margin: 5px 0 6px; }
   .card p { color: var(--muted); font-size: 13px; line-height: 1.47; margin-bottom: 15px; }
-  .card-link { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 730; font-size: 12px; }
+  .card-link { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 730; font-size: 14px; color: var(--tint-ink); }
+  .card-link small { flex-basis: 100%; color: var(--muted); font-size: 13px; font-weight: 500; }
   .card-link span { display: grid; place-items: center; width: 27px; height: 27px; font-size: 15px; border-radius: 50%; background: var(--tint); color: var(--tint-ink); transition: transform .18s; }
   .card:hover .card-link span { transform: translateX(2px); }
   .no-results { text-align: center; border: 1px dashed #c9bfce; border-radius: 14px; padding: 35px 15px; }
@@ -320,7 +321,7 @@
   .sim-heading h1 { width: fit-content; max-width: 100%; font: 400 clamp(37px, 5.2vw, 62px)/1.05 var(--display); letter-spacing: -.05em; margin-top: 7px; }
   .sim-heading p { margin-top: 7px; color: var(--muted); }
   .lab-share { display: grid; justify-items: start; flex: none; font-size: 13px; column-gap: 12px; max-width: 100%; }
-  #go-steps { min-height: 40px; text-decoration: underline; }
+  #share-lab { min-height: 40px; text-decoration: underline; }
   .lab-share [role=status], .lab-share label { grid-column: 1 / -1; }
   .lab-share input { display: block; max-width: 100%; }
   .lab-share label, .lab-share [role=status]:not(:empty) { margin-top: 4px; }
@@ -387,9 +388,10 @@
     .focus-filter select { font-size: 12px; }
     .filter { min-height: 38px; }
     .card-body { padding: 11px 10px 10px; }
-    .card h3 { font-size: 16px; }
-    .card p { font-size: 12px; margin-bottom: 8px; }
-    .card-link { font-size: 11px; }
+    .card h3 { font-size: 20px; }
+    .card p { font-size: 15px; margin-bottom: 8px; }
+    .cards { grid-template-columns: minmax(0, 1fr); }
+    .card :is(.topic, .year-chip, .worksheet-label) { font-size: 13px; }
     .controls .button, .controls select { min-height: 44px; }
     .controls input[type=range] { height: 30px; }
     .sim-inner { padding-top: 17px; }
@@ -399,7 +401,6 @@
     .lab-share { grid-template-columns: auto auto; align-items: center; }
   }
   @media (max-width: 340px) {
-    .cards { grid-template-columns: 1fr; }
     .library-heading { display: block; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -597,10 +598,6 @@ a.simulation-link { display: flex; flex-direction: column; position: relative; f
 #moon-precision:empty { display: none; }
 #print-pair-option { padding-block: 8px; display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
 #print-pair { width: 18px; height: 18px; accent-color: #235245; }
-@media (max-width: 540px) {
-  .cards:not(:has(.card:not([hidden]) ~ .card:not([hidden]))) .card { grid-column: 1 / -1; }
-}
-
 /* Keep the field-guide headline and short teaching prompts together. */
 #hero-title { text-wrap: balance; }
 #hero-title em { white-space: nowrap; }
@@ -632,6 +629,9 @@ a.simulation-link { display: flex; flex-direction: column; position: relative; f
 #zoom-description { font-size: 14px; max-width: 68ch; text-wrap: pretty; }
 #zoom-description:empty { display: none; }
 
+.print-disc { display: none; }
+.pair-reflection { margin-top: 12px; font-weight: 600; color: #233e36; font-size: 15px; }
+
 /* Use the same saved positions for the on-screen comparison and worksheet. */
 .pair-orbit { margin: 0; color: #233e36; }
 .pair-orbit svg { display: block; width: 100%; max-width: 310px; margin: auto; }
@@ -643,15 +643,22 @@ a.simulation-link { display: flex; flex-direction: column; position: relative; f
   #print-maths-option { display: flex; gap: 8px; align-items: center; padding-block: 8px; font-size: 14px; font-weight: 600; }
   #print-maths { width: 18px; height: 18px; accent-color: #235245; }
 }
+@media screen and (max-width: 759px) {
+  .pair-orbit svg { max-width: 230px; }
+}
 @media screen and (min-width: 760px) {
-  #comparison-result:has(.pair-orbit) { display: grid; grid-template-columns: 2fr 3fr; align-items: center; }
-  .pair-orbit + .capture-gallery { width: 100%; }
-  .pair-orbit ~ table { grid-column: 1/-1; }
+  #comparison-result:has(.pair-orbit) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; }
+  #simulation[data-theme=moon] .pair-orbit + .capture-gallery { grid-column: 2/-1; width: 100%; max-width: none; }
+  .pair-orbit ~ table, .pair-reflection { grid-column: 1/-1; }
+  .pair-orbit ~ table :is(th,td):not(:first-child) { text-align: center; }
+  .pair-orbit + .capture-gallery figcaption { text-align: center; }
 }
 @media print {
-  .worksheet:has(#print-maths:not(:checked)) :is(#calculation, .compare-head, .worksheet-notes h3, .worksheet-notes p:not(.paper-only)) { display: none; }
+  .worksheet:has(#print-maths:not(:checked)) :is(#calculation, .compare-head) { display: none; }
   .worksheet:has(#print-maths:not(:checked)) .writing-lines { height: 120pt; }
   #comparison-result:has(.pair-orbit) { display: grid; grid-template-columns: 32% 1fr; align-items: center; gap: 10pt; }
+  .print-disc { display: inline-block; width: 20pt; height: 20pt; margin-left: 5pt; vertical-align: middle; }
+  .pair-reflection { display: none; }
   .pair-orbit { color: black; }
   .pair-orbit circle { fill: white; }
   .pair-orbit circle[r="3"] { fill: black; }

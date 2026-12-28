@@ -70,8 +70,8 @@ function renderSimulation(experiment) {
     <div class="sim-heading"><div><span class="topic">${simulationTopic(experiment)}</span>
     <h1 tabindex="-1" id="sim-title">${experiment.name}</h1><p>${experiment.summary}</p></div>
     <div class="lab-share">
-      <button type="button" class="link-button" id="go-steps" aria-controls="step-guide">Investigation steps</button>
-      <button type="button" class="button" id="share-lab" aria-describedby="share-scope">Share lab</button>
+      <button type="button" class="button primary" id="go-steps" aria-controls="step-guide">Investigation steps</button>
+      <button type="button" class="link-button" id="share-lab" aria-describedby="share-scope">Share lab</button>
       <p id="share-scope">Links open a fresh lab without your settings or observations.</p>
       <span role="status" id="share-status"></span>
       <label id="manual-share" hidden>Copy this lab link <input type="url" readonly></label>
@@ -111,7 +111,7 @@ function renderSimulation(experiment) {
               <button type="button" class="button" id="view-pair" hidden>View captures</button>
               <button class="button primary" type="button" id="capture">Capture A</button>
               <button class="button" type="button" id="edit-a" aria-expanded="false" aria-controls="replace-a clear-captures" hidden>Edit A</button>
-              ${experiment.id === 'moon-phases' ? '<button class="button" type="button" id="repeat-b" hidden>Save same phase as B</button>' : ''}
+              ${experiment.id === 'moon-phases' ? '<button class="button" type="button" id="own-pair" hidden></button><button class="button" type="button" id="repeat-b" hidden>Save same phase as B</button>' : ''}
               <button class="button" type="button" id="replace-a" hidden>Replace A</button>
               <button class="button" type="button" id="undo-captures" hidden>Undo</button>
             </div>

@@ -6,7 +6,7 @@ const landingPreviews = {
     intro: 'Slide through a lunar month and watch sunlight trace the Moon’s surface.',
     label: 'Days since new Moon', min: 0, max: lunarMonth, step: .1, value: 11,
     reading: value => value.toFixed(1) + ' days',
-    caption: value => phaseNames[moonPhaseIndex(value)] + ' · ' + Math.round(50 * (1 - Math.cos(moonAngle(value)))) + '% lit',
+    caption: value => phaseNames[moonPhaseIndex(value)] + ' · ' + moonIllumination(value) + ' lit',
     thumbnail: photo, play: 'lunar cycle'
   },
   cells: {

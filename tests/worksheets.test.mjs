@@ -234,8 +234,14 @@ test('practice space is explicitly optional in the shared on-screen and printed 
     assert.match(markup,/<div class="worksheet-notes">/,lab.id);
     assert.ok(markup.includes('<span class="print-scope">On your printed worksheet (optional)</span>'), lab.id);
     assert.ok(markup.includes('<span class="paper-only">Your working (optional)</span>'), lab.id);
-    assert.match(markup,/Check a step or try different inputs on paper/,lab.id);
-    assert.match(markup,/You don’t need to repeat the full solution/,lab.id);
+    if (lab.id === 'moon-phases') {
+      assert.match(markup, /Sketch both Moon positions/);
+      assert.match(markup, /Include extension maths \(cosine and modulo\)/);
+      assert.doesNotMatch(markup, /try different inputs/);
+    } else {
+      assert.match(markup,/Check a step or try different inputs on paper/,lab.id);
+      assert.match(markup,/You don’t need to repeat the full solution/,lab.id);
+    }
   }
 });
 
@@ -445,7 +451,7 @@ test('Moon worksheet identifies captures by exact day before rounding', () => {
   const label = model.moonTrialLabel;
   assert.equal(label(7.375, pair), 'Current trial · First quarter · Day 7.4 · Matches A');
   assert.equal(label(22.125, pair), 'Current trial · Last quarter · Day 22.1 · Matches B');
-  assert.equal(label(7.4, pair), 'Current trial · First quarter · Day 7.4');
+  assert.equal(label(7.4, pair), 'Current trial · First quarter · Day 7.4 · A was saved at day 7.375. The current day is 7.4. Both display as 7.4.');
   assert.equal(label(7.375, [pair[0], pair[0]]), 'Current trial · First quarter · Day 7.4 · Matches A and B');
 });
 
@@ -454,4 +460,13 @@ test('Moon rounding instructions appear only inside the calculation disclosure',
   const [intro, calculation] = sheet.split('<div id="calculation">');
   assert.doesNotMatch(intro, /Round only/);
   assert.match(calculation.split('</div>')[0], /Round only your final answer/);
+});
+
+test('Moon percentages reserve 0 and 100 for the actual events in all readings', () => {
+  for (const [day, value] of [[0,'0%'], [0.1,'<1%'], [7.375,'50%'], [14.6,'>99%'],
+    [14.75,'100%'], [14.8,'>99%'], [29.4,'<1%'], [29.5,'0%']]) {
+    assert.equal(model.moonIllumination(day), value);
+    assert.equal(answer('moon-phases', {day}, 'Lit disc'), value);
+    assert.ok(model.moonCycleExplanation(day).includes('see ' + value + ' of'));
+  }
 });

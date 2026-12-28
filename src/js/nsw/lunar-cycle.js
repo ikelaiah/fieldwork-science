@@ -44,6 +44,15 @@ function moonGeometry(day) {
     (quarter ? ' At this angle the boundary between light and dark crosses the centre of the disc we see from Earth.' : '');
 }
 
+// Reserve the two endpoints for the actual new and full Moon events.
+function moonIllumination(day) {
+  const angle = moonAngle(day);
+  const percent = Math.round(50 * (1 - Math.cos(angle)));
+  if (percent === 0 && angle !== 0) return '<1%';
+  if (percent === 100 && angle !== Math.PI) return '>99%';
+  return percent + '%';
+}
+
 function moonCycleExplanation(day) {
   const phase = moonPhaseIndex(day);
   const fractions = {2: 'one quarter', 4: 'halfway', 6: 'three quarters'};
@@ -52,6 +61,5 @@ function moonCycleExplanation(day) {
   else if (phase === 0) progress = 'The cycle is starting at new Moon.';
   else if (fractions[phase]) progress = `The Moon is ${fractions[phase]} through its cycle.`;
   else progress = `About ${(100 * day / lunarMonth).toFixed(1)}% of the cycle has passed.`;
-  const lit = Math.round(50 * (1 - Math.cos(moonAngle(day))));
-  return `${progress} From Earth we see ${lit}% of the Moon’s disc lit.`;
+  return `${progress} From Earth we see ${moonIllumination(day)} of the Moon’s disc lit.`;
 }

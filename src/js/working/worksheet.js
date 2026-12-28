@@ -21,8 +21,8 @@ function worksheetMarkup(lab) {
       <div><h2 id="worksheet-title" tabindex="-1"><span class="print-scope">Worksheet · </span>${maths ? 'Worked solution' : 'Worked calculations'}</h2>
         <p>${maths ? lab.question : moon ? 'Check your readings.' : 'Check your readings. Round only your final answer.'}</p>
         <p class="print-scope">${moon ? 'Choose what to include with the current trial.' : 'Print the current trial and its working, or save a PDF.'}</p>
-        <label class="print-scope" id="print-pair-option" hidden><input type="checkbox" id="print-pair" checked> Include the A and B readings${moon ? ' and orbit' : ''}</label>
-        ${moon ? '<label class="print-scope" id="print-maths-option"><input type="checkbox" id="print-maths" checked> Include worked calculations and terms</label>' : ''}
+        <label class="print-scope" id="print-pair-option" hidden><input type="checkbox" id="print-pair" checked> Include the A and B readings${moon ? ', orbit and Moon views' : ''}</label>
+        ${moon ? '<label class="print-scope" id="print-maths-option"><input type="checkbox" id="print-maths" checked> Include extension maths (cosine and modulo)</label>' : ''}
       </div>
       <button class="button" type="button" id="print-working">Print worksheet</button>
     </div>
@@ -40,7 +40,7 @@ function worksheetMarkup(lab) {
       ${maths ? '' : `<p class="paper-only">${moon ? classroomGuides[lab.id].at(-1) : lab.question}</p>`}
       <h3><span class="print-scope">On your printed worksheet (optional)</span><span class="paper-only">Your working (optional)</span></h3>
       ${moon ? `<p class="print-scope">${classroomGuides[lab.id].at(-1)}</p>` : ''}
-      <p>Check a step or try different inputs on paper. You don’t need to repeat the full solution.</p>
+      <p>${moon ? 'Sketch both Moon positions and shade the dark part of each view. Which side was bright in B? Did it match your prediction?' : 'Check a step or try different inputs on paper. You don’t need to repeat the full solution.'}</p>
       <div class="writing-lines" aria-hidden="true"></div>
     </div>
   </section>`;
@@ -72,11 +72,16 @@ function motionWorking(u, a, t) {
 
 function moonTrialLabel(day, pair) {
   const matches = [];
+  const rounded = [];
   pair.forEach((capture, index) => {
-    if (capture.day === day) matches.push(index === 0 ? 'A' : 'B');
+    const letter = index === 0 ? 'A' : 'B';
+    if (capture.day === day) matches.push(letter);
+    else if (capture.day.toFixed(1) === day.toFixed(1)) {
+      rounded.push(`${letter} was saved at day ${workNumber(capture.day)}. The current day is ${workNumber(day)}. Both display as ${day.toFixed(1)}.`);
+    }
   });
   const match = matches.length ? ' · Matches ' + matches.join(' and ') : '';
-  return `Current trial · ${phaseNames[moonPhaseIndex(day)]} · Day ${day.toFixed(1)}${match}`;
+  return `Current trial · ${phaseNames[moonPhaseIndex(day)]} · Day ${day.toFixed(1)}${match}` + (rounded.length ? ' · ' + rounded.join(' ') : '');
 }
 
 function updateMoonTrial(day, pair) {

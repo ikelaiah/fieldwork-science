@@ -125,7 +125,7 @@ function route() {
     $('#featured-lab').scrollIntoView({behavior: 'instant'});
   } else if (returned || focusLibraryAfterClose) {
     const destination = lastCard && !lastCard.closest('[hidden].card') && library.contains(lastCard) ? lastCard : library;
-    destination.focus({preventScroll: true});
+    (destination === library ? $('h2', library) : destination).focus({preventScroll: true});
     // Always show the collection switch for a single match, even if its footer falls below the fold.
     const showSwitch = destination === library || library.querySelectorAll('.card:not([hidden])').length === 1 ||
       destination.getBoundingClientRect().bottom - $('.collection-switch').getBoundingClientRect().top <= innerHeight;
@@ -134,6 +134,7 @@ function route() {
     lastCard = null;
     focusLibraryAfterClose = false;
   } else if (id === 'nsw-labs' || id === 'stem-library') {
+    $('h2', library).focus({preventScroll: true});
     library.scrollIntoView();
   }
 }

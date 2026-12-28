@@ -80,14 +80,22 @@ function setupStepGuide(state) {
       preview.hidden = browsing === null;
       $('p', preview).textContent = preview.hidden ? '' : `Preview step ${index + 1} · ${steps[index]}`;
     }
-    const phase = state.hint?.phase && phaseNames[$('#choose-phase').value];
+    const phase = preview && phaseNames[$('#choose-phase').value];
     items.forEach((item, i) => {
       item.textContent = stepWithStatus(steps[i], state, phase);
       if (i === state.step) item.setAttribute('aria-current', 'step');
       else item.removeAttribute('aria-current');
     });
     const prefix = browsing === null ? 'Step' : 'Current step';
-    $('#step-text').textContent = `${prefix} ${state.step + 1} of ${steps.length} · ${items[state.step].textContent}`;
+    let instruction = items[state.step].textContent;
+    const target = preview && moonCaptureTarget(state);
+    if (target && phase === target.phase) {
+      const letter = target.slot ? 'B' : 'A';
+      const action = state.pair[target.slot] ? 'Replace' : 'Capture';
+      instruction = `${phase} selected. ${action} ${letter}. ` +
+        (target.slot ? 'Sketch one similarity and one difference.' : 'Record the lit percentage and the bright side.');
+    }
+    $('#step-text').textContent = `${prefix} ${state.step + 1} of ${steps.length} · ${instruction}`;
     $('#previous-step').disabled = index === 0;
     $('#next-step').disabled = index === steps.length - 1;
   }
@@ -185,6 +193,7 @@ function setupComparison(id) {
   const replaceA = $('#replace-a');
   const edit = $('#edit-a');
   const repeat = $('#repeat-b');
+  const ownPair = $('#own-pair');
   const question = $('#lab-question');
   const originalQuestion = question.textContent;
   function updateRepeatChoice() {
@@ -216,6 +225,7 @@ function setupComparison(id) {
     } else if (complete || state.hint?.slot === 0) {
       edit.after(replaceA, capture);
     }
+    if (ownPair) ownPair.hidden = visible || complete || state.hint?.slot !== 0;
     if (repeat) repeat.hidden = true;
     updateRepeatChoice();
   }
@@ -286,6 +296,11 @@ function setupComparison(id) {
         warning = phase + ' selected. Choose Replace ' + (state.hint.slot ? 'B' : 'A') + '.';
       }
       const target = moonCaptureTarget(state);
+      if (!observations.length) {
+        capture.textContent = phase === target.phase ? 'Capture A' : `Save ${phase} as A instead`;
+      }
+      // An independent pair should not require opening Edit A to save B.
+      if (state.hint?.slot === 0) ownPair.textContent = `Save ${phase} as B for my own pair`;
       primary = $('#' + moonCaptureAction(state, phase));
       suggest.hidden = primary !== suggest;
       if (!suggest.hidden) suggest.textContent = 'Select ' + target.phase;
@@ -303,7 +318,7 @@ function setupComparison(id) {
   $('#controls').addEventListener('phasechange', () => {
     highlightAction();
     showEdits(edit.getAttribute('aria-expanded') === 'true');
-    if (state.hint?.phase) refreshGuide(false, true);
+    refreshGuide(false, true);
   });
 
   function display(advance = false) {
@@ -347,6 +362,15 @@ function setupComparison(id) {
       const th = document.createElement('th');
       th.scope = 'col';
       th.textContent = title;
+      if (repeat && complete && title !== 'Reading') {
+        const disc = document.createElement('canvas');
+        disc.width = disc.height = 120;
+        disc.className = 'print-disc';
+        disc.setAttribute('aria-hidden', 'true');
+        const {day} = observations[title === 'A' ? 0 : 1];
+        moonDisc(disc.getContext('2d'), 60, 60, 57, moonAngle(day), '#111', true);
+        th.append(disc);
+      }
       header.append(th);
     }
     observations.forEach((observation, i) => {
@@ -403,6 +427,12 @@ function setupComparison(id) {
     }
     if (id === 'moon-phases' && complete) result.append(moonPairOrbit(observations));
     result.append(gallery, table);
+    if (repeat && complete && !state.hint) {
+      const reflection = document.createElement('p');
+      reflection.className = 'pair-reflection';
+      reflection.textContent = 'Which side was bright in B? How did it compare with your prediction?';
+      result.append(reflection);
+    }
   }
 
   function backup() {
@@ -429,6 +459,10 @@ function setupComparison(id) {
     status.textContent = (replacing ? `${index ? 'B' : 'A'} replaced. ` : '') + summary();
   }
   capture.onclick = () => save(observations.length ? 1 : 0);
+  if (ownPair) ownPair.onclick = () => {
+    save(1);
+    viewPair.focus();
+  };
   if (repeat) repeat.onclick = () => save(1);
   replaceA.onclick = () => save(0);
   clear.addEventListener('click', () => {

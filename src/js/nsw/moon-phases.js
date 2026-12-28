@@ -1,4 +1,4 @@
-function moonDisc(ctx, x, y, radius, angle, base = '#29273c') {
+function moonDisc(ctx, x, y, radius, angle, base = '#29273c', monochrome = false) {
   circle(ctx, x, y, radius, base);
   const phaseCosine = Math.cos(angle);
   const side = angle <= Math.PI ? -1 : 1;
@@ -15,14 +15,14 @@ function moonDisc(ctx, x, y, radius, angle, base = '#29273c') {
     }
     ctx.closePath();
     ctx.clip();
-    ctx.fillStyle = '#e4ddea';
+    ctx.fillStyle = monochrome ? '#fff' : '#e4ddea';
     ctx.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
-    if (hasImage(photo)) {
+    if (!monochrome && hasImage(photo)) {
       ctx.drawImage(photo, x - radius, y - radius, 2 * radius, 2 * radius);
     }
     ctx.restore();
   }
-  circle(ctx, x, y, radius, null, '#ded3ed40', .8);
+  circle(ctx, x, y, radius, null, monochrome ? '#111' : '#ded3ed40', monochrome ? 3 : .8);
 }
 
 // Build one fixed backdrop so the stars stay still while students move the Moon.
@@ -206,7 +206,7 @@ function setupMoon(previewDay = lastMoonDay) {
     const angle = moonAngle(day);
     const index = moonPhaseIndex(day);
     const phase = phaseNames[index];
-    const illuminated = `${Math.round(50 * (1 - Math.cos(angle)))}%`;
+    const illuminated = moonIllumination(day);
     const x = -42 * Math.cos(angle);
     marker.setAttribute('transform', `translate(${158 + x} ${55 + 42 * Math.sin(angle)})`);
     marker.lastElementChild.setAttribute('x', x < -1 ? -28 : 28);

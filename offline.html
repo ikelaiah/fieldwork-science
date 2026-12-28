@@ -230,8 +230,8 @@
   .nav-link { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 650; text-decoration: none; }
   .nav-link:hover, footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
   .eyebrow { font-size: 11px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
-  .library { padding-top: 39px; scroll-margin-top: 60px; }
-  .library h2 { font: 400 clamp(38px,5.6vw,90px)/1.02 var(--display); letter-spacing: -.06em; }
+  .library { min-height: 100vh; padding-top: 39px; scroll-margin-top: 60px; }
+  .library h2 { width: fit-content; font: 400 clamp(38px,5.6vw,90px)/1.02 var(--display); letter-spacing: -.06em; }
   .sim-more h2 { font: 400 clamp(33px, 4vw, 42px)/1.07 var(--display); letter-spacing: -.046em; }
   .library-heading { display: flex; justify-content: space-between; align-items: end; gap: 16px; }
   .library-heading p { color: var(--muted); margin-top: 7px; }
@@ -297,7 +297,8 @@
   .topic { display: inline-block; color: var(--tint-ink); font-weight: 730; font-size: 12px; line-height: 1.35; }
   .card h3 { font-size: clamp(18px,1.65vw,27px); letter-spacing: -.035em; line-height: 1.2; margin: 5px 0 6px; }
   .card p { color: var(--muted); font-size: 13px; line-height: 1.47; margin-bottom: 15px; }
-  .card-link { margin-top: auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; font-weight: 730; font-size: 12px; }
+  .card-link { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-weight: 730; font-size: 14px; color: var(--tint-ink); }
+  .card-link small { flex-basis: 100%; color: var(--muted); font-size: 13px; font-weight: 500; }
   .card-link span { display: grid; place-items: center; width: 27px; height: 27px; font-size: 15px; border-radius: 50%; background: var(--tint); color: var(--tint-ink); transition: transform .18s; }
   .card:hover .card-link span { transform: translateX(2px); }
   .no-results { text-align: center; border: 1px dashed #c9bfce; border-radius: 14px; padding: 35px 15px; }
@@ -343,7 +344,7 @@
   .sim-heading h1 { width: fit-content; max-width: 100%; font: 400 clamp(37px, 5.2vw, 62px)/1.05 var(--display); letter-spacing: -.05em; margin-top: 7px; }
   .sim-heading p { margin-top: 7px; color: var(--muted); }
   .lab-share { display: grid; justify-items: start; flex: none; font-size: 13px; column-gap: 12px; max-width: 100%; }
-  #go-steps { min-height: 40px; text-decoration: underline; }
+  #share-lab { min-height: 40px; text-decoration: underline; }
   .lab-share [role=status], .lab-share label { grid-column: 1 / -1; }
   .lab-share input { display: block; max-width: 100%; }
   .lab-share label, .lab-share [role=status]:not(:empty) { margin-top: 4px; }
@@ -410,9 +411,10 @@
     .focus-filter select { font-size: 12px; }
     .filter { min-height: 38px; }
     .card-body { padding: 11px 10px 10px; }
-    .card h3 { font-size: 16px; }
-    .card p { font-size: 12px; margin-bottom: 8px; }
-    .card-link { font-size: 11px; }
+    .card h3 { font-size: 20px; }
+    .card p { font-size: 15px; margin-bottom: 8px; }
+    .cards { grid-template-columns: minmax(0, 1fr); }
+    .card :is(.topic, .year-chip, .worksheet-label) { font-size: 13px; }
     .controls .button, .controls select { min-height: 44px; }
     .controls input[type=range] { height: 30px; }
     .sim-inner { padding-top: 17px; }
@@ -422,7 +424,6 @@
     .lab-share { grid-template-columns: auto auto; align-items: center; }
   }
   @media (max-width: 340px) {
-    .cards { grid-template-columns: 1fr; }
     .library-heading { display: block; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -620,10 +621,6 @@ a.simulation-link { display: flex; flex-direction: column; position: relative; f
 #moon-precision:empty { display: none; }
 #print-pair-option { padding-block: 8px; display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; }
 #print-pair { width: 18px; height: 18px; accent-color: #235245; }
-@media (max-width: 540px) {
-  .cards:not(:has(.card:not([hidden]) ~ .card:not([hidden]))) .card { grid-column: 1 / -1; }
-}
-
 /* Keep the field-guide headline and short teaching prompts together. */
 #hero-title { text-wrap: balance; }
 #hero-title em { white-space: nowrap; }
@@ -655,6 +652,9 @@ a.simulation-link { display: flex; flex-direction: column; position: relative; f
 #zoom-description { font-size: 14px; max-width: 68ch; text-wrap: pretty; }
 #zoom-description:empty { display: none; }
 
+.print-disc { display: none; }
+.pair-reflection { margin-top: 12px; font-weight: 600; color: #233e36; font-size: 15px; }
+
 /* Use the same saved positions for the on-screen comparison and worksheet. */
 .pair-orbit { margin: 0; color: #233e36; }
 .pair-orbit svg { display: block; width: 100%; max-width: 310px; margin: auto; }
@@ -666,15 +666,22 @@ a.simulation-link { display: flex; flex-direction: column; position: relative; f
   #print-maths-option { display: flex; gap: 8px; align-items: center; padding-block: 8px; font-size: 14px; font-weight: 600; }
   #print-maths { width: 18px; height: 18px; accent-color: #235245; }
 }
+@media screen and (max-width: 759px) {
+  .pair-orbit svg { max-width: 230px; }
+}
 @media screen and (min-width: 760px) {
-  #comparison-result:has(.pair-orbit) { display: grid; grid-template-columns: 2fr 3fr; align-items: center; }
-  .pair-orbit + .capture-gallery { width: 100%; }
-  .pair-orbit ~ table { grid-column: 1/-1; }
+  #comparison-result:has(.pair-orbit) { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; }
+  #simulation[data-theme=moon] .pair-orbit + .capture-gallery { grid-column: 2/-1; width: 100%; max-width: none; }
+  .pair-orbit ~ table, .pair-reflection { grid-column: 1/-1; }
+  .pair-orbit ~ table :is(th,td):not(:first-child) { text-align: center; }
+  .pair-orbit + .capture-gallery figcaption { text-align: center; }
 }
 @media print {
-  .worksheet:has(#print-maths:not(:checked)) :is(#calculation, .compare-head, .worksheet-notes h3, .worksheet-notes p:not(.paper-only)) { display: none; }
+  .worksheet:has(#print-maths:not(:checked)) :is(#calculation, .compare-head) { display: none; }
   .worksheet:has(#print-maths:not(:checked)) .writing-lines { height: 120pt; }
   #comparison-result:has(.pair-orbit) { display: grid; grid-template-columns: 32% 1fr; align-items: center; gap: 10pt; }
+  .print-disc { display: inline-block; width: 20pt; height: 20pt; margin-left: 5pt; vertical-align: middle; }
+  .pair-reflection { display: none; }
   .pair-orbit { color: black; }
   .pair-orbit circle { fill: white; }
   .pair-orbit circle[r="3"] { fill: black; }
@@ -748,17 +755,17 @@ body:has(#lesson-guide[open]) { overflow: hidden; }
     </section>
     <section class="guides" aria-labelledby="guide-heading">
       <div>
-        <h2 id="guide-heading">Online lesson guides</h2>
+        <h2 id="guide-heading">Prediction guides</h2>
         <p>Explore worked examples from our 34 NSW science lessons and 66 independent STEM explorations. Download the collection to run all 100 labs offline.</p>
       </div>
       <article data-guide="moon-phases">
-        <p class="exhibit-subject">NSW Science · Stage 4</p>
+        <p class="exhibit-subject">Prediction guide · NSW Science · Stage 4</p>
         <h3><a href="https://ikelaiah.github.io/fieldwork-science/labs/moon-phases/">Moon phases <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13 13 3M3 3h10v10"/></svg></a></h3>
         <p>Which two positions show a half-lit Moon from Earth?</p>
         <a class="try-lab" href="#moon-phases">Open simulation<span class="sr-only"> for Moon phases</span> <span aria-hidden="true">→</span></a>
       </article>
       <article data-guide="double-slit">
-        <p class="exhibit-subject">Independent STEM · Wave optics</p>
+        <p class="exhibit-subject">Prediction guide · Independent STEM · Wave optics</p>
         <h3><a href="https://ikelaiah.github.io/fieldwork-science/labs/double-slit/">Double-slit interference <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13 13 3M3 3h10v10"/></svg></a></h3>
         <p>Does changing the screen distance change your wavelength estimate?</p>
         <a class="try-lab" href="#double-slit">Open simulation<span class="sr-only"> for Measure light with two slits</span> <span aria-hidden="true">→</span></a>
@@ -849,7 +856,7 @@ summary { color: #235245; cursor: pointer; padding-block: 10px; font-weight: 650
 <template id="guide-moon-phases"><main>
   <section class="intro" aria-labelledby="title">
     <div>
-      <p class="subject">NSW Science · Stage 4</p>
+      <p class="subject">Prediction guide · NSW Science · Stage 4</p>
       <h1 id="title">Moon phases</h1>
       <p class="question">Which two positions show a half-lit Moon from Earth?</p>
     </div>
@@ -899,7 +906,7 @@ summary { color: #235245; cursor: pointer; padding-block: 10px; font-weight: 650
 <template id="guide-double-slit"><main>
   <section class="intro" aria-labelledby="title">
     <div>
-      <p class="subject">Independent STEM · Wave optics</p>
+      <p class="subject">Prediction guide · Independent STEM · Wave optics</p>
       <h1 id="title">Double-slit interference</h1>
       <p class="question">Does changing the screen distance change your wavelength estimate?</p>
     </div>
@@ -969,7 +976,7 @@ summary { color: #235245; cursor: pointer; padding-block: 10px; font-weight: 650
       <a id="nsw-nav" href="#nsw-labs">NSW labs</a><a id="stem-nav" href="#stem-library">STEM labs</a>
     </nav>
     <section class="library" id="stem-library" aria-labelledby="stem-title" tabindex="-1" hidden>
-      <div class="library-heading"><div><h2 id="stem-title">STEM labs</h2><p>Independent maths and science activities for classroom investigations.</p></div>
+      <div class="library-heading"><div><h2 id="stem-title" tabindex="-1">STEM labs</h2><p>Independent maths and science activities for classroom investigations.</p></div>
         <p class="result-count" id="stem-count" role="status"></p></div>
       <div class="toolbar"><label class="focus-filter"><span class="sr-only">Subject</span><select id="stem-subject"><option value="">All subjects</option><option>Mathematics</option><option>Science</option></select></label>
         <label class="search"><span class="sr-only">Search all 100 labs</span><span class="search-mark" aria-hidden="true"></span><input id="stem-search" type="search" placeholder="Search all 100 labs"></label></div>
@@ -979,7 +986,7 @@ summary { color: #235245; cursor: pointer; padding-block: 10px; font-weight: 650
     </section>
     <section class="library" id="nsw-labs" aria-labelledby="library-title" tabindex="-1">
       <div class="library-heading">
-        <div><h2 id="library-title">NSW labs</h2><p>NSW science for 2027. Each lab covers part of an outcome. Year levels within Stages 2–5 are suggestions.</p></div>
+        <div><h2 id="library-title" tabindex="-1">NSW labs</h2><p>NSW science for 2027. Each lab covers part of an outcome. Year levels within Stages 2–5 are suggestions.</p></div>
         <p class="result-count" id="result-count" role="status"></p>
       </div>
       <div class="toolbar">
@@ -2220,6 +2227,15 @@ function moonGeometry(day) {
     (quarter ? ' At this angle the boundary between light and dark crosses the centre of the disc we see from Earth.' : '');
 }
 
+// Reserve the two endpoints for the actual new and full Moon events.
+function moonIllumination(day) {
+  const angle = moonAngle(day);
+  const percent = Math.round(50 * (1 - Math.cos(angle)));
+  if (percent === 0 && angle !== 0) return '<1%';
+  if (percent === 100 && angle !== Math.PI) return '>99%';
+  return percent + '%';
+}
+
 function moonCycleExplanation(day) {
   const phase = moonPhaseIndex(day);
   const fractions = {2: 'one quarter', 4: 'halfway', 6: 'three quarters'};
@@ -2228,12 +2244,11 @@ function moonCycleExplanation(day) {
   else if (phase === 0) progress = 'The cycle is starting at new Moon.';
   else if (fractions[phase]) progress = `The Moon is ${fractions[phase]} through its cycle.`;
   else progress = `About ${(100 * day / lunarMonth).toFixed(1)}% of the cycle has passed.`;
-  const lit = Math.round(50 * (1 - Math.cos(moonAngle(day))));
-  return `${progress} From Earth we see ${lit}% of the Moon’s disc lit.`;
+  return `${progress} From Earth we see ${moonIllumination(day)} of the Moon’s disc lit.`;
 }
 
 // nsw/moon-phases.js
-function moonDisc(ctx, x, y, radius, angle, base = '#29273c') {
+function moonDisc(ctx, x, y, radius, angle, base = '#29273c', monochrome = false) {
   circle(ctx, x, y, radius, base);
   const phaseCosine = Math.cos(angle);
   const side = angle <= Math.PI ? -1 : 1;
@@ -2250,14 +2265,14 @@ function moonDisc(ctx, x, y, radius, angle, base = '#29273c') {
     }
     ctx.closePath();
     ctx.clip();
-    ctx.fillStyle = '#e4ddea';
+    ctx.fillStyle = monochrome ? '#fff' : '#e4ddea';
     ctx.fillRect(x - radius, y - radius, 2 * radius, 2 * radius);
-    if (hasImage(photo)) {
+    if (!monochrome && hasImage(photo)) {
       ctx.drawImage(photo, x - radius, y - radius, 2 * radius, 2 * radius);
     }
     ctx.restore();
   }
-  circle(ctx, x, y, radius, null, '#ded3ed40', .8);
+  circle(ctx, x, y, radius, null, monochrome ? '#111' : '#ded3ed40', monochrome ? 3 : .8);
 }
 
 // Build one fixed backdrop so the stars stay still while students move the Moon.
@@ -2441,7 +2456,7 @@ function setupMoon(previewDay = lastMoonDay) {
     const angle = moonAngle(day);
     const index = moonPhaseIndex(day);
     const phase = phaseNames[index];
-    const illuminated = `${Math.round(50 * (1 - Math.cos(angle)))}%`;
+    const illuminated = moonIllumination(day);
     const x = -42 * Math.cos(angle);
     marker.setAttribute('transform', `translate(${158 + x} ${55 + 42 * Math.sin(angle)})`);
     marker.lastElementChild.setAttribute('x', x < -1 ? -28 : 28);
@@ -13270,6 +13285,10 @@ function updateCourseOptions() {
 }
 
 function setUpCatalogue() {
+  // Native fragment navigation can refocus the whole section after routing.
+  for (const library of document.querySelectorAll('.library')) {
+    library.addEventListener('focus', () => $('h2', library).focus({preventScroll: true}));
+  }
   const years = [['all', 'All years'], ...[4, 5, 6, 7, 8, 9, 10, 11, 12].map(year => [String(year), `Year ${year}`])];
   for (const guide of document.querySelectorAll('[data-guide]')) {
     guideTitles.set(guide.dataset.guide, guide.querySelector('h3').textContent.trim());
@@ -13408,9 +13427,13 @@ function updateCatalogue() {
       if (saved || card.hasAttribute('data-saved')) {
         const action = card.querySelector('.card-link');
         card.toggleAttribute('data-saved', !!saved);
-        action.firstChild.textContent = saved
-          ? `Resume simulation · ${saved} observation${saved === 1 ? '' : 's'} saved `
-          : 'Open simulation ';
+        action.firstChild.textContent = saved ? 'Resume simulation ' : 'Open simulation ';
+        action.querySelector('small')?.remove();
+        if (saved) {
+          const count = document.createElement('small');
+          count.textContent = `${saved} observation${saved === 1 ? '' : 's'} saved`;
+          action.append(count);
+        }
         if (saved) action.removeAttribute('aria-hidden');
         else if (grid === cardBox) action.setAttribute('aria-hidden', 'true');
       }
@@ -13852,7 +13875,7 @@ const landingPreviews = {
     intro: 'Slide through a lunar month and watch sunlight trace the Moon’s surface.',
     label: 'Days since new Moon', min: 0, max: lunarMonth, step: .1, value: 11,
     reading: value => value.toFixed(1) + ' days',
-    caption: value => phaseNames[moonPhaseIndex(value)] + ' · ' + Math.round(50 * (1 - Math.cos(moonAngle(value)))) + '% lit',
+    caption: value => phaseNames[moonPhaseIndex(value)] + ' · ' + moonIllumination(value) + ' lit',
     thumbnail: photo, play: 'lunar cycle'
   },
   cells: {
@@ -14158,14 +14181,22 @@ function setupStepGuide(state) {
       preview.hidden = browsing === null;
       $('p', preview).textContent = preview.hidden ? '' : `Preview step ${index + 1} · ${steps[index]}`;
     }
-    const phase = state.hint?.phase && phaseNames[$('#choose-phase').value];
+    const phase = preview && phaseNames[$('#choose-phase').value];
     items.forEach((item, i) => {
       item.textContent = stepWithStatus(steps[i], state, phase);
       if (i === state.step) item.setAttribute('aria-current', 'step');
       else item.removeAttribute('aria-current');
     });
     const prefix = browsing === null ? 'Step' : 'Current step';
-    $('#step-text').textContent = `${prefix} ${state.step + 1} of ${steps.length} · ${items[state.step].textContent}`;
+    let instruction = items[state.step].textContent;
+    const target = preview && moonCaptureTarget(state);
+    if (target && phase === target.phase) {
+      const letter = target.slot ? 'B' : 'A';
+      const action = state.pair[target.slot] ? 'Replace' : 'Capture';
+      instruction = `${phase} selected. ${action} ${letter}. ` +
+        (target.slot ? 'Sketch one similarity and one difference.' : 'Record the lit percentage and the bright side.');
+    }
+    $('#step-text').textContent = `${prefix} ${state.step + 1} of ${steps.length} · ${instruction}`;
     $('#previous-step').disabled = index === 0;
     $('#next-step').disabled = index === steps.length - 1;
   }
@@ -14263,6 +14294,7 @@ function setupComparison(id) {
   const replaceA = $('#replace-a');
   const edit = $('#edit-a');
   const repeat = $('#repeat-b');
+  const ownPair = $('#own-pair');
   const question = $('#lab-question');
   const originalQuestion = question.textContent;
   function updateRepeatChoice() {
@@ -14294,6 +14326,7 @@ function setupComparison(id) {
     } else if (complete || state.hint?.slot === 0) {
       edit.after(replaceA, capture);
     }
+    if (ownPair) ownPair.hidden = visible || complete || state.hint?.slot !== 0;
     if (repeat) repeat.hidden = true;
     updateRepeatChoice();
   }
@@ -14364,6 +14397,11 @@ function setupComparison(id) {
         warning = phase + ' selected. Choose Replace ' + (state.hint.slot ? 'B' : 'A') + '.';
       }
       const target = moonCaptureTarget(state);
+      if (!observations.length) {
+        capture.textContent = phase === target.phase ? 'Capture A' : `Save ${phase} as A instead`;
+      }
+      // An independent pair should not require opening Edit A to save B.
+      if (state.hint?.slot === 0) ownPair.textContent = `Save ${phase} as B for my own pair`;
       primary = $('#' + moonCaptureAction(state, phase));
       suggest.hidden = primary !== suggest;
       if (!suggest.hidden) suggest.textContent = 'Select ' + target.phase;
@@ -14381,7 +14419,7 @@ function setupComparison(id) {
   $('#controls').addEventListener('phasechange', () => {
     highlightAction();
     showEdits(edit.getAttribute('aria-expanded') === 'true');
-    if (state.hint?.phase) refreshGuide(false, true);
+    refreshGuide(false, true);
   });
 
   function display(advance = false) {
@@ -14425,6 +14463,15 @@ function setupComparison(id) {
       const th = document.createElement('th');
       th.scope = 'col';
       th.textContent = title;
+      if (repeat && complete && title !== 'Reading') {
+        const disc = document.createElement('canvas');
+        disc.width = disc.height = 120;
+        disc.className = 'print-disc';
+        disc.setAttribute('aria-hidden', 'true');
+        const {day} = observations[title === 'A' ? 0 : 1];
+        moonDisc(disc.getContext('2d'), 60, 60, 57, moonAngle(day), '#111', true);
+        th.append(disc);
+      }
       header.append(th);
     }
     observations.forEach((observation, i) => {
@@ -14481,6 +14528,12 @@ function setupComparison(id) {
     }
     if (id === 'moon-phases' && complete) result.append(moonPairOrbit(observations));
     result.append(gallery, table);
+    if (repeat && complete && !state.hint) {
+      const reflection = document.createElement('p');
+      reflection.className = 'pair-reflection';
+      reflection.textContent = 'Which side was bright in B? How did it compare with your prediction?';
+      result.append(reflection);
+    }
   }
 
   function backup() {
@@ -14507,6 +14560,10 @@ function setupComparison(id) {
     status.textContent = (replacing ? `${index ? 'B' : 'A'} replaced. ` : '') + summary();
   }
   capture.onclick = () => save(observations.length ? 1 : 0);
+  if (ownPair) ownPair.onclick = () => {
+    save(1);
+    viewPair.focus();
+  };
   if (repeat) repeat.onclick = () => save(1);
   replaceA.onclick = () => save(0);
   clear.addEventListener('click', () => {
@@ -14612,7 +14669,7 @@ const nswWorking = {
     const angle = moonAngle(day);
     return [
       ['Cycle angle', w`360° × (${day} days modulo ${lunarMonth} days) ÷ ${lunarMonth} days`, w`${angle*180/Math.PI}°`],
-      ['Lit disc', w`[1 − cos(${angle*180/Math.PI}°)] ÷ 2 × 100%`, w`${Math.round(50*(1-Math.cos(angle)))}%`]
+      ['Lit disc', w`[1 − cos(${angle*180/Math.PI}°)] ÷ 2 × 100%`, moonIllumination(day)]
     ];
   },
 
@@ -15807,8 +15864,8 @@ function worksheetMarkup(lab) {
       <div><h2 id="worksheet-title" tabindex="-1"><span class="print-scope">Worksheet · </span>${maths ? 'Worked solution' : 'Worked calculations'}</h2>
         <p>${maths ? lab.question : moon ? 'Check your readings.' : 'Check your readings. Round only your final answer.'}</p>
         <p class="print-scope">${moon ? 'Choose what to include with the current trial.' : 'Print the current trial and its working, or save a PDF.'}</p>
-        <label class="print-scope" id="print-pair-option" hidden><input type="checkbox" id="print-pair" checked> Include the A and B readings${moon ? ' and orbit' : ''}</label>
-        ${moon ? '<label class="print-scope" id="print-maths-option"><input type="checkbox" id="print-maths" checked> Include worked calculations and terms</label>' : ''}
+        <label class="print-scope" id="print-pair-option" hidden><input type="checkbox" id="print-pair" checked> Include the A and B readings${moon ? ', orbit and Moon views' : ''}</label>
+        ${moon ? '<label class="print-scope" id="print-maths-option"><input type="checkbox" id="print-maths" checked> Include extension maths (cosine and modulo)</label>' : ''}
       </div>
       <button class="button" type="button" id="print-working">Print worksheet</button>
     </div>
@@ -15826,7 +15883,7 @@ function worksheetMarkup(lab) {
       ${maths ? '' : `<p class="paper-only">${moon ? classroomGuides[lab.id].at(-1) : lab.question}</p>`}
       <h3><span class="print-scope">On your printed worksheet (optional)</span><span class="paper-only">Your working (optional)</span></h3>
       ${moon ? `<p class="print-scope">${classroomGuides[lab.id].at(-1)}</p>` : ''}
-      <p>Check a step or try different inputs on paper. You don’t need to repeat the full solution.</p>
+      <p>${moon ? 'Sketch both Moon positions and shade the dark part of each view. Which side was bright in B? Did it match your prediction?' : 'Check a step or try different inputs on paper. You don’t need to repeat the full solution.'}</p>
       <div class="writing-lines" aria-hidden="true"></div>
     </div>
   </section>`;
@@ -15858,11 +15915,16 @@ function motionWorking(u, a, t) {
 
 function moonTrialLabel(day, pair) {
   const matches = [];
+  const rounded = [];
   pair.forEach((capture, index) => {
-    if (capture.day === day) matches.push(index === 0 ? 'A' : 'B');
+    const letter = index === 0 ? 'A' : 'B';
+    if (capture.day === day) matches.push(letter);
+    else if (capture.day.toFixed(1) === day.toFixed(1)) {
+      rounded.push(`${letter} was saved at day ${workNumber(capture.day)}. The current day is ${workNumber(day)}. Both display as ${day.toFixed(1)}.`);
+    }
   });
   const match = matches.length ? ' · Matches ' + matches.join(' and ') : '';
-  return `Current trial · ${phaseNames[moonPhaseIndex(day)]} · Day ${day.toFixed(1)}${match}`;
+  return `Current trial · ${phaseNames[moonPhaseIndex(day)]} · Day ${day.toFixed(1)}${match}` + (rounded.length ? ' · ' + rounded.join(' ') : '');
 }
 
 function updateMoonTrial(day, pair) {
@@ -15976,8 +16038,8 @@ function renderSimulation(experiment) {
     <div class="sim-heading"><div><span class="topic">${simulationTopic(experiment)}</span>
     <h1 tabindex="-1" id="sim-title">${experiment.name}</h1><p>${experiment.summary}</p></div>
     <div class="lab-share">
-      <button type="button" class="link-button" id="go-steps" aria-controls="step-guide">Investigation steps</button>
-      <button type="button" class="button" id="share-lab" aria-describedby="share-scope">Share lab</button>
+      <button type="button" class="button primary" id="go-steps" aria-controls="step-guide">Investigation steps</button>
+      <button type="button" class="link-button" id="share-lab" aria-describedby="share-scope">Share lab</button>
       <p id="share-scope">Links open a fresh lab without your settings or observations.</p>
       <span role="status" id="share-status"></span>
       <label id="manual-share" hidden>Copy this lab link <input type="url" readonly></label>
@@ -16017,7 +16079,7 @@ function renderSimulation(experiment) {
               <button type="button" class="button" id="view-pair" hidden>View captures</button>
               <button class="button primary" type="button" id="capture">Capture A</button>
               <button class="button" type="button" id="edit-a" aria-expanded="false" aria-controls="replace-a clear-captures" hidden>Edit A</button>
-              ${experiment.id === 'moon-phases' ? '<button class="button" type="button" id="repeat-b" hidden>Save same phase as B</button>' : ''}
+              ${experiment.id === 'moon-phases' ? '<button class="button" type="button" id="own-pair" hidden></button><button class="button" type="button" id="repeat-b" hidden>Save same phase as B</button>' : ''}
               <button class="button" type="button" id="replace-a" hidden>Replace A</button>
               <button class="button" type="button" id="undo-captures" hidden>Undo</button>
             </div>
@@ -16526,7 +16588,7 @@ function route() {
     $('#featured-lab').scrollIntoView({behavior: 'instant'});
   } else if (returned || focusLibraryAfterClose) {
     const destination = lastCard && !lastCard.closest('[hidden].card') && library.contains(lastCard) ? lastCard : library;
-    destination.focus({preventScroll: true});
+    (destination === library ? $('h2', library) : destination).focus({preventScroll: true});
     // Always show the collection switch for a single match, even if its footer falls below the fold.
     const showSwitch = destination === library || library.querySelectorAll('.card:not([hidden])').length === 1 ||
       destination.getBoundingClientRect().bottom - $('.collection-switch').getBoundingClientRect().top <= innerHeight;
@@ -16535,6 +16597,7 @@ function route() {
     lastCard = null;
     focusLibraryAfterClose = false;
   } else if (id === 'nsw-labs' || id === 'stem-library') {
+    $('h2', library).focus({preventScroll: true});
     library.scrollIntoView();
   }
 }

@@ -96,6 +96,10 @@ function updateCourseOptions() {
 }
 
 function setUpCatalogue() {
+  // Native fragment navigation can refocus the whole section after routing.
+  for (const library of document.querySelectorAll('.library')) {
+    library.addEventListener('focus', () => $('h2', library).focus({preventScroll: true}));
+  }
   const years = [['all', 'All years'], ...[4, 5, 6, 7, 8, 9, 10, 11, 12].map(year => [String(year), `Year ${year}`])];
   for (const guide of document.querySelectorAll('[data-guide]')) {
     guideTitles.set(guide.dataset.guide, guide.querySelector('h3').textContent.trim());
@@ -234,9 +238,13 @@ function updateCatalogue() {
       if (saved || card.hasAttribute('data-saved')) {
         const action = card.querySelector('.card-link');
         card.toggleAttribute('data-saved', !!saved);
-        action.firstChild.textContent = saved
-          ? `Resume simulation · ${saved} observation${saved === 1 ? '' : 's'} saved `
-          : 'Open simulation ';
+        action.firstChild.textContent = saved ? 'Resume simulation ' : 'Open simulation ';
+        action.querySelector('small')?.remove();
+        if (saved) {
+          const count = document.createElement('small');
+          count.textContent = `${saved} observation${saved === 1 ? '' : 's'} saved`;
+          action.append(count);
+        }
         if (saved) action.removeAttribute('aria-hidden');
         else if (grid === cardBox) action.setAttribute('aria-hidden', 'true');
       }
