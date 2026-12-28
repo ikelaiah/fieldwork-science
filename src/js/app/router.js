@@ -52,6 +52,7 @@ function startTrial(experiment, previewValue) {
 }
 
 function route() {
+  if ($('#lesson-guide').open) $('#lesson-guide').close();
   const id = location.hash.slice(1);
   const next = experiments.find(experiment => experiment.id === id) || stemLabs.find(lab => lab.id === id);
   const stem = Boolean(next?.stem || id === 'stem-library');

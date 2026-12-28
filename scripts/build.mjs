@@ -2,7 +2,7 @@ import {mkdir, readFile, readdir, writeFile} from 'node:fs/promises';
 import {join, relative, sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {Script} from 'node:vm';
-import {guideLinks, guidePage, lessonGuides, readLessons, sitemap} from './lesson-guides.mjs';
+import {guideContent, guideLinks, guidePage, lessonGuides, readLessons, sitemap} from './lesson-guides.mjs';
 
 const source = new URL('../src/', import.meta.url);
 const root = new URL('../', import.meta.url);
@@ -142,7 +142,15 @@ async function build() {
 
   const lessons = readLessons(new Map(scripts.map((file, index) => [file, sources[index]])));
   const pages = lessonGuides(lessons);
-  const guides = guideLinks(pages, lessons);
+  // Reuse the standalone lesson markup inside the app when navigating away would lose work.
+  const documents = new Map();
+  let guides = guideLinks(pages, lessons);
+  guides += `<template id="guide-styles"><style>${guideStyles}</style></template>\n`;
+  for (const page of pages) {
+    const diagram = await readText(new URL(`guides/${page.id}.${page.id === 'moon-phases' ? 'html' : 'svg'}`, source));
+    documents.set(page.path + 'index.html', guidePage(page, guideStyles, diagram));
+    guides += `<template id="guide-${page.id}">${guideContent(page, diagram)}</template>\n`;
+  }
   let html = template.replace(`src="${coverPath}"`, `src="data:image/jpeg;base64,${cover.toString('base64')}"`);
   const icon = await readFile(new URL('favicon.svg', root));
   html = html.replace('href="favicon.svg"', `href="data:image/svg+xml;base64,${icon.toString('base64')}"`);
@@ -151,12 +159,7 @@ async function build() {
     if (html.split(marker).length !== 2) throw new Error(`Expected one ${name} marker in the HTML template.`);
     html = html.replace(marker, () => content);
   }
-  const outputs = new Map([['index.html', html], ['sitemap.xml', sitemap(pages)]]);
-  for (const page of pages) {
-    const diagram = await readText(new URL(`guides/${page.id}.${page.id === 'moon-phases' ? 'html' : 'svg'}`, source));
-    outputs.set(page.path + 'index.html', guidePage(page, guideStyles, diagram));
-  }
-  return outputs;
+  return new Map([['index.html', html], ['sitemap.xml', sitemap(pages)], ...documents]);
 }
 
 const check = process.argv.includes('--check');

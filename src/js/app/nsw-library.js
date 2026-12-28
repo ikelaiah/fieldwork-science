@@ -239,6 +239,31 @@ function updateCatalogue() {
   if (status.textContent !== label) status.textContent = label;
 }
 
+function showLessonGuide(id, library) {
+  const dialog = $('#lesson-guide');
+  const host = $('#guide-content');
+  // Scope the guide's existing typography and diagram styles to its own subtree.
+  const root = host.shadowRoot || host.attachShadow({mode: 'open'});
+  root.replaceChildren($('#guide-styles').content.cloneNode(true),
+    $('#guide-' + id).content.cloneNode(true));
+  const launch = root.querySelector('.launch');
+  launch.href = '#' + id;
+  if (labCaptures.get(id)?.pair.length) launch.textContent = 'Resume simulation';
+  launch.onclick = event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    dialog.close();
+    lastCard = $(`.card[data-id="${id}"] .simulation-link`, library);
+    location.hash = id;
+  };
+  for (const link of root.querySelectorAll('.notes a')) {
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+  }
+  dialog.showModal();
+  dialog.scrollTop = 0;
+}
+
 // Static guides open a new document. Pass only catalogue navigation in this tab,
 // never observations or trial settings. A blocked storage API must not block a lab.
 function setupGuideReturn() {
@@ -248,12 +273,18 @@ function setupGuideReturn() {
     if (!guide || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const featured = guide.closest('[data-guide]');
     const library = $('.library:not([hidden])');
+    const id = featured ? featured.dataset.guide : guide.closest('.card').dataset.id;
+    if ([...labCaptures.values()].some(state => state.pair.length || state.previous)) {
+      event.preventDefault();
+      showLessonGuide(id, library);
+      return;
+    }
     // A featured guide without a search or filters keeps its own default collection.
     const filtered = library.id === 'stem-library' ? $('#stem-subject').value
       : selectedYear !== 'all' || selectedTopic || selectedCourse;
     if (featured && !search.value.trim() && !filtered) return;
     const origin = {
-      id: featured ? featured.dataset.guide : guide.closest('.card').dataset.id,
+      id,
       collection: '#' + library.id,
       query: search.value, year: selectedYear, topic: selectedTopic,
       course: selectedCourse, subject: $('#stem-subject').value

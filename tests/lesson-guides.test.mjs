@@ -55,3 +55,12 @@ test('the sitemap contains only the homepage and canonical guide URLs', () => {
   const urls = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(match => match[1]);
   assert.deepEqual(urls.sort(), [base, ...guides.map(({id}) => base + 'labs/' + id + '/')].sort());
 });
+
+test('guides opened with saved work contain the same lesson as the standalone page', () => {
+  const document = home.toString();
+  for (const {id} of guides) {
+    const page = read('labs/' + id + '/index.html').toString();
+    const main = page.match(/<main>[\s\S]+?<\/main>/)[0];
+    assert.ok(document.includes(`<template id="guide-${id}">${main}</template>`), id);
+  }
+});

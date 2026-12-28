@@ -64,7 +64,10 @@ test('capture status preserves the instructions for saved and mismatched trials'
   assert.equal(context.stepWithStatus(step, state), step);
   state.pair.push(trial('First quarter', '7.4'));
   state.hint = context.comparisonHint('moon-phases', state.pair);
-  assert.equal(context.stepWithStatus(step, state), step + ' · Replace B');
+  const correction = context.stepWithStatus(step, state);
+  assert.match(correction, /Select Last quarter, then Replace B/);
+  assert.doesNotMatch(correction, /Capture B/);
+  assert.match(context.stepWithStatus(step, state, 'Last quarter'), /Choose Replace B/);
   state.pair[1] = trial('Last quarter', '22.1');
   state.hint = context.comparisonHint('moon-phases', state.pair);
   assert.equal(context.stepWithStatus(step, state), step + ' · B saved');
@@ -109,4 +112,13 @@ test('Moon instructions name the suggested action before the corresponding captu
   const [a, b] = steps['moon-phases'];
   assert.match(a, /^Select First quarter.*Capture A/);
   assert.match(b, /Select Last quarter.*Capture B/);
+});
+
+test('incorrect A changes the live instruction from phase selection to replacement', () => {
+  const pair = [trial('Last quarter', '22.1')];
+  const state = {pair, hint: context.comparisonHint('moon-phases', pair)};
+  const prompt = phase => context.stepWithStatus(steps['moon-phases'][0], state, phase);
+  assert.match(prompt('Last quarter'), /^Select First quarter, then Replace A/);
+  assert.match(prompt('First quarter'), /^Choose Replace A/);
+  assert.doesNotMatch(prompt('First quarter'), /Capture A|Select First quarter/);
 });

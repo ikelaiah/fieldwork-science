@@ -452,7 +452,10 @@
 .capture-gallery canvas {display:block; width:100%; height:auto; border-radius:5px;}
 .capture-gallery figcaption {font-size:14px; font-weight:720; padding-top:6px;}
 .capture-gallery details {font-size:13px; color:#40584f;}
-.capture-gallery summary {cursor:pointer; width:fit-content;}
+.capture-gallery summary { cursor: pointer; min-height: 40px; padding-block: 10px; line-height: 20px; }
+@media (max-width: 540px) {
+  #simulation[data-theme=moon] .capture-gallery .zoom-capture canvas { max-width: 116px; }
+}
 .capture-gallery ul {padding-left:18px;}
 .capture-table {border-collapse:collapse; width:100%; font-size:14px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; table-layout:fixed;}
 .capture-table th,.capture-table td {padding:7px; text-align:left; border-bottom:1px solid #bccdc4;}
@@ -661,6 +664,12 @@ a.simulation-link { display: flex; flex-direction: column; position: relative; f
   .pair-orbit circle { fill: white; }
   .pair-orbit circle[r="3"] { fill: black; }
 }
+
+#lesson-guide { width: min(1180px, calc(100% - 16px)); padding: 0; background: var(--paper); }
+#lesson-guide form { display: flex; align-items: center; justify-content: space-between; gap: 12px; position: sticky; top: 0; padding: 10px 5%; background: var(--paper); border-bottom: 1px solid var(--line); color: #335941; font-size: 14px; z-index: 1; }
+#lesson-guide button { flex-shrink: 0; }
+#guide-content { font: 16px/1.6 system-ui, sans-serif; color: #222d2b; }
+body:has(#lesson-guide[open]) { overflow: hidden; }
 </style>
 </head>
 <body>
@@ -733,6 +742,203 @@ a.simulation-link { display: flex; flex-direction: column; position: relative; f
         <a class="try-lab" href="#double-slit">Open simulation<span class="sr-only"> for Measure light with two slits</span> <span aria-hidden="true">→</span></a>
       </article>
     </section>
+<template id="guide-styles"><style>* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: #f8f7f3;
+  color: #222d2b;
+  font: 16px/1.6 system-ui, sans-serif;
+}
+a { color: #335941; text-underline-offset: .2em; font-weight: 650; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid #7954a0; outline-offset: 4px; }
+nav, main { width: min(1160px, 89%); margin: auto; }
+nav {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  padding: 12px 0; gap: 0 16px; border-bottom: 1px solid #cdd2cc; font-size: 14px;
+}
+nav a { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; }
+.brand { color: inherit; text-decoration: none; font-size: 20px; letter-spacing: -.04em; font-weight: 750; }
+h1, h2, p, figure, ol { margin: 0; }
+.intro, .lesson {
+  display: grid; gap: 32px; padding-block: clamp(32px, 5vw, 72px);
+  border-bottom: 1px solid #cdd2cc;
+}
+.intro { align-items: center; }
+.subject { font: 600 13px/1.5 Consolas, monospace; color: #56634c; text-transform: uppercase; letter-spacing: .06em; }
+h1, h2 { font: 400 clamp(40px, 6vw, 80px)/1.02 Georgia, serif; letter-spacing: -.055em; }
+h1 { margin: 14px 0 20px; text-wrap: balance; }
+.question { max-width: 36ch; font-size: clamp(18px, 1.6vw, 22px); line-height: 1.4; }
+.launch {
+  display: inline-flex; gap: 16px; margin-top: 24px; padding: 12px 20px;
+  text-decoration: none; background: #deef9d; color: #192220; border-radius: 6px;
+}
+.launch:hover { background: #cce683; }
+figure { background: #151e2b; color: #e0e7ec; }
+figure svg { display: block; width: 100%; }
+figcaption { padding: 8px 6% 24px; font-size: 14px; text-align: center; text-wrap: balance; }
+h2 { margin-bottom: 20px; font-size: clamp(32px, 3vw, 44px); }
+ol { padding-left: 1.5em; }
+li { padding-left: .4em; }
+li::marker { color: #48624a; font-weight: bold; }
+ol, li + li, p + p { margin-top: 16px; }
+.calculation { background: #e7ebdf; padding: 14px 18px; font: 600 16px/1.6 Consolas, monospace; }
+.notes { max-width: 68ch; padding: 40px 0 64px; color: #48534f; }
+.notes h2 { font: 650 20px/1.4 system-ui, sans-serif; letter-spacing: -.02em; margin-bottom: 12px; }
+@media (min-width: 850px) {
+  .intro, .lesson { grid-template-columns: 1fr 1fr; gap: 6%; }
+}
+@media print {
+  nav, .launch { display: none; }
+  .intro, .lesson { grid-template-columns: 1fr 1fr; padding-block: 16px; }
+  body { font-size: 11pt; }
+  h1 { font-size: 28pt; }
+  figure { print-color-adjust: exact; }
+}
+.launch { align-items: center; }
+p, li { text-wrap: pretty; }
+.lesson p, .lesson li { max-width: 68ch; }
+.prediction { background: #edf3ef; padding: 22px; border-radius: 12px; }
+.prediction h2 { font-size: 28px; margin-bottom: 10px; }
+summary { color: #235245; cursor: pointer; padding-block: 10px; font-weight: 650; text-decoration: underline; text-underline-offset: .2em; }
+@media print {
+  details::details-content { content-visibility: visible; }
+  summary { display: none; }
+}
+.prediction figure { container-type: inline-size; }
+.phase-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 6px; padding: 20px 8px; text-align: center; color: #fff9ec; font-size: 15px;
+}
+.phase-grid .disc {
+  display: block; width: min(80%, 96px); aspect-ratio: 1; margin: 0 auto 8px;
+  background: #37485a; border: 1px solid #718191; border-radius: 50%;
+}
+.phase-grid .first { background: linear-gradient(to right, #fff4d9 50%, #37485a 50%); }
+.phase-grid .full { background: #fff4d9; }
+.phase-grid .last { background: linear-gradient(to left, #fff4d9 50%, #37485a 50%); }
+.phase-grid small { display: block; color: #deef9d; font: 15px/1.5 monospace; }
+@container (min-width: 460px) {
+  .phase-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+</style></template>
+<template id="guide-moon-phases"><main>
+  <section class="intro" aria-labelledby="title">
+    <div>
+      <p class="subject">NSW Science · Stage 4</p>
+      <h1 id="title">Moon phases</h1>
+      <p class="question">Which two positions show a half-lit Moon from Earth?</p>
+      <a class="launch" href="../../#moon-phases">Open simulation <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13 13 3M3 3h10v10"/></svg></a>
+    </div>
+    <div class="prediction">
+      <h2>Make a prediction</h2>
+      <p>At first quarter the left half looks bright in this view. Which side do you expect to be bright at last quarter?</p>
+      <details>
+        <summary>Check the diagram</summary>
+        <figure><div class="phase-grid" role="img" aria-label="New Moon is dark, first quarter is lit on the left, full Moon is fully lit and last quarter is lit on the right.">
+  <div><span class="disc"></span>New Moon<small>0%</small></div>
+  <div><span class="disc first"></span>First quarter<small>50%</small></div>
+  <div><span class="disc full"></span>Full Moon<small>100%</small></div>
+  <div><span class="disc last"></span>Last quarter<small>50%</small></div>
+</div>
+<figcaption>The Moon as seen from Earth in the model’s Southern Hemisphere view.</figcaption></figure>
+      </details>
+    </div>
+  </section>
+  <div class="lesson">
+    <section>
+      <h2>Investigation</h2>
+      <p>Sunlight illuminates about half the Moon. As the Moon orbits Earth, we see different amounts of its illuminated half. The cycle from one new Moon to the next takes about 29.5 days.</p>
+      <ol>
+        <li>Select First quarter, then Capture A. Record the lit percentage and which side looks bright from Earth.</li>
+        <li>Predict what Last quarter will look like. Select Last quarter, then Capture B. Sketch or describe one similarity and one difference.</li>
+        <li>Use the positions of the Sun, Earth and Moon to explain why the same illuminated fraction can correspond to two phases.</li>
+      </ol>
+    </section>
+    <section>
+      <h2>Worked example</h2>
+      <details>
+        <summary>Reveal the working and explanation</summary>
+        <p>Choose New Moon under “Jump to a phase”. The lit portion reads 0%. At first quarter (day 7.4), it reads 50%. At last quarter (day 22.1), it reads 50% again, with the opposite side lit.</p>
+        <p>At first quarter the lit area is growing. At last quarter it is shrinking. The word “quarter” tells you how far through the cycle the Moon has travelled. Earth’s shadow only falls on the Moon during a lunar eclipse.</p>
+      </details>
+    </section>
+  </div>
+  <section class="notes">
+    <h2>About the model</h2>
+    <p>Earth uses an Apollo 17 photograph with modelled day and night. The colourised solar photograph shows real sunspots. The background stars are illustrative. Sizes, distances and the Moon’s path are simplified. The Earth view uses a simplified Southern Hemisphere orientation. The Moon’s tilt in the sky varies with the observer’s location and time.</p>
+    <p>Suggested for Year 7 within Stage 4 (Years 7–8). <a href="https://curriculum.nsw.edu.au/learning-areas/science/science-7-10-2023/content/stage-4/fa535dc20d">NSW syllabus · SC4-OTU-01</a></p>
+    <p>Further reading · <a href="https://science.nasa.gov/moon/moon-phases/">NASA · Moon phases</a></p>
+  </section>
+</main></template>
+<template id="guide-double-slit"><main>
+  <section class="intro" aria-labelledby="title">
+    <div>
+      <p class="subject">Independent STEM · Wave optics</p>
+      <h1 id="title">Double-slit interference</h1>
+      <p class="question">Does changing the screen distance change your wavelength estimate?</p>
+      <a class="launch" href="../../#double-slit">Open simulation <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13 13 3M3 3h10v10"/></svg></a>
+    </div>
+    <div class="prediction">
+      <h2>Make a prediction</h2>
+      <p>If you move the screen further from the slits, what will happen to the spacing between the bright bands?</p>
+      <details>
+        <summary>Check the diagram</summary>
+        <figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 230" role="img" aria-label="Bright fringes spaced 2.4 millimetres apart. Cursor A is at zero and cursor B is at 12 millimetres.">
+  <defs>
+    <linearGradient id="light">
+      <stop stop-color="#ffb153" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#ffb153"/>
+      <stop offset="1" stop-color="#ffb153" stop-opacity="0"/>
+    </linearGradient>
+    <pattern id="bands" width="80" height="100" x="20" patternUnits="userSpaceOnUse">
+      <rect width="80" height="100" fill="url(#light)"/>
+    </pattern>
+  </defs>
+  <rect x="20" y="65" width="480" height="100" fill="url(#bands)"/>
+  <path d="M60 38H212 M308 38H460 M60 48V173 M460 48V173 M140 165v8 M220 165v8 M300 165v8 M380 165v8" stroke="#fff9ec" stroke-width="2"/>
+  <g text-anchor="middle" font-size="18" fill="#fff9ec" font-family="monospace">
+    <text x="260" y="44" fill="#deef9d">12 mm</text>
+    <text x="38" y="44">A</text><text x="482" y="44">B</text>
+    <text x="60" y="202">0</text><text x="140" y="202">2.4</text>
+    <text x="220" y="202">4.8</text><text x="300" y="202">7.2</text>
+    <text x="380" y="202">9.6</text><text x="460" y="202">12</text>
+  </g>
+</svg>
+<figcaption>Five intervals between six bright bands of orange light. The scale shows distance from the central maximum.</figcaption></figure>
+      </details>
+    </div>
+  </section>
+  <div class="lesson">
+    <section>
+      <h2>Investigation</h2>
+      <p>Two coherent slits produce regularly spaced bright bands near the centre. Wavelength is fringe spacing multiplied by slit separation and divided by screen distance.</p>
+      <ol>
+        <li>Use orange light, 0.25 mm separation and a screen at 1 m. Place A at the central maximum and B five bright intervals away.</li>
+        <li>Set Bright-to-bright intervals to 5. Capture A. Move the screen to 1.5 m. Reposition B five bright intervals from the centre and capture B. Compare fringe spacing and estimated wavelength.</li>
+        <li>Select Unknown source. Reposition the cursors and estimate its wavelength before checking. Why measure five intervals instead of one?</li>
+      </ol>
+    </section>
+    <section>
+      <h2>Worked example</h2>
+      <details>
+        <summary>Reveal the working and explanation</summary>
+        <p>With a screen distance of 1 m, the span from A to B is 12 mm. Divide by five intervals to get a mean spacing of 2.4 mm. Convert the screen distance to 1,000 mm before calculating the wavelength.</p>
+        <p class="calculation">2.4 mm × 0.25 mm ÷ 1,000 mm = 0.0006 mm = 600 nm</p>
+        <p>Move the screen to 1.5 m. The same five intervals now span 18 mm. Move B to the new peak and repeat the calculation. The spacing and the screen distance both grow by half, so the wavelength stays at 600 nm.</p>
+      </details>
+    </section>
+  </div>
+  <section class="notes">
+    <h2>About the model</h2>
+    <p>Two ideal narrow slits of equal brightness, small angles and a 48 mm central screen window. The slit separation is enlarged in the apparatus view. The single-slit envelope is omitted. Colours identify model sources.</p>
+    <p>Further reading · <a href="https://openstax.org/details/books/college-physics-2e">OpenStax · College Physics</a></p>
+  </section>
+</main></template>
+    <dialog id="lesson-guide" aria-label="Prediction guide">
+      <form method="dialog"><span>Observations kept in this tab</span><button class="button" autofocus>Close guide</button></form>
+      <div id="guide-content"></div>
+    </dialog>
     <nav class="collection-switch" aria-label="Simulation collections">
       <a id="nsw-nav" href="#nsw-labs">NSW labs</a><a id="stem-nav" href="#stem-library">STEM labs</a>
     </nav>
@@ -13162,6 +13368,31 @@ function updateCatalogue() {
   if (status.textContent !== label) status.textContent = label;
 }
 
+function showLessonGuide(id, library) {
+  const dialog = $('#lesson-guide');
+  const host = $('#guide-content');
+  // Scope the guide's existing typography and diagram styles to its own subtree.
+  const root = host.shadowRoot || host.attachShadow({mode: 'open'});
+  root.replaceChildren($('#guide-styles').content.cloneNode(true),
+    $('#guide-' + id).content.cloneNode(true));
+  const launch = root.querySelector('.launch');
+  launch.href = '#' + id;
+  if (labCaptures.get(id)?.pair.length) launch.textContent = 'Resume simulation';
+  launch.onclick = event => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    dialog.close();
+    lastCard = $(`.card[data-id="${id}"] .simulation-link`, library);
+    location.hash = id;
+  };
+  for (const link of root.querySelectorAll('.notes a')) {
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+  }
+  dialog.showModal();
+  dialog.scrollTop = 0;
+}
+
 // Static guides open a new document. Pass only catalogue navigation in this tab,
 // never observations or trial settings. A blocked storage API must not block a lab.
 function setupGuideReturn() {
@@ -13171,12 +13402,18 @@ function setupGuideReturn() {
     if (!guide || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const featured = guide.closest('[data-guide]');
     const library = $('.library:not([hidden])');
+    const id = featured ? featured.dataset.guide : guide.closest('.card').dataset.id;
+    if ([...labCaptures.values()].some(state => state.pair.length || state.previous)) {
+      event.preventDefault();
+      showLessonGuide(id, library);
+      return;
+    }
     // A featured guide without a search or filters keeps its own default collection.
     const filtered = library.id === 'stem-library' ? $('#stem-subject').value
       : selectedYear !== 'all' || selectedTopic || selectedCourse;
     if (featured && !search.value.trim() && !filtered) return;
     const origin = {
-      id: featured ? featured.dataset.guide : guide.closest('.card').dataset.id,
+      id,
       collection: '#' + library.id,
       query: search.value, year: selectedYear, topic: selectedTopic,
       course: selectedCourse, subject: $('#stem-subject').value
@@ -13769,16 +14006,22 @@ function comparisonHint(id, pair) {
   if (b && a.readings.size && a.readings.size === b.readings.size &&
       [...a.readings].every(([key, value]) => b.readings.get(key) === value) &&
       a.settings.length === b.settings.length && a.settings.every((value, i) => value === b.settings[i])) {
-    return {message: 'Both trials have the same settings and readings. Change a variable and replace B, or keep the pair if you meant to repeat the trial.'};
+    return {message: 'Both trials have the same settings and readings. To change B, adjust a variable and choose Edit captures, then Replace B. Keep the pair if you meant to repeat the trial.'};
   }
   return null;
 }
 
-function stepWithStatus(step, state) {
+function stepWithStatus(step, state, currentPhase) {
   const notes = [];
   for (const [index, letter] of ['A', 'B'].entries()) {
     if (!state.pair[index] || !new RegExp('\\b[Cc]apture ' + letter + '\\b').test(step)) continue;
-    notes.push(state.hint?.slot === index ? 'Replace ' + letter : letter + ' saved');
+    if (state.hint?.slot === index) {
+      const phase = state.hint.phase;
+      const action = currentPhase === phase ? 'Choose Replace ' + letter
+        : 'Select ' + phase + ', then Replace ' + letter;
+      return step.replace('Select ' + phase + ', then Capture ' + letter, action);
+    }
+    notes.push(letter + ' saved');
   }
   return [step, ...notes].join(' · ');
 }
@@ -13803,8 +14046,9 @@ function setupStepGuide(state) {
   const steps = items.map(item => item.textContent);
   function showStep(index) {
     state.step = index;
+    const phase = state.hint?.phase && phaseNames[$('#choose-phase').value];
     items.forEach((item, i) => {
-      item.textContent = stepWithStatus(steps[i], state);
+      item.textContent = stepWithStatus(steps[i], state, phase);
       if (i === index) item.setAttribute('aria-current', 'step');
       else item.removeAttribute('aria-current');
     });
@@ -13877,12 +14121,15 @@ function setupComparison(id) {
   const status = $('#capture-status');
   const undo = $('#undo-captures');
   const replaceA = $('#replace-a');
-  const editA = $('#edit-a');
+  const edit = $('#edit-a');
   function showEdits(visible) {
-    editA.setAttribute('aria-expanded', String(!editA.hidden && visible));
-    replaceA.hidden = clear.hidden = !visible;
+    edit.setAttribute('aria-expanded', String(!edit.hidden && visible));
+    const complete = state.pair.length === 2;
+    replaceA.hidden = !visible && state.hint?.slot !== 0;
+    capture.hidden = complete && !visible && state.hint?.slot !== 1;
+    clear.hidden = !visible;
   }
-  editA.onclick = () => showEdits(replaceA.hidden);
+  edit.onclick = () => showEdits(edit.getAttribute('aria-expanded') !== 'true');
   const worksheetLink = $('#go-worksheet');
   if (worksheetLink) worksheetLink.onclick = () => {
     $('#worksheet-title').focus({preventScroll:true});
@@ -13942,32 +14189,47 @@ function setupComparison(id) {
   const viewPair = $('#view-pair');
   let primary;
   function highlightAction() {
+    let warning = state.hint?.message || '';
     if (id === 'moon-phases') {
       const phase = phaseNames[$('#choose-phase').value];
+      if (state.hint?.phase === phase && phase) {
+        warning = phase + ' selected. Choose Replace ' + (state.hint.slot ? 'B' : 'A') + '.';
+      }
       primary = $('#' + moonCaptureAction(state, phase));
       suggest.hidden = primary !== suggest;
       if (!suggest.hidden) suggest.textContent = 'Select ' + moonCaptureTarget(state).phase;
     } else {
       primary = observations.length === 2 ? viewPair : capture;
     }
+    $('#comparison-warning').textContent = warning;
     for (const button of [capture, replaceA, suggest, viewPair]) {
       button.classList.toggle('primary', button === primary);
     }
   }
-  $('#controls').addEventListener('phasechange', highlightAction);
+  $('#controls').addEventListener('phasechange', () => {
+    highlightAction();
+    if (state.hint?.phase) refreshGuide(false);
+  });
 
   function display(advance = false) {
     state.hint = comparisonHint(id, observations);
     refreshGuide(advance);
     const complete = observations.length === 2;
     highlightAction();
-    $('#comparison-warning').textContent = state.hint?.message || '';
     const option = $('#print-pair-option');
     if (option) option.hidden = !complete;
     if (worksheetLink) worksheetLink.hidden = !observations.length;
-    // Keep Replace A immediately available when the guide calls for a correction.
-    editA.hidden = observations.length !== 1 || state.hint?.slot === 0;
-    showEdits(complete || state.hint?.slot === 0);
+    // Keep the requested repair available even with the edit group collapsed.
+    edit.hidden = !observations.length;
+    edit.textContent = complete ? 'Edit captures' : 'Edit A';
+    const controls = [clear.id];
+    if (state.hint?.slot !== 0) controls.push(replaceA.id);
+    if (complete && state.hint?.slot !== 1) controls.push(capture.id);
+    edit.setAttribute('aria-controls', controls.join(' '));
+    if (state.hint?.slot === 0) replaceA.after(edit);
+    else if (complete && state.hint?.slot !== 1) capture.before(edit);
+    else capture.after(edit);
+    showEdits(false);
     for (const canvas of result.querySelectorAll('canvas')) canvas.remove();
     result.replaceChildren();
     capture.textContent = ['Capture A', 'Capture B', 'Replace B'][observations.length];
@@ -14062,7 +14324,8 @@ function setupComparison(id) {
     display(!replacing || !!state.hint || id === 'moon-phases');
     // After saving, Enter should follow the new action, not repeat or overwrite a trial.
     if (id === 'moon-phases') primary.focus({preventScroll:true});
-    else if (replaceA.hidden && replacing && index === 0) editA.focus();
+    else if (replacing) edit.focus();
+    else if (capture.hidden) viewPair.focus();
     status.textContent = (replacing ? `${index ? 'B' : 'A'} replaced. ` : '') + summary();
   }
   capture.onclick = () => save(observations.length ? 1 : 0);
@@ -15978,6 +16241,7 @@ function startTrial(experiment, previewValue) {
 }
 
 function route() {
+  if ($('#lesson-guide').open) $('#lesson-guide').close();
   const id = location.hash.slice(1);
   const next = experiments.find(experiment => experiment.id === id) || stemLabs.find(lab => lab.id === id);
   const stem = Boolean(next?.stem || id === 'stem-library');

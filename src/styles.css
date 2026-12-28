@@ -429,7 +429,10 @@
 .capture-gallery canvas {display:block; width:100%; height:auto; border-radius:5px;}
 .capture-gallery figcaption {font-size:14px; font-weight:720; padding-top:6px;}
 .capture-gallery details {font-size:13px; color:#40584f;}
-.capture-gallery summary {cursor:pointer; width:fit-content;}
+.capture-gallery summary { cursor: pointer; min-height: 40px; padding-block: 10px; line-height: 20px; }
+@media (max-width: 540px) {
+  #simulation[data-theme=moon] .capture-gallery .zoom-capture canvas { max-width: 116px; }
+}
 .capture-gallery ul {padding-left:18px;}
 .capture-table {border-collapse:collapse; width:100%; font-size:14px; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; table-layout:fixed;}
 .capture-table th,.capture-table td {padding:7px; text-align:left; border-bottom:1px solid #bccdc4;}
@@ -638,3 +641,9 @@ a.simulation-link { display: flex; flex-direction: column; position: relative; f
   .pair-orbit circle { fill: white; }
   .pair-orbit circle[r="3"] { fill: black; }
 }
+
+#lesson-guide { width: min(1180px, calc(100% - 16px)); padding: 0; background: var(--paper); }
+#lesson-guide form { display: flex; align-items: center; justify-content: space-between; gap: 12px; position: sticky; top: 0; padding: 10px 5%; background: var(--paper); border-bottom: 1px solid var(--line); color: #335941; font-size: 14px; z-index: 1; }
+#lesson-guide button { flex-shrink: 0; }
+#guide-content { font: 16px/1.6 system-ui, sans-serif; color: #222d2b; }
+body:has(#lesson-guide[open]) { overflow: hidden; }
