@@ -32,8 +32,8 @@ const classroomGuides = {
     "Did both rates return to their resting values straight away? Use your three sets of readings in beats/min and breaths/min. How might real people differ?"
   ],
   'moon-phases': [
-    "Use Jump to a phase to choose First quarter. Capture A. Record the lit percentage and which side looks bright from Earth.",
-    "Predict what Last quarter will look like. Select it and capture B. Sketch or describe one similarity and one difference.",
+    "Select First quarter, then Capture A. Record the lit percentage and which side looks bright from Earth.",
+    "Predict what Last quarter will look like. Select Last quarter, then Capture B. Sketch or describe one similarity and one difference.",
     "Use the positions of the Sun, Earth and Moon to explain why the same illuminated fraction can correspond to two phases."
   ],
   'forces-and-motion': [

@@ -49,6 +49,14 @@ function moonCaptureTarget(state) {
   return {slot, phase: slot === 0 ? 'First quarter' : 'Last quarter'};
 }
 
+// The highlighted button and keyboard destination follow the same guided sequence.
+function moonCaptureAction(state, currentPhase) {
+  const target = moonCaptureTarget(state);
+  if (!target) return 'view-pair';
+  if (target.phase !== currentPhase) return 'suggest-phase';
+  return target.slot === 0 && state.pair.length ? 'replace-a' : 'capture';
+}
+
 function setupStepGuide(state) {
   const items = Array.from(document.querySelectorAll('#lab-steps li'));
   const steps = items.map(item => item.textContent);
@@ -128,14 +136,25 @@ function setupComparison(id) {
   const status = $('#capture-status');
   const undo = $('#undo-captures');
   const replaceA = $('#replace-a');
+  const editA = $('#edit-a');
+  function showEdits(visible) {
+    editA.setAttribute('aria-expanded', String(!editA.hidden && visible));
+    replaceA.hidden = clear.hidden = !visible;
+  }
+  editA.onclick = () => showEdits(replaceA.hidden);
+  const worksheetLink = $('#go-worksheet');
+  if (worksheetLink) worksheetLink.onclick = () => {
+    $('#worksheet-title').focus({preventScroll:true});
+    $('.worksheet').scrollIntoView({block:'start'});
+  };
   const state = labCaptures.get(id) || {pair: [], previous: null, step: 0};
   const refreshGuide = setupStepGuide(state);
   $('#suggest-phase').onclick = () => {
     const select = $('#choose-phase');
-    const {slot, phase} = moonCaptureTarget(state);
+    const {phase} = moonCaptureTarget(state);
     select.value = String(phaseNames.indexOf(phase));
     select.dispatchEvent(new Event('change', {bubbles:true}));
-    const target = slot === 0 && state.pair.length ? replaceA : capture;
+    const target = primary;
     target.focus({preventScroll:true});
     target.scrollIntoView({block:'center'});
   };
@@ -180,14 +199,16 @@ function setupComparison(id) {
 
   const suggest = $('#suggest-phase');
   const viewPair = $('#view-pair');
+  let primary;
   function highlightAction() {
-    const phase = id === 'moon-phases' && moonCaptureTarget(state)?.phase;
-    const ready = phase && $('#choose-phase').value === String(phaseNames.indexOf(phase));
-    suggest.hidden = !phase || ready;
-    if (phase) suggest.textContent = 'Select ' + phase;
-    let primary = observations.length === 2 ? viewPair : capture;
-    if (phase && !ready) primary = suggest;
-    else if (phase) primary = state.hint?.slot === 0 ? replaceA : capture;
+    if (id === 'moon-phases') {
+      const phase = phaseNames[$('#choose-phase').value];
+      primary = $('#' + moonCaptureAction(state, phase));
+      suggest.hidden = primary !== suggest;
+      if (!suggest.hidden) suggest.textContent = 'Select ' + moonCaptureTarget(state).phase;
+    } else {
+      primary = observations.length === 2 ? viewPair : capture;
+    }
     for (const button of [capture, replaceA, suggest, viewPair]) {
       button.classList.toggle('primary', button === primary);
     }
@@ -202,11 +223,13 @@ function setupComparison(id) {
     $('#comparison-warning').textContent = state.hint?.message || '';
     const option = $('#print-pair-option');
     if (option) option.hidden = !complete;
-    replaceA.hidden = !observations.length;
+    if (worksheetLink) worksheetLink.hidden = !observations.length;
+    // Keep Replace A immediately available when the guide calls for a correction.
+    editA.hidden = observations.length !== 1 || state.hint?.slot === 0;
+    showEdits(complete || state.hint?.slot === 0);
     for (const canvas of result.querySelectorAll('canvas')) canvas.remove();
     result.replaceChildren();
     capture.textContent = ['Capture A', 'Capture B', 'Replace B'][observations.length];
-    clear.hidden = !observations.length;
     clear.textContent = complete ? 'Clear pair' : 'Clear A';
     undo.hidden = !state.previous;
     $('#view-pair').hidden = !observations.length;
@@ -296,6 +319,9 @@ function setupComparison(id) {
     else state.previous = null;
     observations[index] = takeObservation();
     display(!replacing || !!state.hint || id === 'moon-phases');
+    // After saving, Enter should follow the new action, not repeat or overwrite a trial.
+    if (id === 'moon-phases') primary.focus({preventScroll:true});
+    else if (replaceA.hidden && replacing && index === 0) editA.focus();
     status.textContent = (replacing ? `${index ? 'B' : 'A'} replaced. ` : '') + summary();
   }
   capture.onclick = () => save(observations.length ? 1 : 0);
@@ -313,7 +339,7 @@ function setupComparison(id) {
     state.step = state.previous.step;
     state.previous = null;
     display();
-    capture.focus();
+    primary.focus();
     status.textContent = 'Restored. ' + summary();
   });
   display();

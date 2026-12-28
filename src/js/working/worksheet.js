@@ -18,7 +18,7 @@ function worksheetMarkup(lab) {
   const moon = lab.id === 'moon-phases';
   return `<section class="worksheet${maths ? ' maths-sheet' : ''}" aria-labelledby="worksheet-title">
     <div class="compare-head">
-      <div><h2 id="worksheet-title">${maths ? 'Worked solution' : 'Worked calculations'}</h2>
+      <div><h2 id="worksheet-title" tabindex="-1"><span class="print-scope">Worksheet · </span>${maths ? 'Worked solution' : 'Worked calculations'}</h2>
         <p>${maths ? lab.question : 'Check your readings. Round only your final answer.'}</p>
         <p class="print-scope">${moon ? 'Choose what to include with the current trial.' : 'Print the current trial and its working, or save a PDF.'}</p>
         <label class="print-scope" id="print-pair-option" hidden><input type="checkbox" id="print-pair" checked> Include the A and B readings${moon ? ' and orbit' : ''}</label>

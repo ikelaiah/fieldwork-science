@@ -418,6 +418,8 @@
 .compare-head p {margin-top:3px; color:#364d45; font-size:14px;}
 .compare-actions {display:flex; flex-wrap:wrap; gap:8px;}
 .compare-actions .primary {background:#235245; border-color:#235245;}
+#go-worksheet { margin-top: 6px; min-height: 44px; text-decoration: underline; text-underline-offset: .2em; }
+#edit-a[aria-expanded="true"] { background: #d8e9df; border-color: #235245; }
 .investigation-steps {margin:14px 0 0; padding:10px 0; border-top:1px solid #cbdbd2; color:#2b473e;}
 .investigation-steps summary {cursor:pointer; font-size:14px; font-weight:720;}
 .investigation-steps ol {margin:9px 0 0; padding-left:24px; font-size:14px; line-height:1.5;}

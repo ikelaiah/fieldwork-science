@@ -88,3 +88,25 @@ test('Moon suggestions precede capture, prioritise repairs and stop at a valid p
   state.pair[1] = trial('Last quarter', '22.1');
   assert.equal(target(), null);
 });
+
+test('guided keyboard actions select the next phase before saving and finish at the pair', () => {
+  const state = {pair: []};
+  const action = phase => context.moonCaptureAction(state, phase);
+  assert.equal(action('New Moon'), 'suggest-phase');
+  assert.equal(action('First quarter'), 'capture');
+  state.pair.push(trial('First quarter', '7.4'));
+  assert.equal(action('First quarter'), 'suggest-phase');
+  assert.equal(action('Last quarter'), 'capture');
+  state.pair.push(trial('Last quarter', '22.1'));
+  assert.equal(action('Last quarter'), 'view-pair');
+  state.pair[0] = trial('New Moon', '0.0');
+  state.hint = context.comparisonHint('moon-phases', state.pair);
+  assert.equal(action('Last quarter'), 'suggest-phase');
+  assert.equal(action('First quarter'), 'replace-a');
+});
+
+test('Moon instructions name the suggested action before the corresponding capture', () => {
+  const [a, b] = steps['moon-phases'];
+  assert.match(a, /^Select First quarter.*Capture A/);
+  assert.match(b, /Select Last quarter.*Capture B/);
+});

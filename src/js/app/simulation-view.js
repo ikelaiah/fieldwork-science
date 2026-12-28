@@ -96,6 +96,7 @@ function renderSimulation(experiment) {
               <button type="button" class="button" id="suggest-phase" hidden></button>
               <button type="button" class="button" id="view-pair" hidden>View captures</button>
               <button class="button primary" type="button" id="capture">Capture A</button>
+              <button class="button" type="button" id="edit-a" aria-expanded="false" aria-controls="replace-a clear-captures" hidden>Edit A</button>
               <button class="button" type="button" id="replace-a" hidden>Replace A</button>
               <button class="button" type="button" id="clear-captures" hidden>Clear pair</button>
               <button class="button" type="button" id="undo-captures" hidden>Undo</button>
@@ -128,6 +129,7 @@ function renderSimulation(experiment) {
         <p id="zoom-description"></p>
       </dialog>
       <div id="comparison-result" tabindex="-1"></div>
+      ${worksheets[experiment.id] ? '<button type="button" class="link-button" id="go-worksheet" aria-controls="worksheet-title" hidden>Worksheet and print options ↓</button>' : ''}
       ${investigation}
     </section>
     ${worksheetMarkup(experiment)}

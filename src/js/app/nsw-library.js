@@ -244,11 +244,17 @@ function updateCatalogue() {
 function setupGuideReturn() {
   const key = 'fieldwork:guide-return';
   catalogue.addEventListener('click', event => {
-    const guide = event.target.closest('.guide-link');
+    const guide = event.target.closest('.guide-link, [data-guide] h3 a');
     if (!guide || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const featured = guide.closest('[data-guide]');
+    const library = $('.library:not([hidden])');
+    // A featured guide without a search or filters keeps its own default collection.
+    const filtered = library.id === 'stem-library' ? $('#stem-subject').value
+      : selectedYear !== 'all' || selectedTopic || selectedCourse;
+    if (featured && !search.value.trim() && !filtered) return;
     const origin = {
-      id: guide.closest('.card').dataset.id,
-      collection: '#' + guide.closest('.library').id,
+      id: featured ? featured.dataset.guide : guide.closest('.card').dataset.id,
+      collection: '#' + library.id,
       query: search.value, year: selectedYear, topic: selectedTopic,
       course: selectedCourse, subject: $('#stem-subject').value
     };

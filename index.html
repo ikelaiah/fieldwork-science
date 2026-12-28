@@ -441,6 +441,8 @@
 .compare-head p {margin-top:3px; color:#364d45; font-size:14px;}
 .compare-actions {display:flex; flex-wrap:wrap; gap:8px;}
 .compare-actions .primary {background:#235245; border-color:#235245;}
+#go-worksheet { margin-top: 6px; min-height: 44px; text-decoration: underline; text-underline-offset: .2em; }
+#edit-a[aria-expanded="true"] { background: #d8e9df; border-color: #235245; }
 .investigation-steps {margin:14px 0 0; padding:10px 0; border-top:1px solid #cbdbd2; color:#2b473e;}
 .investigation-steps summary {cursor:pointer; font-size:14px; font-weight:720;}
 .investigation-steps ol {margin:9px 0 0; padding-left:24px; font-size:14px; line-height:1.5;}
@@ -798,7 +800,7 @@ a.simulation-link { display: flex; flex-direction: column; position: relative; f
   <p>The <a href="https://github.com/ikelaiah/fieldwork-science/blob/main/tasks/lesson-review.md" target="_blank" rel="noopener noreferrer">lesson review</a> lists NSW syllabus connections, examples and model limits for all 100 labs. Project checks cover selected calculations and browser behaviour. They do not establish independent classroom validation.</p>
   <p><a href="https://github.com/ikelaiah/fieldwork-science/issues" target="_blank" rel="noopener noreferrer">Report an error on GitHub</a> with the lab name, settings and expected result. Reports are public. Leave out student details.</p>
   <h3>Privacy and school IT</h3>
-  <p>No accounts, advertising or analytics. The app keeps settings and observations in the open page. It does not transmit them or create persistent student records. Opening a prediction guide from a result temporarily saves your search, filters and starting card in this tab to restore your place. Moon phases remembers the current day when you return within the page. Captures stay in this tab while you browse labs. Reloading or closing the page clears them.</p>
+  <p>No accounts, advertising or analytics. The app keeps settings and observations in the open page. It does not transmit them or create persistent student records. Opening a guide from a result or during a filtered search temporarily saves your search, filters and starting card in this tab to restore your place. Moon phases remembers the current day when you return within the page. Captures stay in this tab while you browse labs. Reloading or closing the page clears them.</p>
   <p><strong>Share lab</strong> shares only the lab link and title, or copies the link. Printed worksheets and PDFs include the current trial.</p>
   <p>GitHub Pages logs visitor IP addresses for security. External sites have their own privacy practices. Use <strong>Download HTML</strong> in the catalogue footer to run all labs locally. External links need internet access.</p>
   <p>NSW public school staff should check Software Hub approval and consent conditions, then check student web filtering separately. Other schools should follow their own procedures.</p>
@@ -13165,11 +13167,17 @@ function updateCatalogue() {
 function setupGuideReturn() {
   const key = 'fieldwork:guide-return';
   catalogue.addEventListener('click', event => {
-    const guide = event.target.closest('.guide-link');
+    const guide = event.target.closest('.guide-link, [data-guide] h3 a');
     if (!guide || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const featured = guide.closest('[data-guide]');
+    const library = $('.library:not([hidden])');
+    // A featured guide without a search or filters keeps its own default collection.
+    const filtered = library.id === 'stem-library' ? $('#stem-subject').value
+      : selectedYear !== 'all' || selectedTopic || selectedCourse;
+    if (featured && !search.value.trim() && !filtered) return;
     const origin = {
-      id: guide.closest('.card').dataset.id,
-      collection: '#' + guide.closest('.library').id,
+      id: featured ? featured.dataset.guide : guide.closest('.card').dataset.id,
+      collection: '#' + library.id,
       query: search.value, year: selectedYear, topic: selectedTopic,
       course: selectedCourse, subject: $('#stem-subject').value
     };
@@ -13782,6 +13790,14 @@ function moonCaptureTarget(state) {
   return {slot, phase: slot === 0 ? 'First quarter' : 'Last quarter'};
 }
 
+// The highlighted button and keyboard destination follow the same guided sequence.
+function moonCaptureAction(state, currentPhase) {
+  const target = moonCaptureTarget(state);
+  if (!target) return 'view-pair';
+  if (target.phase !== currentPhase) return 'suggest-phase';
+  return target.slot === 0 && state.pair.length ? 'replace-a' : 'capture';
+}
+
 function setupStepGuide(state) {
   const items = Array.from(document.querySelectorAll('#lab-steps li'));
   const steps = items.map(item => item.textContent);
@@ -13861,14 +13877,25 @@ function setupComparison(id) {
   const status = $('#capture-status');
   const undo = $('#undo-captures');
   const replaceA = $('#replace-a');
+  const editA = $('#edit-a');
+  function showEdits(visible) {
+    editA.setAttribute('aria-expanded', String(!editA.hidden && visible));
+    replaceA.hidden = clear.hidden = !visible;
+  }
+  editA.onclick = () => showEdits(replaceA.hidden);
+  const worksheetLink = $('#go-worksheet');
+  if (worksheetLink) worksheetLink.onclick = () => {
+    $('#worksheet-title').focus({preventScroll:true});
+    $('.worksheet').scrollIntoView({block:'start'});
+  };
   const state = labCaptures.get(id) || {pair: [], previous: null, step: 0};
   const refreshGuide = setupStepGuide(state);
   $('#suggest-phase').onclick = () => {
     const select = $('#choose-phase');
-    const {slot, phase} = moonCaptureTarget(state);
+    const {phase} = moonCaptureTarget(state);
     select.value = String(phaseNames.indexOf(phase));
     select.dispatchEvent(new Event('change', {bubbles:true}));
-    const target = slot === 0 && state.pair.length ? replaceA : capture;
+    const target = primary;
     target.focus({preventScroll:true});
     target.scrollIntoView({block:'center'});
   };
@@ -13913,14 +13940,16 @@ function setupComparison(id) {
 
   const suggest = $('#suggest-phase');
   const viewPair = $('#view-pair');
+  let primary;
   function highlightAction() {
-    const phase = id === 'moon-phases' && moonCaptureTarget(state)?.phase;
-    const ready = phase && $('#choose-phase').value === String(phaseNames.indexOf(phase));
-    suggest.hidden = !phase || ready;
-    if (phase) suggest.textContent = 'Select ' + phase;
-    let primary = observations.length === 2 ? viewPair : capture;
-    if (phase && !ready) primary = suggest;
-    else if (phase) primary = state.hint?.slot === 0 ? replaceA : capture;
+    if (id === 'moon-phases') {
+      const phase = phaseNames[$('#choose-phase').value];
+      primary = $('#' + moonCaptureAction(state, phase));
+      suggest.hidden = primary !== suggest;
+      if (!suggest.hidden) suggest.textContent = 'Select ' + moonCaptureTarget(state).phase;
+    } else {
+      primary = observations.length === 2 ? viewPair : capture;
+    }
     for (const button of [capture, replaceA, suggest, viewPair]) {
       button.classList.toggle('primary', button === primary);
     }
@@ -13935,11 +13964,13 @@ function setupComparison(id) {
     $('#comparison-warning').textContent = state.hint?.message || '';
     const option = $('#print-pair-option');
     if (option) option.hidden = !complete;
-    replaceA.hidden = !observations.length;
+    if (worksheetLink) worksheetLink.hidden = !observations.length;
+    // Keep Replace A immediately available when the guide calls for a correction.
+    editA.hidden = observations.length !== 1 || state.hint?.slot === 0;
+    showEdits(complete || state.hint?.slot === 0);
     for (const canvas of result.querySelectorAll('canvas')) canvas.remove();
     result.replaceChildren();
     capture.textContent = ['Capture A', 'Capture B', 'Replace B'][observations.length];
-    clear.hidden = !observations.length;
     clear.textContent = complete ? 'Clear pair' : 'Clear A';
     undo.hidden = !state.previous;
     $('#view-pair').hidden = !observations.length;
@@ -14029,6 +14060,9 @@ function setupComparison(id) {
     else state.previous = null;
     observations[index] = takeObservation();
     display(!replacing || !!state.hint || id === 'moon-phases');
+    // After saving, Enter should follow the new action, not repeat or overwrite a trial.
+    if (id === 'moon-phases') primary.focus({preventScroll:true});
+    else if (replaceA.hidden && replacing && index === 0) editA.focus();
     status.textContent = (replacing ? `${index ? 'B' : 'A'} replaced. ` : '') + summary();
   }
   capture.onclick = () => save(observations.length ? 1 : 0);
@@ -14046,7 +14080,7 @@ function setupComparison(id) {
     state.step = state.previous.step;
     state.previous = null;
     display();
-    capture.focus();
+    primary.focus();
     status.textContent = 'Restored. ' + summary();
   });
   display();
@@ -15328,7 +15362,7 @@ function worksheetMarkup(lab) {
   const moon = lab.id === 'moon-phases';
   return `<section class="worksheet${maths ? ' maths-sheet' : ''}" aria-labelledby="worksheet-title">
     <div class="compare-head">
-      <div><h2 id="worksheet-title">${maths ? 'Worked solution' : 'Worked calculations'}</h2>
+      <div><h2 id="worksheet-title" tabindex="-1"><span class="print-scope">Worksheet · </span>${maths ? 'Worked solution' : 'Worked calculations'}</h2>
         <p>${maths ? lab.question : 'Check your readings. Round only your final answer.'}</p>
         <p class="print-scope">${moon ? 'Choose what to include with the current trial.' : 'Print the current trial and its working, or save a PDF.'}</p>
         <label class="print-scope" id="print-pair-option" hidden><input type="checkbox" id="print-pair" checked> Include the A and B readings${moon ? ' and orbit' : ''}</label>
@@ -15510,6 +15544,7 @@ function renderSimulation(experiment) {
               <button type="button" class="button" id="suggest-phase" hidden></button>
               <button type="button" class="button" id="view-pair" hidden>View captures</button>
               <button class="button primary" type="button" id="capture">Capture A</button>
+              <button class="button" type="button" id="edit-a" aria-expanded="false" aria-controls="replace-a clear-captures" hidden>Edit A</button>
               <button class="button" type="button" id="replace-a" hidden>Replace A</button>
               <button class="button" type="button" id="clear-captures" hidden>Clear pair</button>
               <button class="button" type="button" id="undo-captures" hidden>Undo</button>
@@ -15542,6 +15577,7 @@ function renderSimulation(experiment) {
         <p id="zoom-description"></p>
       </dialog>
       <div id="comparison-result" tabindex="-1"></div>
+      ${worksheets[experiment.id] ? '<button type="button" class="link-button" id="go-worksheet" aria-controls="worksheet-title" hidden>Worksheet and print options ↓</button>' : ''}
       ${investigation}
     </section>
     ${worksheetMarkup(experiment)}
@@ -15586,8 +15622,8 @@ const classroomGuides = {
     "Did both rates return to their resting values straight away? Use your three sets of readings in beats/min and breaths/min. How might real people differ?"
   ],
   'moon-phases': [
-    "Use Jump to a phase to choose First quarter. Capture A. Record the lit percentage and which side looks bright from Earth.",
-    "Predict what Last quarter will look like. Select it and capture B. Sketch or describe one similarity and one difference.",
+    "Select First quarter, then Capture A. Record the lit percentage and which side looks bright from Earth.",
+    "Predict what Last quarter will look like. Select Last quarter, then Capture B. Sketch or describe one similarity and one difference.",
     "Use the positions of the Sun, Earth and Moon to explain why the same illuminated fraction can correspond to two phases."
   ],
   'forces-and-motion': [
