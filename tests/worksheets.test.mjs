@@ -235,7 +235,7 @@ test('practice space is explicitly optional in the shared on-screen and printed 
     assert.ok(markup.includes('<span class="print-scope">On your printed worksheet (optional)</span>'), lab.id);
     assert.ok(markup.includes('<span class="paper-only">Your working (optional)</span>'), lab.id);
     if (lab.id === 'moon-phases') {
-      assert.match(markup, /Sketch both Moon positions/);
+      assert.match(markup, /Sketch the Moon as it looks from Earth/);
       assert.match(markup, /Include extension maths \(cosine and modulo\)/);
       assert.doesNotMatch(markup, /try different inputs/);
     } else {
@@ -430,12 +430,18 @@ test('every worksheet has a named reference calculation',()=>{
   assert.deepEqual([...verified].sort(),Object.keys(worksheets).sort());
 });
 
-test('the Moon worksheet asks for the explanation after the comparison question', () => {
-  const moon = nsw.find(lab => lab.id === 'moon-phases');
-  const sheet = model.worksheetMarkup(moon);
-  assert.match(sheet, /<p class="print-scope">Use the positions of the Sun, Earth and Moon/);
-  assert.match(sheet, /<p class="paper-only">Use the positions of the Sun, Earth and Moon/);
-  assert.ok(!sheet.includes(moon.question));
+test('Moon worksheets only ask about B when the printout includes it', () => {
+  const sheet = model.worksheetMarkup(nsw.find(lab => lab.id === 'moon-phases'));
+  assert.match(sheet, /id="collect-b" type="button" hidden/);
+  for (const [count, include] of [[0,true], [1,true], [1,false], [2,false]]) {
+    const {question, task} = model.moonWorksheetPrompts(count, include, true);
+    assert.ok(sheet.includes(question) && sheet.includes(task));
+    assert.doesNotMatch(question + task, /\bB\b|both|two phases/);
+  }
+  const pair = model.moonWorksheetPrompts(2, true, true);
+  assert.match(pair.question, /Use the positions of the Sun, Earth and Moon/);
+  assert.match(pair.task, /Sketch both Moon positions.*bright in B/);
+  assert.match(model.moonWorksheetPrompts(2, true, false).task, /between A and B/);
 });
 
 test('Moon printing offers independent options for the pair and the maths', () => {

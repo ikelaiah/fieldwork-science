@@ -14422,6 +14422,25 @@ function setupComparison(id) {
     refreshGuide(false, true);
   });
 
+  function updateMoonWorksheet() {
+    const prompts = moonWorksheetPrompts(observations.length, $('#print-pair').checked, !state.hint);
+    for (const question of document.querySelectorAll('.worksheet-notes > p:is(.paper-only, .print-scope)')) {
+      question.textContent = prompts.question;
+    }
+    $('.worksheet-task').textContent = prompts.task;
+    $('#collect-b').hidden = observations.length !== 1;
+  }
+  if (id === 'moon-phases') {
+    $('#print-pair').onchange = updateMoonWorksheet;
+    $('#collect-b').onclick = () => {
+      if (state.hint?.slot === 0) {
+        showEdits(false);
+        $('#own-pair').focus();
+      }
+      else $('#go-steps').click();
+    };
+  }
+
   function display(advance = false) {
     state.hint = comparisonHint(id, observations);
     refreshGuide(advance);
@@ -14430,6 +14449,7 @@ function setupComparison(id) {
     highlightAction();
     const option = $('#print-pair-option');
     if (option) option.hidden = !complete;
+    if (id === 'moon-phases') updateMoonWorksheet();
     if (worksheetLink) {
       worksheetLink.hidden = !observations.length;
       worksheetLink.textContent = complete ? 'Worksheet · Print options for A and B' : 'Worksheet and print options';
@@ -15855,10 +15875,30 @@ function worksheetLabel(id) {
   return `<span class="worksheet-label">${mathsWorking[id] ? 'Worked solution' : 'Worked calculations'}</span>`;
 }
 
+function moonWorksheetPrompts(count, includePair, guided) {
+  if (count !== 2 || !includePair) {
+    return {
+      question: 'How much of the Moon’s disc looks bright from Earth in this trial?',
+      task: 'Sketch the Moon as it looks from Earth. Shade any dark area and label the phase.'
+    };
+  }
+  if (!guided) {
+    return {
+      question: 'How do the positions of the Sun, Earth and Moon explain your two observations?',
+      task: 'Sketch both Moon views. What stayed the same and what changed between A and B?'
+    };
+  }
+  return {
+    question: classroomGuides['moon-phases'].at(-1),
+    task: 'Sketch both Moon positions and shade the dark part of each view. Which side was bright in B? Did it match your prediction?'
+  };
+}
+
 function worksheetMarkup(lab) {
   if (!worksheets[lab.id]) return '';
   const maths = Boolean(mathsWorking[lab.id]);
   const moon = lab.id === 'moon-phases';
+  const prompts = moon && moonWorksheetPrompts(0, false, false);
   return `<section class="worksheet${maths ? ' maths-sheet' : ''}" aria-labelledby="worksheet-title">
     <div class="compare-head">
       <div><h2 id="worksheet-title" tabindex="-1"><span class="print-scope">Worksheet · </span>${maths ? 'Worked solution' : 'Worked calculations'}</h2>
@@ -15866,6 +15906,7 @@ function worksheetMarkup(lab) {
         <p class="print-scope">${moon ? 'Choose what to include with the current trial.' : 'Print the current trial and its working, or save a PDF.'}</p>
         <label class="print-scope" id="print-pair-option" hidden><input type="checkbox" id="print-pair" checked> Include the A and B readings${moon ? ', orbit and Moon views' : ''}</label>
         ${moon ? '<label class="print-scope" id="print-maths-option"><input type="checkbox" id="print-maths" checked> Include extension maths (cosine and modulo)</label>' : ''}
+        ${moon ? '<button class="link-button" id="collect-b" type="button" hidden>Return to the lab to capture B</button>' : ''}
       </div>
       <button class="button" type="button" id="print-working">Print worksheet</button>
     </div>
@@ -15880,10 +15921,10 @@ function worksheetMarkup(lab) {
       <ol id="working-steps"></ol>
     </div>
     <div class="worksheet-notes">
-      ${maths ? '' : `<p class="paper-only">${moon ? classroomGuides[lab.id].at(-1) : lab.question}</p>`}
+      ${maths ? '' : `<p class="paper-only">${moon ? prompts.question : lab.question}</p>`}
       <h3><span class="print-scope">On your printed worksheet (optional)</span><span class="paper-only">Your working (optional)</span></h3>
-      ${moon ? `<p class="print-scope">${classroomGuides[lab.id].at(-1)}</p>` : ''}
-      <p>${moon ? 'Sketch both Moon positions and shade the dark part of each view. Which side was bright in B? Did it match your prediction?' : 'Check a step or try different inputs on paper. You don’t need to repeat the full solution.'}</p>
+      ${moon ? `<p class="print-scope">${prompts.question}</p>` : ''}
+      <p class="worksheet-task">${moon ? prompts.task : 'Check a step or try different inputs on paper. You don’t need to repeat the full solution.'}</p>
       <div class="writing-lines" aria-hidden="true"></div>
     </div>
   </section>`;

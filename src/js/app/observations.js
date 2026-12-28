@@ -321,6 +321,25 @@ function setupComparison(id) {
     refreshGuide(false, true);
   });
 
+  function updateMoonWorksheet() {
+    const prompts = moonWorksheetPrompts(observations.length, $('#print-pair').checked, !state.hint);
+    for (const question of document.querySelectorAll('.worksheet-notes > p:is(.paper-only, .print-scope)')) {
+      question.textContent = prompts.question;
+    }
+    $('.worksheet-task').textContent = prompts.task;
+    $('#collect-b').hidden = observations.length !== 1;
+  }
+  if (id === 'moon-phases') {
+    $('#print-pair').onchange = updateMoonWorksheet;
+    $('#collect-b').onclick = () => {
+      if (state.hint?.slot === 0) {
+        showEdits(false);
+        $('#own-pair').focus();
+      }
+      else $('#go-steps').click();
+    };
+  }
+
   function display(advance = false) {
     state.hint = comparisonHint(id, observations);
     refreshGuide(advance);
@@ -329,6 +348,7 @@ function setupComparison(id) {
     highlightAction();
     const option = $('#print-pair-option');
     if (option) option.hidden = !complete;
+    if (id === 'moon-phases') updateMoonWorksheet();
     if (worksheetLink) {
       worksheetLink.hidden = !observations.length;
       worksheetLink.textContent = complete ? 'Worksheet · Print options for A and B' : 'Worksheet and print options';
