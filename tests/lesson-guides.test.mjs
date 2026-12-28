@@ -64,3 +64,13 @@ test('guides opened with saved work contain the same lesson as the standalone pa
     assert.ok(document.includes(`<template id="guide-${id}">${main}</template>`), id);
   }
 });
+
+test('students see the prediction before checking the diagram or launching the lab', () => {
+  for (const {id} of guides) {
+    const page = read('labs/' + id + '/index.html').toString();
+    const prompt = page.indexOf('Write your prediction on paper');
+    const diagram = page.indexOf('<summary>Check the diagram');
+    const launch = page.indexOf('<a class="launch"');
+    assert.ok(prompt >= 0 && prompt < diagram && diagram < launch, id);
+  }
+});

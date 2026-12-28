@@ -101,8 +101,8 @@ function renderSimulation(experiment) {
             </svg>` : ''}
           <p id="step-text" tabindex="-1" aria-live="polite"></p>
           <div class="step-nav">
-            <button type="button" class="link-button" id="previous-step">Previous</button>
-            <button type="button" class="link-button" id="next-step">Next step</button>
+            <button type="button" class="link-button" id="previous-step">${experiment.id === 'moon-phases' ? 'Preview previous' : 'Previous'}</button>
+            <button type="button" class="link-button" id="next-step">${experiment.id === 'moon-phases' ? 'Preview next' : 'Next step'}</button>
             <button type="button" class="link-button" id="view-model">View model</button>
           </div>
           <div class="capture-tools">
@@ -113,8 +113,10 @@ function renderSimulation(experiment) {
               <button class="button" type="button" id="edit-a" aria-expanded="false" aria-controls="replace-a clear-captures" hidden>Edit A</button>
               ${experiment.id === 'moon-phases' ? '<button class="button" type="button" id="repeat-b" hidden>Save same phase as B</button>' : ''}
               <button class="button" type="button" id="replace-a" hidden>Replace A</button>
-              <button class="button" type="button" id="clear-captures" hidden>Clear pair</button>
               <button class="button" type="button" id="undo-captures" hidden>Undo</button>
+            </div>
+            <div class="clear-row">
+              <button class="button" type="button" id="clear-captures" hidden>Clear pair</button>
             </div>
             <p role="status" id="capture-status"></p>
             <p id="comparison-warning" role="status"></p>

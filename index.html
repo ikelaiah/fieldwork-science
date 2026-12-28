@@ -440,6 +440,8 @@
 .compare-head {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px 18px;}
 .compare-head h2 {font:400 26px/1.15 var(--display); letter-spacing:-.03em; color:#233e36;}
 .compare-head p {margin-top:3px; color:#364d45; font-size:14px;}
+.clear-row:has(button:not([hidden])) { margin-top: 12px; border-top: 1px solid #bbcdc4; padding-top: 10px; }
+.clear-row .button { color: #813622; border-color: #b88477; }
 .compare-actions {display:flex; flex-wrap:wrap; gap:8px;}
 .compare-actions .button.primary { background: #235245; border-color: #235245; }
 .compare-actions .button.primary:is(:hover, :focus-visible):not(:disabled) { background: #193f35; border-color: #193f35; }
@@ -558,6 +560,7 @@
   .maths-sheet #working-steps li { padding:6pt 0; font-size:10.5pt; line-height:1.4; }
   .paper-only { display:block; margin-top:14pt; break-inside:avoid; }
   .worksheet-notes { break-inside:avoid; padding:8pt 0 0; font-size:10pt; color:black; }
+  .worksheet-notes h3 .paper-only { display: inline; }
   .worksheet-notes .paper-only { margin:0 0 6pt; font-weight:600; }
   .writing-lines { height:60pt; border-bottom:1px solid #aaa; }
   .writing-lines::before, .writing-lines::after { content:""; display:block; height:20pt; border-bottom:1px solid #aaa; }
@@ -811,6 +814,8 @@ ol, li + li, p + p { margin-top: 16px; }
 p, li { text-wrap: pretty; }
 .lesson p, .lesson li { max-width: 68ch; }
 .prediction { background: #edf3ef; padding: 22px; border-radius: 12px; }
+.prediction p + p { margin-top: 10px; }
+.prediction .launch { margin-top: 10px; }
 .prediction h2 { font-size: 28px; margin-bottom: 10px; }
 summary { color: #235245; cursor: pointer; padding-block: 10px; font-weight: 650; text-decoration: underline; text-underline-offset: .2em; }
 @media print {
@@ -840,11 +845,11 @@ summary { color: #235245; cursor: pointer; padding-block: 10px; font-weight: 650
       <p class="subject">NSW Science · Stage 4</p>
       <h1 id="title">Moon phases</h1>
       <p class="question">Which two positions show a half-lit Moon from Earth?</p>
-      <a class="launch" href="../../#moon-phases">Open simulation <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13 13 3M3 3h10v10"/></svg></a>
     </div>
     <div class="prediction">
       <h2>Make a prediction</h2>
       <p>In our Southern Hemisphere view, the left half looks bright at first quarter. Which side do you expect to be bright at last quarter?</p>
+      <p>Write your prediction on paper before checking the diagram.</p>
       <details>
         <summary>Check the diagram</summary>
         <figure><div class="phase-grid" role="img" aria-label="New Moon is dark, first quarter is lit on the left, full Moon is fully lit and last quarter is lit on the right.">
@@ -855,6 +860,7 @@ summary { color: #235245; cursor: pointer; padding-block: 10px; font-weight: 650
 </div>
 <figcaption>The Moon as seen from Earth in the model’s Southern Hemisphere view.</figcaption></figure>
       </details>
+      <a class="launch" href="../../#moon-phases">Open simulation <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13 13 3M3 3h10v10"/></svg></a>
     </div>
   </section>
   <div class="lesson">
@@ -889,11 +895,11 @@ summary { color: #235245; cursor: pointer; padding-block: 10px; font-weight: 650
       <p class="subject">Independent STEM · Wave optics</p>
       <h1 id="title">Double-slit interference</h1>
       <p class="question">Does changing the screen distance change your wavelength estimate?</p>
-      <a class="launch" href="../../#double-slit">Open simulation <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13 13 3M3 3h10v10"/></svg></a>
     </div>
     <div class="prediction">
       <h2>Make a prediction</h2>
       <p>If you move the screen further from the slits, what will happen to the spacing between the bright bands?</p>
+      <p>Write your prediction on paper before checking the diagram.</p>
       <details>
         <summary>Check the diagram</summary>
         <figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 230" role="img" aria-label="Bright fringes spaced 2.4 millimetres apart. Cursor A is at zero and cursor B is at 12 millimetres.">
@@ -919,6 +925,7 @@ summary { color: #235245; cursor: pointer; padding-block: 10px; font-weight: 650
 </svg>
 <figcaption>Five intervals between six bright bands of orange light. The scale shows distance from the central maximum.</figcaption></figure>
       </details>
+      <a class="launch" href="../../#double-slit">Open simulation <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 13 13 3M3 3h10v10"/></svg></a>
     </div>
   </section>
   <div class="lesson">
@@ -14114,24 +14121,31 @@ function setupStepGuide(state) {
     $('#previous-step').disabled = index === 0;
     $('#next-step').disabled = index === steps.length - 1;
   }
-  $('#go-steps').onclick = () => {
+  function returnToStep() {
     const action = $('#choose-phase') && $('.compare-actions .primary');
     // Return from manual browsing to the guided action named in the shortcut.
     if (action) showStep(moonGuideStep(state));
     (action || $('#step-text')).focus({preventScroll:true});
     $('#step-guide').scrollIntoView({block:'start'});
+  }
+  $('#go-steps').onclick = () => {
+    if (preview && !moonCaptureTarget(state)) {
+      showStep(moonGuideStep(state));
+      viewCaptures();
+    } else returnToStep();
   };
-  if (preview) $('#return-step').onclick = $('#go-steps').onclick;
+  if (preview) $('#return-step').onclick = returnToStep;
   function browse(offset) {
     showStep((browsing ?? state.step) + offset);
     if (preview) $('#step-guide').scrollIntoView({block: 'nearest'});
   }
   $('#previous-step').onclick = () => browse(-1);
   $('#next-step').onclick = () => browse(1);
-  $('#view-pair').onclick = () => {
+  function viewCaptures() {
     $('#compare-title').focus({preventScroll:true});
     $('.comparison').scrollIntoView({block:'start'});
-  };
+  }
+  $('#view-pair').onclick = viewCaptures;
   $('#view-model').onclick = () => {
     $('#scene').scrollIntoView({block:'center'});
     $('#readouts').focus({preventScroll:true});
@@ -14201,10 +14215,12 @@ function setupComparison(id) {
   const replaceA = $('#replace-a');
   const edit = $('#edit-a');
   const repeat = $('#repeat-b');
+  const question = $('#lab-question');
+  const originalQuestion = question.textContent;
   function updateRepeatChoice() {
     if (!repeat || state.pair.length === 2) return;
     const same = repeatsMoonPhase(state.pair, phaseNames[$('#choose-phase').value]);
-    capture.hidden = same;
+    capture.hidden = same || (state.hint?.slot === 0 && edit.getAttribute('aria-expanded') !== 'true');
     repeat.hidden = !same || edit.getAttribute('aria-expanded') !== 'true';
   }
   function showEdits(visible) {
@@ -14217,11 +14233,19 @@ function setupComparison(id) {
     const controls = [clear.id];
     if (repeat && !complete) controls.push(repeat.id);
     if (!repairA) controls.push(replaceA.id);
-    if (complete && !repairB) controls.push(capture.id);
+    if ((complete && !repairB) || state.hint?.slot === 0 && !complete) controls.push(capture.id);
     edit.setAttribute('aria-controls', controls.join(' '));
     clear.hidden = !visible;
-    if (repairA || repairB) edit.before(primary);
-    else if (state.hint?.phase && complete) edit.after(capture, replaceA);
+    // Repairs take the first position. Keep optional edits in A, B order.
+    if (repairA) {
+      viewPair.before(replaceA);
+      edit.after(capture);
+    } else if (repairB) {
+      viewPair.before(capture);
+      edit.after(replaceA);
+    } else if (complete || state.hint?.slot === 0) {
+      edit.after(replaceA, capture);
+    }
     if (repeat) repeat.hidden = true;
     updateRepeatChoice();
   }
@@ -14295,8 +14319,9 @@ function setupComparison(id) {
       primary = $('#' + moonCaptureAction(state, phase));
       suggest.hidden = primary !== suggest;
       if (!suggest.hidden) suggest.textContent = 'Select ' + target.phase;
-      const step = target ? target.slot + 1 : 3;
-      $('#go-steps').textContent = `Go to step ${step} · ${primary.textContent}`;
+      const shortcut = $('#go-steps');
+      shortcut.textContent = target ? `Go to step ${target.slot + 1} · ${primary.textContent}` : 'View saved captures';
+      shortcut.setAttribute('aria-controls', target ? 'step-guide' : 'comparison-result');
     } else {
       primary = observations.length === 2 ? viewPair : capture;
     }
@@ -14327,9 +14352,12 @@ function setupComparison(id) {
     edit.hidden = !observations.length;
     edit.textContent = complete ? 'Edit captures' : 'Edit A';
     if (repeat) updateMoonTrial($('#scene').moonDay, observations);
-    if (repeat && complete) capture.before(viewPair);
-    if (complete) capture.before(edit);
-    else if (repeat && !complete) capture.after(viewPair, edit);
+    if (repeat) {
+      question.textContent = complete && !state.hint
+        ? 'Why is half the Moon’s disc lit in both positions?' : originalQuestion;
+      if (complete || state.hint?.slot === 0) viewPair.after(edit);
+      else capture.after(viewPair, edit, replaceA);
+    } else if (complete) capture.before(edit);
     else capture.after(edit);
     if (repeat) capture.parentElement.classList.toggle('one-moon-capture', observations.length === 1);
     showEdits(false);
@@ -15748,7 +15776,8 @@ function worksheetMarkup(lab) {
     </div>
     <div class="worksheet-notes">
       ${maths ? '' : `<p class="paper-only">${moon ? classroomGuides[lab.id].at(-1) : lab.question}</p>`}
-      <h3>Your working (optional)</h3>
+      <h3><span class="print-scope">On your printed worksheet (optional)</span><span class="paper-only">Your working (optional)</span></h3>
+      ${moon ? `<p class="print-scope">${classroomGuides[lab.id].at(-1)}</p>` : ''}
       <p>Check a step or try different inputs on paper. You don’t need to repeat the full solution.</p>
       <div class="writing-lines" aria-hidden="true"></div>
     </div>
@@ -15930,8 +15959,8 @@ function renderSimulation(experiment) {
             </svg>` : ''}
           <p id="step-text" tabindex="-1" aria-live="polite"></p>
           <div class="step-nav">
-            <button type="button" class="link-button" id="previous-step">Previous</button>
-            <button type="button" class="link-button" id="next-step">Next step</button>
+            <button type="button" class="link-button" id="previous-step">${experiment.id === 'moon-phases' ? 'Preview previous' : 'Previous'}</button>
+            <button type="button" class="link-button" id="next-step">${experiment.id === 'moon-phases' ? 'Preview next' : 'Next step'}</button>
             <button type="button" class="link-button" id="view-model">View model</button>
           </div>
           <div class="capture-tools">
@@ -15942,8 +15971,10 @@ function renderSimulation(experiment) {
               <button class="button" type="button" id="edit-a" aria-expanded="false" aria-controls="replace-a clear-captures" hidden>Edit A</button>
               ${experiment.id === 'moon-phases' ? '<button class="button" type="button" id="repeat-b" hidden>Save same phase as B</button>' : ''}
               <button class="button" type="button" id="replace-a" hidden>Replace A</button>
-              <button class="button" type="button" id="clear-captures" hidden>Clear pair</button>
               <button class="button" type="button" id="undo-captures" hidden>Undo</button>
+            </div>
+            <div class="clear-row">
+              <button class="button" type="button" id="clear-captures" hidden>Clear pair</button>
             </div>
             <p role="status" id="capture-status"></p>
             <p id="comparison-warning" role="status"></p>

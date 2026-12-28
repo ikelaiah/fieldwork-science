@@ -55,6 +55,8 @@ ol, li + li, p + p { margin-top: 16px; }
 p, li { text-wrap: pretty; }
 .lesson p, .lesson li { max-width: 68ch; }
 .prediction { background: #edf3ef; padding: 22px; border-radius: 12px; }
+.prediction p + p { margin-top: 10px; }
+.prediction .launch { margin-top: 10px; }
 .prediction h2 { font-size: 28px; margin-bottom: 10px; }
 summary { color: #235245; cursor: pointer; padding-block: 10px; font-weight: 650; text-decoration: underline; text-underline-offset: .2em; }
 @media print {

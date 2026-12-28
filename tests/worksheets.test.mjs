@@ -232,7 +232,8 @@ test('practice space is explicitly optional in the shared on-screen and printed 
   for (const lab of [...nsw,...stemLabs].filter(lab=>worksheets[lab.id])) {
     const markup = model.worksheetMarkup(lab);
     assert.match(markup,/<div class="worksheet-notes">/,lab.id);
-    assert.match(markup,/<h3>Your working \(optional\)<\/h3>/,lab.id);
+    assert.ok(markup.includes('<span class="print-scope">On your printed worksheet (optional)</span>'), lab.id);
+    assert.ok(markup.includes('<span class="paper-only">Your working (optional)</span>'), lab.id);
     assert.match(markup,/Check a step or try different inputs on paper/,lab.id);
     assert.match(markup,/You don’t need to repeat the full solution/,lab.id);
   }
@@ -426,7 +427,8 @@ test('every worksheet has a named reference calculation',()=>{
 test('the Moon worksheet asks for the explanation after the comparison question', () => {
   const moon = nsw.find(lab => lab.id === 'moon-phases');
   const sheet = model.worksheetMarkup(moon);
-  assert.match(sheet, /positions of the Sun, Earth and Moon/);
+  assert.match(sheet, /<p class="print-scope">Use the positions of the Sun, Earth and Moon/);
+  assert.match(sheet, /<p class="paper-only">Use the positions of the Sun, Earth and Moon/);
   assert.ok(!sheet.includes(moon.question));
 });
 

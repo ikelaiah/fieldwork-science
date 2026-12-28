@@ -91,24 +91,31 @@ function setupStepGuide(state) {
     $('#previous-step').disabled = index === 0;
     $('#next-step').disabled = index === steps.length - 1;
   }
-  $('#go-steps').onclick = () => {
+  function returnToStep() {
     const action = $('#choose-phase') && $('.compare-actions .primary');
     // Return from manual browsing to the guided action named in the shortcut.
     if (action) showStep(moonGuideStep(state));
     (action || $('#step-text')).focus({preventScroll:true});
     $('#step-guide').scrollIntoView({block:'start'});
+  }
+  $('#go-steps').onclick = () => {
+    if (preview && !moonCaptureTarget(state)) {
+      showStep(moonGuideStep(state));
+      viewCaptures();
+    } else returnToStep();
   };
-  if (preview) $('#return-step').onclick = $('#go-steps').onclick;
+  if (preview) $('#return-step').onclick = returnToStep;
   function browse(offset) {
     showStep((browsing ?? state.step) + offset);
     if (preview) $('#step-guide').scrollIntoView({block: 'nearest'});
   }
   $('#previous-step').onclick = () => browse(-1);
   $('#next-step').onclick = () => browse(1);
-  $('#view-pair').onclick = () => {
+  function viewCaptures() {
     $('#compare-title').focus({preventScroll:true});
     $('.comparison').scrollIntoView({block:'start'});
-  };
+  }
+  $('#view-pair').onclick = viewCaptures;
   $('#view-model').onclick = () => {
     $('#scene').scrollIntoView({block:'center'});
     $('#readouts').focus({preventScroll:true});
@@ -178,10 +185,12 @@ function setupComparison(id) {
   const replaceA = $('#replace-a');
   const edit = $('#edit-a');
   const repeat = $('#repeat-b');
+  const question = $('#lab-question');
+  const originalQuestion = question.textContent;
   function updateRepeatChoice() {
     if (!repeat || state.pair.length === 2) return;
     const same = repeatsMoonPhase(state.pair, phaseNames[$('#choose-phase').value]);
-    capture.hidden = same;
+    capture.hidden = same || (state.hint?.slot === 0 && edit.getAttribute('aria-expanded') !== 'true');
     repeat.hidden = !same || edit.getAttribute('aria-expanded') !== 'true';
   }
   function showEdits(visible) {
@@ -194,11 +203,19 @@ function setupComparison(id) {
     const controls = [clear.id];
     if (repeat && !complete) controls.push(repeat.id);
     if (!repairA) controls.push(replaceA.id);
-    if (complete && !repairB) controls.push(capture.id);
+    if ((complete && !repairB) || state.hint?.slot === 0 && !complete) controls.push(capture.id);
     edit.setAttribute('aria-controls', controls.join(' '));
     clear.hidden = !visible;
-    if (repairA || repairB) edit.before(primary);
-    else if (state.hint?.phase && complete) edit.after(capture, replaceA);
+    // Repairs take the first position. Keep optional edits in A, B order.
+    if (repairA) {
+      viewPair.before(replaceA);
+      edit.after(capture);
+    } else if (repairB) {
+      viewPair.before(capture);
+      edit.after(replaceA);
+    } else if (complete || state.hint?.slot === 0) {
+      edit.after(replaceA, capture);
+    }
     if (repeat) repeat.hidden = true;
     updateRepeatChoice();
   }
@@ -272,8 +289,9 @@ function setupComparison(id) {
       primary = $('#' + moonCaptureAction(state, phase));
       suggest.hidden = primary !== suggest;
       if (!suggest.hidden) suggest.textContent = 'Select ' + target.phase;
-      const step = target ? target.slot + 1 : 3;
-      $('#go-steps').textContent = `Go to step ${step} · ${primary.textContent}`;
+      const shortcut = $('#go-steps');
+      shortcut.textContent = target ? `Go to step ${target.slot + 1} · ${primary.textContent}` : 'View saved captures';
+      shortcut.setAttribute('aria-controls', target ? 'step-guide' : 'comparison-result');
     } else {
       primary = observations.length === 2 ? viewPair : capture;
     }
@@ -304,9 +322,12 @@ function setupComparison(id) {
     edit.hidden = !observations.length;
     edit.textContent = complete ? 'Edit captures' : 'Edit A';
     if (repeat) updateMoonTrial($('#scene').moonDay, observations);
-    if (repeat && complete) capture.before(viewPair);
-    if (complete) capture.before(edit);
-    else if (repeat && !complete) capture.after(viewPair, edit);
+    if (repeat) {
+      question.textContent = complete && !state.hint
+        ? 'Why is half the Moon’s disc lit in both positions?' : originalQuestion;
+      if (complete || state.hint?.slot === 0) viewPair.after(edit);
+      else capture.after(viewPair, edit, replaceA);
+    } else if (complete) capture.before(edit);
     else capture.after(edit);
     if (repeat) capture.parentElement.classList.toggle('one-moon-capture', observations.length === 1);
     showEdits(false);
